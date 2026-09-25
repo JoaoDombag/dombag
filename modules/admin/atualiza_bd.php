@@ -82,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === '') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -116,7 +116,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === '') {
 .result-body{}
 
 .res-table{width:100%;border-collapse:collapse;font-size:12.5px;}
-.res-table th{padding:9px 14px;text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text-muted);background:#112240;border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:2;}
+.res-table th{padding:9px 14px;text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text-muted);background:var(--tooltip-bg);border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:2;}
 .res-table td{padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text-primary);font-variant-numeric:tabular-nums;white-space:pre;}
 .res-table tbody tr:last-child td{border-bottom:none;}
 .res-table tbody tr:hover td{background:rgba(255,255,255,.025);}

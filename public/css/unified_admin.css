@@ -26,6 +26,22 @@
   --radius:      12px;
   --transition:  .22s cubic-bezier(.4,0,.2,1);
   --shadow:      0 8px 24px rgba(0,0,0,.22);
+  --modal-bg:    #152845;
+  --tooltip-bg:  #112240;
+}
+
+/* ── Tema claro (Parâmetros do Sistema → Aparência) ────── */
+:root[data-theme="claro"] {
+  --blue-deep:   #f2f5fa;
+  --blue-mid:    #ffffff;
+  --text-primary:#16233d;
+  --text-muted:  #5b6b85;
+  --border:      rgba(15,23,42,.09);
+  --card-bg:     rgba(15,23,42,.025);
+  --card-hover:  rgba(15,23,42,.05);
+  --shadow:      0 8px 24px rgba(15,23,42,.08);
+  --modal-bg:    #ffffff;
+  --tooltip-bg:  #1e2b45;
 }
 
 /* ── Reset ─────────────────────────────────────────── */
@@ -234,7 +250,7 @@ th {
   font-size:10px; font-weight:700; letter-spacing:.7px;
   color:var(--text-muted); text-transform:uppercase;
   border-bottom:1px solid var(--border);
-  background:#112240; white-space:nowrap;
+  background:var(--tooltip-bg); white-space:nowrap;
   position:sticky; top:0; z-index:2;
 }
 td {
@@ -372,11 +388,11 @@ tbody tr:hover td { background:rgba(255,255,255,.025); }
 }
 .modal-overlay.open { opacity:1; pointer-events:all; }
 .modal-box {
-  background:#152845; border:1px solid rgba(255,255,255,.1);
+  background:var(--modal-bg); border:1px solid var(--border);
   border-radius:14px; padding:26px 26px 20px;
   width:440px; max-width:calc(100vw - 32px);
   transform:translateY(10px) scale(.98);
-  transition:transform .2s; box-shadow:0 20px 60px rgba(0,0,0,.5);
+  transition:transform .2s; box-shadow:var(--shadow);
 }
 .modal-overlay.open .modal-box { transform:translateY(0) scale(1); }
 .modal-box h3  { font-size:15px; font-weight:600; margin-bottom:8px; }

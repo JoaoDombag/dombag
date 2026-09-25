@@ -27,7 +27,7 @@ if (!$pg) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -62,7 +62,7 @@ if (!$pg) {
 
     /* Tabela */
     .maq-table { width: 100%; border-collapse: collapse; }
-    .maq-table th { padding: 9px 16px; text-align: left; font-size: 10px; font-weight: 700; color: var(--text-muted); letter-spacing: .7px; text-transform: uppercase; border-bottom: 1px solid var(--border); background: #112240; position: sticky; top: 0; z-index: 2; }
+    .maq-table th { padding: 9px 16px; text-align: left; font-size: 10px; font-weight: 700; color: var(--text-muted); letter-spacing: .7px; text-transform: uppercase; border-bottom: 1px solid var(--border); background: var(--tooltip-bg); position: sticky; top: 0; z-index: 2; }
     .maq-table td { padding: 12px 16px; font-size: 13px; border-bottom: 1px solid var(--border); color: var(--text-primary); vertical-align: middle; }
     .maq-table tr:last-child td { border-bottom: none; }
     .maq-table tbody tr { transition: background .12s; }

@@ -165,7 +165,7 @@ $page_title = $is_edit ? 'Editando Produto' : 'Novo Produto';
 $h = fn(mixed $v): string => htmlspecialchars((string)($v ?? ''), ENT_QUOTES);
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">

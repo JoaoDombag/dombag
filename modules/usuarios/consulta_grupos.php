@@ -71,7 +71,7 @@ $total           = count($grupos_db);
 $total_usuarios  = array_sum(array_column($grupos_db, 'QTD_USUARIOS'));
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -97,7 +97,7 @@ $total_usuarios  = array_sum(array_column($grupos_db, 'QTD_USUARIOS'));
 
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(4px);z-index:500;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
 .modal-overlay.open{opacity:1;pointer-events:all;}
-.modal-box{background:#152845;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:26px 26px 20px;width:440px;max-width:calc(100vw - 32px);transform:translateY(10px) scale(.98);transition:transform .2s;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+.modal-box{background:var(--modal-bg);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:26px 26px 20px;width:440px;max-width:calc(100vw - 32px);transform:translateY(10px) scale(.98);transition:transform .2s;box-shadow:0 20px 60px rgba(0,0,0,.5);}
 .modal-overlay.open .modal-box{transform:translateY(0) scale(1);}
 .modal-box h3{font-size:15px;font-weight:600;margin-bottom:8px;}
 .modal-box p{font-size:12.5px;color:var(--text-muted);line-height:1.55;margin-bottom:4px;}

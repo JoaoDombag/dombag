@@ -82,7 +82,7 @@ $total_imp  = count(array_filter($produtos, fn($p) => ($p['pro_impressao'] ?? ''
 $total_vinc = count(array_filter($produtos, fn($p) => (int)($p['total_itens'] ?? 0) > 0));
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -129,7 +129,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .search-box input{background:transparent;border:none;outline:none;font-family:'Segoe UI',sans-serif;font-size:13px;color:var(--text-primary);width:240px;}
 .search-box input::placeholder{color:var(--text-muted);}
 .filter-select{background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:0 10px;height:36px;font-family:'Segoe UI',sans-serif;font-size:12.5px;color:var(--text-primary);cursor:pointer;outline:none;}
-.filter-select option{background:#112240;}
+.filter-select option{background:var(--tooltip-bg);}
 .results-count{font-size:11.5px;color:var(--text-muted);}
 
 /* Tabela */
@@ -138,7 +138,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .panel-title{font-size:13px;font-weight:600;}
 .table-wrap{overflow:auto;flex:1;}
 .prod-table{width:100%;border-collapse:collapse;}
-.prod-table th{padding:9px 14px;text-align:left;font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:.7px;text-transform:uppercase;border-bottom:1px solid var(--border);background:#112240;white-space:nowrap;cursor:pointer;user-select:none;position:sticky;top:0;z-index:2;}
+.prod-table th{padding:9px 14px;text-align:left;font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:.7px;text-transform:uppercase;border-bottom:1px solid var(--border);background:var(--tooltip-bg);white-space:nowrap;cursor:pointer;user-select:none;position:sticky;top:0;z-index:2;}
 .prod-table th:hover{color:var(--text-primary);}
 .prod-table td{padding:10px 14px;font-size:12.5px;border-bottom:1px solid var(--border);color:var(--text-primary);white-space:nowrap;}
 .prod-table tr:last-child td{border-bottom:none;}

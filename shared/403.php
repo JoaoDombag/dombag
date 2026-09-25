@@ -4,7 +4,7 @@
 //  Incluído pelo auth.php quando o usuário não tem permissão para a página
 // ══════════════════════════════════════════════════════════════════════════════
 ?><!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= function_exists('dombagTema') ? htmlspecialchars(dombagTema()) : 'escuro' ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">

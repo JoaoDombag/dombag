@@ -37,7 +37,7 @@ $_dash_widgets_default = [
     'kpi_erp','kpi_local',
     'ultimas_vendas','maquinas_hoje',
     'vendas_grupo','prod_7dias',
-    'etapas_producao',
+    'etapas_producao','pcp_atrasos',
     'trello_geral','trello_atividade',
 ];
 
@@ -71,11 +71,11 @@ if ($dashWidgets === null) {
 // Mapa: widget → [página_requerida, grupo_de_menu]
 $_widget_perm_map = [
     'kpi_erp'          => ['/vendas',      'vendas'],
-    'kpi_local'        => ['/pcp/planejamento',  'producao'],
+    'kpi_local'        => ['/pcp/reuniao',  'producao'],
     'ultimas_vendas'   => ['/vendas',      'vendas'],
-    'maquinas_hoje'    => ['/pcp/planejamento',  'producao'],
+    'maquinas_hoje'    => ['/pcp/reuniao',  'producao'],
     'vendas_grupo'     => ['/vendas',      'vendas'],
-    'prod_7dias'       => ['/pcp/planejamento',  'producao'],
+    'prod_7dias'       => ['/pcp/reuniao',  'producao'],
     'etapas_producao'  => ['/pcp/reuniao', 'producao'],
     'trello_geral'     => ['/trello',      'trello'],
     'trello_atividade' => ['/trello',      'trello'],
@@ -181,6 +181,24 @@ try {
         GROUP BY e.ETP_CODIGO, e.ETP_DESCRICAO
         ORDER BY e.ETP_CODIGO
     ')->fetchAll(PDO::FETCH_ASSOC);
+} catch (PDOException) {}
+
+// Pedidos programados com a prévia de produção vencida (ainda não finalizados)
+$pcp_atrasados_total = 0;
+$pcp_atrasados       = [];
+try {
+    $pcp_atrasados = $pdo->query("
+        SELECT PRG_CODIGO, PROD_CODIGO, CLI_NOME, DATA_PREVIA_PRODUCAO,
+               DATEDIFF(CURDATE(), DATA_PREVIA_PRODUCAO) AS DIAS_ATRASO
+        FROM PCP_PROGRAMACAO
+        WHERE PRG_FINALIZADO = 0 AND DATA_PREVIA_PRODUCAO < CURDATE()
+        ORDER BY DATA_PREVIA_PRODUCAO ASC
+        LIMIT 5
+    ")->fetchAll(PDO::FETCH_ASSOC);
+    $pcp_atrasados_total = (int) $pdo->query("
+        SELECT COUNT(*) FROM PCP_PROGRAMACAO
+        WHERE PRG_FINALIZADO = 0 AND DATA_PREVIA_PRODUCAO < CURDATE()
+    ")->fetchColumn();
 } catch (PDOException) {}
 
 // ── Dados ERP (PostgreSQL) ────────────────────────────────────────────
@@ -305,7 +323,7 @@ $js_grupo        = json_encode($vendas_grupo);
 $max_prod_maq    = !empty($top_maquinas) ? max(array_column($top_maquinas, 'total')) : 1;
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -498,7 +516,7 @@ $max_prod_maq    = !empty($top_maquinas) ? max(array_column($top_maquinas, 'tota
             <div class="kpi-value"><?= fmtNum($kpi_finalizados) ?></div>
             <div class="kpi-footer">
               unidades finalizadas
-              &nbsp;<a href="/pcp/planejamento" style="color:var(--teal);font-weight:600;text-decoration:none;">Ver →</a>
+              &nbsp;<a href="/pcp/reuniao" style="color:var(--teal);font-weight:600;text-decoration:none;">Ver →</a>
               &nbsp;<span class="source-badge src-local">Local</span>
             </div>
           </div>
@@ -516,7 +534,7 @@ $max_prod_maq    = !empty($top_maquinas) ? max(array_column($top_maquinas, 'tota
             <div class="kpi-value"><?= fmtNum($kpi_a_produzir) ?></div>
             <div class="kpi-footer">
               unidades a produzir
-              &nbsp;<a href="/pcp/planejamento" style="color:var(--amber);font-weight:600;text-decoration:none;">Ver →</a>
+              &nbsp;<a href="/pcp/reuniao" style="color:var(--amber);font-weight:600;text-decoration:none;">Ver →</a>
               &nbsp;<span class="source-badge src-local">Local</span>
             </div>
           </div>
@@ -572,7 +590,7 @@ $max_prod_maq    = !empty($top_maquinas) ? max(array_column($top_maquinas, 'tota
               <span class="panel-title">Produção por Máquina — Hoje</span>
               <span class="source-badge src-local">Local</span>
             </div>
-            <a class="panel-action" href="/pcp/planejamento">Planejamento →</a>
+            <a class="panel-action" href="/pcp/reuniao">Planejamento →</a>
           </div>
           <?php if (empty($top_maquinas)): ?>
           <div class="empty-row">Nenhum apontamento hoje.</div>
@@ -631,6 +649,52 @@ $max_prod_maq    = !empty($top_maquinas) ? max(array_column($top_maquinas, 'tota
           <?php endif; ?>
         </div>
         <?php $_w['etapas_producao'] = ob_get_clean();
+    }
+
+    // ── Pedidos em Atraso ───────────────────────────────────────────────
+    if (dashW('pcp_atrasos')) {
+        ob_start(); ?>
+        <div class="kpi-grid-auto" style="grid-template-columns: 220px 1fr;">
+          <div class="kpi-card red">
+            <div class="kpi-header">
+              <span class="kpi-label">Pedidos em Atraso</span>
+              <div class="kpi-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              </div>
+            </div>
+            <div class="kpi-value"><?= fmtNum($pcp_atrasados_total) ?></div>
+            <div class="kpi-footer">
+              prévia de produção vencida
+              &nbsp;<span class="source-badge src-local">Local</span>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Mais atrasados</span>
+              <a class="panel-action" href="/pcp/reuniao">Reunião de Planejamento →</a>
+            </div>
+            <?php if (empty($pcp_atrasados)): ?>
+            <div class="empty-row">Nenhum pedido atrasado no momento.</div>
+            <?php else: ?>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Cód. OP</th><th>Cliente</th><th>Prévia de Produção</th><th>Atraso</th></tr></thead>
+                <tbody>
+                  <?php foreach ($pcp_atrasados as $pa): ?>
+                  <tr>
+                    <td class="td-muted"><?= htmlspecialchars((string) $pa['PROD_CODIGO']) ?></td>
+                    <td><?= htmlspecialchars($pa['CLI_NOME'] ?? '—') ?></td>
+                    <td><?= htmlspecialchars(date('d/m/Y', strtotime((string) $pa['DATA_PREVIA_PRODUCAO']))) ?></td>
+                    <td><span class="status-pill danger"><?= (int) $pa['DIAS_ATRASO'] ?> dia<?= (int) $pa['DIAS_ATRASO'] !== 1 ? 's' : '' ?></span></td>
+                  </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
+            <?php endif; ?>
+          </div>
+        </div>
+        <?php $_w['pcp_atrasos'] = ob_get_clean();
     }
 
     // ── Vendas por Grupo — Mês ────────────────────────────────────────
@@ -933,7 +997,7 @@ $max_prod_maq    = !empty($top_maquinas) ? max(array_column($top_maquinas, 'tota
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#152845',
+          backgroundColor: 'var(--modal-bg)',
           titleColor: '#e8edf5',
           bodyColor: '#7a90b0',
           callbacks: { label: ctx => ' ' + Number(ctx.raw).toLocaleString('pt-BR') + ' unidades' }

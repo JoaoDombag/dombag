@@ -14,9 +14,6 @@ RewriteEngine On
     </IfModule>
 </FilesMatch>
 
-# Bloqueia scripts avulsos de manutenção
-RewriteRule ^(debug_widgets|migrate_iv_status)\.php$ - [F,L]
-
 # Bloqueia acesso direto a diretórios internos
 RewriteRule ^(config|shared|migrations)(/|$) - [F,L]
 
@@ -44,26 +41,24 @@ RewriteRule ^dashboard/widgets$        modules/parametros/widgets.php          [
 
 # Vendas (módulo Pedidos)
 RewriteRule ^vendas$                   modules/pedidos/pedidos_importados.php  [L,QSA]
-RewriteRule ^vendas/simulacao$         modules/pedidos/simulacao_venda.php     [L,QSA]
 
 # ERP Yzidro
 RewriteRule ^yzidro/pedidos$           modules/yzidro/pedidos.php              [L,QSA]
 RewriteRule ^yzidro/consulta$          modules/yzidro/consulta_vendas.php      [L,QSA]
 
-RewriteRule ^yzidro/producao$          modules/yzidro/producao.php             [L,QSA]
-
 # PCP — Produção
-RewriteRule ^pcp/planejamento$         modules/pcp/planejamento.php            [L,QSA]
 RewriteRule ^pcp/reuniao$              modules/pcp/planejamento2.php           [L,QSA]
+RewriteRule ^pcp/kanban$               modules/pcp/kanban.php                  [L,QSA]
 RewriteRule ^pcp/etapas$               modules/pcp/etapas_producao.php         [L,QSA]
-RewriteRule ^pcp/ordens$               modules/pcp/pcp_ordens.php              [L,QSA]
-RewriteRule ^pcp/fila$                 modules/pcp/fila_maquinas.php           [L,QSA]
 RewriteRule ^pcp/pdf$                  modules/pcp/gerar_pdf.php               [L,QSA]
-RewriteRule ^pcp/monitor$              modules/pcp/monitor_maquinas.php        [L,QSA]
 RewriteRule ^pcp/tempo-real$           modules/pcp/tempo_real.php               [L,QSA]
+RewriteRule ^pcp/status-ops$           modules/pcp/status_ops.php                [L,QSA]
 RewriteRule ^pcp/painel-ops$           modules/pcp/painel_ops.php                [L,QSA]
 RewriteRule ^pcp/painel-funcionarios$  modules/pcp/painel_funcionarios.php       [L,QSA]
 RewriteRule ^pcp/painel-funcionarios-pdf$ modules/pcp/painel_funcionarios_pdf.php [L,QSA]
+RewriteRule ^pcp/bi$                   modules/pcp/bi_producao.php              [L,QSA]
+RewriteRule ^pcp/bi-celulas$           modules/pcp/bi_celulas.php                [L,QSA]
+RewriteRule ^pcp/celulas$              modules/pcp/celulas.php                  [L,QSA]
 
 # Relatórios
 RewriteRule ^relatorios/producao$          modules/relatorios/rel_producao.php         [L,QSA]
@@ -72,7 +67,8 @@ RewriteRule ^relatorios/posicao-estoque$       modules/relatorios/rel_posicao_es
 RewriteRule ^relatorios/estoque-futuro/pdf$    modules/relatorios/rel_estoque_futuro_pdf.php  [L,QSA]
 RewriteRule ^relatorios/posicao-estoque/pdf$   modules/relatorios/rel_posicao_estoque_pdf.php [L,QSA]
 RewriteRule ^relatorios/controle-estoque$  modules/relatorios/rel_controle_estoque.php [L,QSA]
-RewriteRule ^relatorios/analise-bag$       modules/relatorios/rel_analise_bag.php      [L,QSA]
+RewriteRule ^relatorios/historico-faturamento$     modules/relatorios/rel_historico_faturamento.php     [L,QSA]
+RewriteRule ^relatorios/historico-faturamento/pdf$ modules/relatorios/rel_historico_faturamento_pdf.php [L,QSA]
 
 # Máquinas
 RewriteRule ^maquinas$                 modules/maquinas/consulta_maquinas.php  [L,QSA]

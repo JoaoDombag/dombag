@@ -29,12 +29,13 @@ try {
 
 $_widget_perm_map = [
     'kpi_erp'          => ['/vendas',      'vendas'],
-    'kpi_local'        => ['/pcp/planejamento',  'producao'],
+    'kpi_local'        => ['/pcp/reuniao',  'producao'],
     'ultimas_vendas'   => ['/vendas',      'vendas'],
-    'maquinas_hoje'    => ['/pcp/planejamento',  'producao'],
+    'maquinas_hoje'    => ['/pcp/reuniao',  'producao'],
     'vendas_grupo'     => ['/vendas',      'vendas'],
-    'prod_7dias'       => ['/pcp/planejamento',  'producao'],
+    'prod_7dias'       => ['/pcp/reuniao',  'producao'],
     'etapas_producao'  => ['/pcp/reuniao', 'producao'],
+    'pcp_atrasos'      => ['/pcp/reuniao', 'producao'],
     'trello_geral'     => ['/trello',      'trello'],
     'trello_atividade' => ['/trello',      'trello'],
 ];
@@ -93,6 +94,12 @@ $todosWidgets = [
         'label' => 'Etapas de Produção',
         'desc'  => 'Pedidos programados agrupados por etapa de produção',
         'icon'  => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    ],
+    [
+        'key'   => 'pcp_atrasos',
+        'label' => 'Pedidos em Atraso',
+        'desc'  => 'Alerta de pedidos programados com a prévia de produção vencida',
+        'icon'  => '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
     ],
     [
         'key'   => 'trello_geral',
@@ -155,7 +162,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 function esc($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">

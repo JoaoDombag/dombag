@@ -68,7 +68,7 @@ $aba_ativa  = $_POST['aba'] ?? ($_GET['aba'] ?? 'integracoes');
 if (!in_array($aba_ativa, ['integracoes', 'aparencia'])) $aba_ativa = 'integracoes';
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">

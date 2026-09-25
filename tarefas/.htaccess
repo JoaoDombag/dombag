@@ -1,0 +1,16 @@
+# Protege o banco SQLite de download direto pela URL
+<FilesMatch "^tarefas\.db($|-)">
+    Require all denied
+</FilesMatch>
+<FilesMatch "\.(db|sqlite|sqlite3)$">
+    Require all denied
+</FilesMatch>
+
+# Bloqueia acesso à pasta .git (quando o deploy é feito por Git no webroot)
+RedirectMatch 404 /\.git
+
+# Sem listagem de diretórios (ex.: /uploads/)
+Options -Indexes
+
+# index.php como página padrão
+DirectoryIndex index.php index.html

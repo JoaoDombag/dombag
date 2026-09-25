@@ -188,29 +188,6 @@ function pfFetchRanking($pg, array $filters): array
     return $rows;
 }
 
-// ── Produção agregada por dia (todos os funcionários filtrados) ─────────────
-function pfFetchPorDia($pg, array $filters): array
-{
-    [$baseSql, $params] = pfBuildBaseCte($filters);
-    $sql = "
-        {$baseSql}
-        SELECT A.OIAP_DATA_HORA_INICIO::date                                   AS DIA
-              ,COALESCE(SUM(A.OIAP_QTD_PRODUZIDA), 0)                         AS QTD_PRODUZIDA
-              ,COALESCE(SUM(EXTRACT(EPOCH FROM T.PRODUTIVO)), 0)              AS SEG_PRODUTIVO
-          FROM APONT A
-          LEFT JOIN TEMPO T ON T.OIAP_CODIGO = A.OIAP_CODIGO
-         GROUP BY A.OIAP_DATA_HORA_INICIO::date
-         ORDER BY DIA
-    ";
-    $res = @pg_query_params($pg, $sql, $params);
-    if (!$res) {
-        return [];
-    }
-    $rows = pg_fetch_all($res) ?: [];
-    pg_free_result($res);
-    return $rows;
-}
-
 // ── Detalhe diário de um funcionário (para o painel lateral) ─────────────────
 function pfFetchDetalheFuncionario($pg, array $filters, int $fuCodigo): array
 {
@@ -420,7 +397,6 @@ if (($_GET['action'] ?? '') === 'detalhe_funcionario') {
 // ── Carga inicial da página ────────────────────────────────────────────────────
 $error = '';
 $ranking = [];
-$porDia = [];
 $apontamentos = [];
 $defeitos = [];
 $operadores = [];
@@ -432,7 +408,6 @@ if (!$pg) {
 } else {
     try {
         $ranking = pfFetchRanking($pg, $filters);
-        $porDia = pfFetchPorDia($pg, $filters);
         $apontamentos = pfFetchApontamentos($pg, $filters);
         $defeitos = pfFetchDefeitos($pg, $filters);
     } catch (Throwable $e) {
@@ -467,27 +442,6 @@ $activeFiltersCount = count(array_filter([
     $filters['fu_codigo'], $filters['ct_codigo'], $filters['atp_codigo'],
 ], fn ($v) => $v !== ''));
 
-// ── Dados para os gráficos ────────────────────────────────────────────────────
-$rankingProducao = [];
-$rankingMediaHora = [];
-foreach ($ranking as $r) {
-    $nome = $r['fu_nome'];
-    $rankingProducao[$nome] = (float) $r['qtd_produzida'];
-    $segProd = (float) $r['seg_produtivo'];
-    if ($segProd > 0) {
-        $rankingMediaHora[$nome] = round((float) $r['qtd_produzida'] / ($segProd / 3600), 2);
-    }
-}
-arsort($rankingProducao);
-$rankingProducao = array_slice($rankingProducao, 0, 12, true);
-arsort($rankingMediaHora);
-$rankingMediaHora = array_slice($rankingMediaHora, 0, 12, true);
-
-$porDiaLabels = [];
-foreach ($porDia as $r) {
-    $porDiaLabels[$r['dia']] = (float) $r['qtd_produzida'];
-}
-
 // ── KPIs e gráficos de Defeitos ───────────────────────────────────────────────
 $totalDefeitos = count($defeitos);
 $totalDefeitosQtd = array_reduce($defeitos, fn ($c, $r) => $c + (int) $r['oiad_quantidade'], 0);
@@ -510,16 +464,12 @@ function pfJz($v)
     return json_encode($v, JSON_UNESCAPED_UNICODE);
 }
 
-$jsRankingProducao = pfJz($rankingProducao);
-$jsRankingMediaHora = pfJz($rankingMediaHora);
-$jsPorDia = pfJz($porDiaLabels);
-$jsProdutivoPausado = pfJz(['Produtivo' => round($totalSegProdutivo / 3600, 2), 'Pausado' => round($totalSegPausado / 3600, 2)]);
 $jsDefeitosPorTipo = pfJz($defeitosPorTipo);
 $jsDefeitosPorFuncionario = pfJz($defeitosPorFuncionario);
 $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTotaisHoje]);
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -778,10 +728,6 @@ $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTot
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:inline;vertical-align:middle;margin-right:5px;"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
           Visão Simples
         </button>
-        <button class="tab-btn" onclick="pfSwitchTab('graficos', this)">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:inline;vertical-align:middle;margin-right:5px;"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          Gráficos
-        </button>
         <button class="tab-btn" onclick="pfSwitchTab('ranking', this)">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:inline;vertical-align:middle;margin-right:5px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           Ranking de Funcionários
@@ -806,42 +752,6 @@ $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTot
           <input type="month" id="pfSimplesMesInput" class="pf-simples-mes-input" style="display:none;" value="<?= date('Y-m') ?>" max="<?= date('Y-m') ?>" onchange="pfCarregarSimples('mes')">
         </div>
         <div id="pfSimplesContent"></div>
-      </div>
-
-      <!-- TAB: Gráficos -->
-      <div class="tab-content" id="tab-graficos">
-        <div class="charts-row">
-          <div class="chart-panel">
-            <div class="chart-head">
-              <div class="chart-title">Produção por Dia</div>
-              <div class="chart-sub">Soma de todos os funcionários filtrados</div>
-            </div>
-            <div class="chart-body" id="bodyPorDia"><canvas id="chartPorDia" height="200"></canvas></div>
-          </div>
-          <div class="chart-panel">
-            <div class="chart-head">
-              <div class="chart-title">Tempo Produtivo x Pausado</div>
-              <div class="chart-sub">Total de horas no período filtrado</div>
-            </div>
-            <div class="chart-body" id="bodyProdPausa"><canvas id="chartProdPausa" height="200"></canvas></div>
-          </div>
-        </div>
-        <div class="charts-row-2">
-          <div class="chart-panel">
-            <div class="chart-head">
-              <div class="chart-title">Ranking — Quantidade Produzida</div>
-              <div class="chart-sub">Top 12 funcionários no período filtrado</div>
-            </div>
-            <div class="chart-body" id="bodyRankProd"><canvas id="chartRankProd" height="240"></canvas></div>
-          </div>
-          <div class="chart-panel">
-            <div class="chart-head">
-              <div class="chart-title">Ranking — Média por Hora</div>
-              <div class="chart-sub">Top 12 funcionários por produtividade/hora</div>
-            </div>
-            <div class="chart-body" id="bodyRankHora"><canvas id="chartRankHora" height="240"></canvas></div>
-          </div>
-        </div>
       </div>
 
       <!-- TAB: Ranking -->
@@ -1122,10 +1032,6 @@ function pfSwitchTab(id, btn) {
   btn.classList.add('active');
 }
 
-const RANK_PRODUCAO = <?= $jsRankingProducao ?: '{}' ?>;
-const RANK_HORA = <?= $jsRankingMediaHora ?: '{}' ?>;
-const POR_DIA = <?= $jsPorDia ?: '{}' ?>;
-const PROD_PAUSA = <?= $jsProdutivoPausado ?: '{}' ?>;
 const DEF_POR_TIPO = <?= $jsDefeitosPorTipo ?: '{}' ?>;
 const DEF_POR_FUNC = <?= $jsDefeitosPorFuncionario ?: '{}' ?>;
 const RAB_PALETTE = ['#2d6aff','#00c9a7','#f59e0b','#ef4444','#a78bfa','#38bdf8','#fb7185','#34d399','#fbbf24','#60a5fa','#f472b6','#4ade80'];
@@ -1251,57 +1157,8 @@ function pfBarChart(canvasId, bodyId, dataObj, label) {
 }
 
 (function () {
-  pfBarChart('chartRankProd', 'bodyRankProd', RANK_PRODUCAO, 'Qtd. produzida');
-  pfBarChart('chartRankHora', 'bodyRankHora', RANK_HORA, 'Unidades / hora');
   pfBarChart('chartDefTipo', 'bodyDefTipo', DEF_POR_TIPO, 'Defeitos');
   pfBarChart('chartDefFunc', 'bodyDefFunc', DEF_POR_FUNC, 'Defeitos');
-
-  // Produção por dia (linha)
-  (function () {
-    const dias = Object.keys(POR_DIA);
-    const valores = Object.values(POR_DIA);
-    if (!dias.length) {
-      document.getElementById('bodyPorDia').innerHTML = '<div class="chart-empty">Sem dados para exibir.</div>';
-      return;
-    }
-    const labels = dias.map(d => { const p = d.split('-'); return p[2] + '/' + p[1]; });
-    new Chart(document.getElementById('chartPorDia'), {
-      type: 'line',
-      data: { labels, datasets: [{ label: 'Qtd. produzida', data: valores,
-        backgroundColor: 'rgba(45,106,255,.15)', borderColor: '#2d6aff', borderWidth: 2,
-        fill: true, tension: 0.35, pointRadius: 3, pointHoverRadius: 5, pointBackgroundColor: '#2d6aff' }] },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false },
-          tooltip: { backgroundColor: '#1a3a6a', titleColor: '#e8edf5', bodyColor: '#b0c4de',
-            callbacks: { label: ctx => ' ' + Number(ctx.raw).toLocaleString('pt-BR') } } },
-        scales: {
-          x: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { color: '#7a90b0', font: { size: 10 } } },
-          y: { grid: { color: 'rgba(255,255,255,.06)' }, ticks: { color: '#7a90b0', font: { size: 10 }, callback: v => v.toLocaleString('pt-BR') } }
-        }
-      }
-    });
-  })();
-
-  // Produtivo x Pausado (doughnut)
-  (function () {
-    const labels = Object.keys(PROD_PAUSA);
-    const values = Object.values(PROD_PAUSA);
-    if (!values.some(v => v > 0)) {
-      document.getElementById('bodyProdPausa').innerHTML = '<div class="chart-empty">Sem dados para exibir.</div>';
-      return;
-    }
-    new Chart(document.getElementById('chartProdPausa'), {
-      type: 'doughnut',
-      data: { labels, datasets: [{ data: values, backgroundColor: ['#00c9a7', '#f59e0b'] }] },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom', labels: { color: '#7a90b0', font: { size: 11 }, padding: 12, boxWidth: 12 } },
-          tooltip: { backgroundColor: '#1a3a6a', titleColor: '#e8edf5', bodyColor: '#b0c4de',
-            callbacks: { label: ctx => ' ' + Number(ctx.raw).toLocaleString('pt-BR') + 'h' } } }
-      }
-    });
-  })();
 })();
 
 // ── Painel lateral: detalhe diário do funcionário ────────────────────────────

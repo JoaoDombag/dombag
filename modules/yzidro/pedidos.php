@@ -589,7 +589,7 @@ $totalVendas = count($vendas);
 $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -718,7 +718,7 @@ $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
     padding: 8px 14px; font-size: 10px; font-weight: 700;
     text-transform: uppercase; letter-spacing: .06em;
     color: var(--text-muted); border-bottom: 1px solid var(--border);
-    background: #112240; white-space: nowrap;
+    background: var(--tooltip-bg); white-space: nowrap;
     position: sticky; top: 0; z-index: 2;
   }
   .yz-subtable td {

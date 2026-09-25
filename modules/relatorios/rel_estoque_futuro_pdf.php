@@ -10,117 +10,53 @@ $erp_ok  = true;
 $erp_msg = '';
 $rows    = [];
 
-$sql = "
-WITH ESTOQUE_BASE AS (
-    SELECT
-        VC.COD_PRODUTO,
-        MAX(VC.PRODUTO) AS PRODUTO,
-        CAST(MAX(VC.ESTOQUE_ATUAL_UN1)     AS NUMERIC(18,3)) AS ESTOQUE_ATUAL,
-        CAST(MAX(VC.ESTOQUE_RESERVADO_UN1) AS NUMERIC(18,3)) AS ESTOQUE_RESERVADO
-    FROM VW_COMPRAS VC
-    WHERE VC.EMP_CODIGO IN (1)
-      AND VC.COD_GRUPO IN (4, 7, 14, 20, 23)
-    GROUP BY VC.COD_PRODUTO
-),
-ULTIMO_PRECO AS (
-    SELECT
-        X.COD_PRODUTO,
-        CAST(X.VALOR_UNITARIO_ATUAL AS NUMERIC(18,2)) AS VALOR_UNITARIO_ATUAL
-    FROM (
-        SELECT
-            VC.COD_PRODUTO,
-            COALESCE(
-                NULLIF(VC.PRECO_COMPRA, 0),
-                NULLIF(VC.VALOR_UNIT, 0),
-                NULLIF(VC.VALOR_UNIT_DESCONTADO, 0)
-            ) AS VALOR_UNITARIO_ATUAL,
-            VC.DATAEMISSAO,
-            VC.COD_COMPRA,
-            ROW_NUMBER() OVER (
-                PARTITION BY VC.COD_PRODUTO
-                ORDER BY VC.DATAEMISSAO DESC NULLS LAST,
-                         VC.COD_COMPRA   DESC NULLS LAST
-            ) AS RN
-        FROM VW_COMPRAS VC
-        WHERE VC.EMP_CODIGO IN (1)
-          AND VC.COD_GRUPO IN (4, 7, 14, 20, 23)
-          AND COALESCE(
-                NULLIF(VC.PRECO_COMPRA, 0),
-                NULLIF(VC.VALOR_UNIT, 0),
-                NULLIF(VC.VALOR_UNIT_DESCONTADO, 0)
-              ) IS NOT NULL
-    ) X
-    WHERE X.RN = 1
-),
-PE_PENDENTE AS (
-    SELECT
-        X.COD_PRODUTO,
-        CAST(SUM(X.SALDO_QTD) AS NUMERIC(18,3)) AS QTD_PEDIDA_SALDO,
-        CAST(
-            SUM(X.SALDO_QTD * X.VALOR_UNITARIO_ITEM)
-            / NULLIF(SUM(X.SALDO_QTD), 0)
-            AS NUMERIC(18,2)
-        ) AS VALOR_UNITARIO_FUTURO
-    FROM (
-        SELECT
-            IP.PRO_CODIGO AS COD_PRODUTO,
-            (IP.ITE_QTD - IP.ITE_QTD_ENTREGUE) AS SALDO_QTD,
-            COALESCE(NULLIF(IP.ITE_VALOR_UNIT, 0), 0) AS VALOR_UNITARIO_ITEM
-        FROM PEDIDO PE
-        INNER JOIN ITENS_PEDIDO IP ON IP.PE_CODIGO = PE.PE_CODIGO
-        WHERE PE.PE_STATUS IN (1, 2)
-          AND PE.EMP_CODIGO IN (1)
-          AND PE.PE_DATA >= DATE_TRUNC('year', CURRENT_DATE)
-          AND PE.PE_DATA <  DATE_TRUNC('year', CURRENT_DATE) + INTERVAL '1 year'
-          AND (IP.ITE_QTD - IP.ITE_QTD_ENTREGUE) > 0
-    ) X
-    GROUP BY X.COD_PRODUTO
-)
-SELECT
-    EB.COD_PRODUTO                                                         AS cod_produto,
-    EB.PRODUTO::VARCHAR(100)                                               AS produto,
-    EB.ESTOQUE_ATUAL                                                       AS estoque_atual,
-    COALESCE(PP.QTD_PEDIDA_SALDO, 0)                                      AS qtd_a_receber,
-    EB.ESTOQUE_RESERVADO                                                   AS estoque_reservado,
-    CAST(
-        EB.ESTOQUE_ATUAL + COALESCE(PP.QTD_PEDIDA_SALDO, 0) - EB.ESTOQUE_RESERVADO
-        AS NUMERIC(18,3)
-    )                                                                      AS estoque_futuro,
-    COALESCE(UP.VALOR_UNITARIO_ATUAL, 0)                                   AS valor_unit_atual,
-    COALESCE(PP.VALOR_UNITARIO_FUTURO, 0)                                  AS valor_unit_futuro,
-    CAST(
-        CASE
-            WHEN COALESCE(UP.VALOR_UNITARIO_ATUAL,0)>0 AND COALESCE(PP.VALOR_UNITARIO_FUTURO,0)>0
-                THEN (UP.VALOR_UNITARIO_ATUAL + PP.VALOR_UNITARIO_FUTURO) / 2.0
-            WHEN COALESCE(UP.VALOR_UNITARIO_ATUAL,0)>0
-                THEN UP.VALOR_UNITARIO_ATUAL
-            ELSE COALESCE(PP.VALOR_UNITARIO_FUTURO, 0)
-        END AS NUMERIC(18,2)
-    )                                                                      AS media_valor_unit,
-    CAST(EB.ESTOQUE_ATUAL * COALESCE(UP.VALOR_UNITARIO_ATUAL,0) AS NUMERIC(18,2))
-                                                                           AS valor_total_atual,
-    CAST(
-        (EB.ESTOQUE_ATUAL + COALESCE(PP.QTD_PEDIDA_SALDO,0) - EB.ESTOQUE_RESERVADO)
-        * COALESCE(PP.VALOR_UNITARIO_FUTURO,0)
-        AS NUMERIC(18,2)
-    )                                                                      AS valor_total_futuro,
-    CASE
-        WHEN (EB.ESTOQUE_ATUAL + COALESCE(PP.QTD_PEDIDA_SALDO,0) - EB.ESTOQUE_RESERVADO) < 0
-            THEN 'Negativo'
-        ELSE 'OK'
-    END                                                                    AS situacao
-FROM ESTOQUE_BASE EB
-LEFT JOIN PE_PENDENTE   PP ON PP.COD_PRODUTO = EB.COD_PRODUTO
-LEFT JOIN ULTIMO_PRECO  UP ON UP.COD_PRODUTO = EB.COD_PRODUTO
-ORDER BY EB.PRODUTO
-";
+const REL_ESTOQUE_FUTURO_CODIGO = 26;
+
+// A consulta em RELATORIO_DINAMICO retorna colunas com alias em PT-BR;
+// mapeamos para as chaves internas usadas pela página.
+const REL_ESTOQUE_FUTURO_COLMAP = [
+    'Código Produto'             => 'cod_produto',
+    'Produto'                    => 'produto',
+    'Estoque Atual'              => 'estoque_atual',
+    'Qtd. a Receber'             => 'qtd_a_receber',
+    'Estoque Reservado'          => 'estoque_reservado',
+    'Estoque Futuro'             => 'estoque_futuro',
+    'Valor Unitário Atual'       => 'valor_unit_atual',
+    'Valor Unitário Futuro'      => 'valor_unit_futuro',
+    'Média Valor Unitário'       => 'media_valor_unit',
+    'Valor Total Estoque Atual'  => 'valor_total_atual',
+    'Valor Total Estoque Futuro' => 'valor_total_futuro',
+    'Situação Estoque'           => 'situacao',
+];
 
 try {
     $pg = dbPG();
     if (!$pg) throw new RuntimeException('Sem conexão com o ERP.');
+
+    $resSql = pg_query_params(
+        $pg,
+        'SELECT REL_CODIGO, REL_SQL FROM RELATORIO_DINAMICO WHERE REL_CODIGO = $1',
+        [REL_ESTOQUE_FUTURO_CODIGO]
+    );
+    if (!$resSql) throw new RuntimeException('Erro ao buscar SQL do relatório: ' . pg_last_error($pg));
+
+    $relatorio = pg_fetch_assoc($resSql);
+    pg_free_result($resSql);
+    if (!$relatorio || trim((string)$relatorio['rel_sql']) === '') {
+        throw new RuntimeException('SQL do relatório (REL_CODIGO = ' . REL_ESTOQUE_FUTURO_CODIGO . ') não encontrado.');
+    }
+
+    $sql = $relatorio['rel_sql'];
+
     $res = pg_query($pg, $sql);
     if (!$res) throw new RuntimeException('Erro na consulta: ' . pg_last_error($pg));
-    while ($r = pg_fetch_assoc($res)) $rows[] = $r;
+    while ($r = pg_fetch_assoc($res)) {
+        $mapped = [];
+        foreach ($r as $col => $val) {
+            $mapped[REL_ESTOQUE_FUTURO_COLMAP[$col] ?? $col] = $val;
+        }
+        $rows[] = $mapped;
+    }
     pg_free_result($res);
     pg_close($pg);
 } catch (Throwable $e) {

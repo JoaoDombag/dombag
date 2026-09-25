@@ -240,7 +240,7 @@ $js_data_sel = json_encode($data_sel);
 $js_mes_label = json_encode(date('m/Y'));
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -341,7 +341,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .report-head{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;flex-shrink:0;}
 .report-head h2{font-size:14px;font-weight:600;}
 .report-table{width:100%;border-collapse:collapse;}
-.report-table th{padding:9px 16px;text-align:left;font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:.7px;text-transform:uppercase;border-bottom:1px solid var(--border);background:#112240;white-space:nowrap;position:sticky;top:0;z-index:2;}
+.report-table th{padding:9px 16px;text-align:left;font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:.7px;text-transform:uppercase;border-bottom:1px solid var(--border);background:var(--tooltip-bg);white-space:nowrap;position:sticky;top:0;z-index:2;}
 .report-table td{padding:11px 16px;font-size:12.5px;border-bottom:1px solid var(--border);color:var(--text-primary);vertical-align:middle;}
 .report-table tbody tr:last-child td{border-bottom:none;}
 .report-table tfoot td{border-top:2px solid var(--border);border-bottom:none;}
@@ -513,7 +513,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 
 <!-- Modal exportação -->
 <div id="exportModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:999;align-items:center;justify-content:center;">
-  <div style="background:#152845;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:28px 32px;text-align:center;min-width:280px;">
+  <div style="background:var(--modal-bg);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:28px 32px;text-align:center;min-width:280px;">
     <div style="font-size:14px;font-weight:600;margin-bottom:8px;">Gerando relatório…</div>
     <div style="font-size:12px;color:var(--text-muted);">Aguarde um momento</div>
   </div>

@@ -107,7 +107,7 @@ if ($grupo_sel) {
 $total_paginas = count($paths_validos);
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -145,7 +145,7 @@ $total_paginas = count($paths_validos);
 .perm-item .page-path{font-size:10px;color:var(--text-muted);font-family:monospace;line-height:1;}
 
 /* Barra de ações fixa */
-.save-bar{position:sticky;bottom:16px;background:#152845;border:1px solid rgba(45,106,255,.25);border-radius:12px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 32px rgba(0,0,0,.45);margin-top:12px;}
+.save-bar{position:sticky;bottom:16px;background:var(--modal-bg);border:1px solid rgba(45,106,255,.25);border-radius:12px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 32px rgba(0,0,0,.45);margin-top:12px;}
 .save-bar-info{font-size:12.5px;color:var(--text-muted);}
 .save-bar-info strong{color:var(--text-primary);}
 

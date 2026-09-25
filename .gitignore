@@ -1,7 +1,13 @@
 # Credenciais — nunca commitar
 .env
 .env.*
+!.env.example
 config/db.local.php
+
+# whatsapp-service (Node.js)
+whatsapp-service/node_modules/
+whatsapp-service/.wwebjs_auth/
+whatsapp-service/.wwebjs_cache/
 
 # Sessões PHP — nunca commitar
 config/sessions/*
@@ -9,6 +15,9 @@ config/sessions/*
 
 # Uploads de usuários
 uploads/
+
+# Banco local do módulo Tarefas (runtime, não versionar)
+tarefas/tarefas.db
 
 # Arquivos de sistema
 .DS_Store

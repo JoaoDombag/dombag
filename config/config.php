@@ -39,6 +39,12 @@ define('PG_DBNAME', getenv('PG_DBNAME') ?: (defined('_PG_DBNAME') ? _PG_DBNAME :
 define('PG_USER',   getenv('PG_USER')   ?: (defined('_PG_USER')   ? _PG_USER   : '004703consulta'));
 define('PG_PASS',   getenv('PG_PASS')   ?: (defined('_PG_PASS')   ? _PG_PASS   : ''));
 
+// ── Serviço Node.js do WhatsApp (whatsapp-service/) ────
+// Ajuste _WHATS_SERVICE_URL em config/db.production.php para o endereço
+// real do serviço em produção (precisa ser HTTPS, na mesma origem servida
+// por HTTPS, senão o navegador bloqueia a chamada como conteúdo misto).
+define('WHATS_SERVICE_URL', getenv('WHATS_SERVICE_URL') ?: (defined('_WHATS_SERVICE_URL') ? _WHATS_SERVICE_URL : 'http://localhost:3001'));
+
 // ── Helpers de conexão ─────────────────────────────
 if (!function_exists('dbPDO')) {
     function dbPDO(): PDO
@@ -79,5 +85,39 @@ if (!function_exists('dbPDO')) {
         }
 
         return $conn;
+    }
+
+    // Tema visual do sistema (claro/escuro), configurado em Parâmetros do Sistema
+    // e aplicado globalmente — vale para todos os usuários.
+    function dombagTema(): string
+    {
+        static $tema = null;
+        if ($tema === null) {
+            $tema = 'escuro';
+            try {
+                $v = dbPDO()->query("SELECT PAR_VALOR FROM PARAMETROS WHERE PAR_CHAVE = 'tema_sistema'")->fetchColumn();
+                if (in_array($v, ['claro', 'escuro'], true)) $tema = $v;
+            } catch (Throwable) {}
+        }
+        return $tema;
+    }
+
+    // Vendedores com login no DOMBAG: representantes do ERP (Postgres, somente
+    // leitura) que já têm USU_CODIGO vinculado. Usado pelas telas de WhatsApp
+    // (modules/crm/) para escolher de qual vendedor é a sessão.
+    function crmVendedoresRepresentantes(): array
+    {
+        $pg = dbPG();
+        if (!$pg) return [];
+
+        $res = pg_query($pg, '
+            SELECT re_nome AS nome, usu_codigo
+              FROM representantes
+             WHERE usu_codigo IS NOT NULL
+             ORDER BY re_nome
+        ');
+        if (!$res) return [];
+
+        return pg_fetch_all($res) ?: [];
     }
 }

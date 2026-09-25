@@ -20,12 +20,6 @@
 // ── Grupos do menu lateral ────────────────────────────────────────────────────
 // icon = conteúdo interno do SVG (sem a tag <svg> externa)
 $DOMBAG_GRUPOS = [
-    'vendas' => [
-        'label'      => 'Vendas',
-        'tooltip'    => 'Vendas',
-        'admin_only' => false,
-        'icon'       => '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
-    ],
     'yzidro' => [
         'label'      => 'Yzidro',
         'tooltip'    => 'Yzidro',
@@ -62,6 +56,12 @@ $DOMBAG_GRUPOS = [
         'admin_only' => false,
         'icon'       => '<path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/>',
     ],
+    'crm' => [
+        'label'      => 'CRM',
+        'tooltip'    => 'CRM',
+        'admin_only' => false,
+        'icon'       => '<path d="M3 21h18"/><path d="M9 8h1"/><path d="M9 12h1"/><path d="M9 16h1"/><path d="M14 8h1"/><path d="M14 12h1"/><path d="M14 16h1"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/>',
+    ],
     'parametros' => [
         'label'      => 'Parâmetros',
         'tooltip'    => 'Parâmetros',
@@ -91,7 +91,6 @@ $DOMBAG_GRUPOS = [
 // ─────────────────────────────────────────────────────────────────────────────
 $DOMBAG_PAGINAS = [
 
-    // ── Standalone (topo do sidebar) ──────────────────────────────────────────
     [
         'href'    => '/dashboard',
         'label'   => 'Dashboard',
@@ -119,29 +118,28 @@ $DOMBAG_PAGINAS = [
 
     // ── Vendas ────────────────────────────────────────────────────────────────
     ['href' => '/vendas',           'label' => 'Pedidos de Venda',  'grupo' => 'vendas', 'menu' => true,  'publico' => false],
-    ['href' => '/vendas/simulacao', 'label' => 'Simulação',         'grupo' => 'vendas', 'menu' => true,  'publico' => false],
 
     // ── Yzidro ────────────────────────────────────────────────────────────────
     ['href' => '/yzidro/pedidos',     'label' => 'Pedidos de Venda',        'grupo' => 'yzidro', 'menu' => true,  'publico' => false],
     ['href' => '/yzidro/consulta',    'label' => 'Consulta Vendas',         'grupo' => 'yzidro', 'menu' => true,  'publico' => false],
 
-    ['href' => '/yzidro/producao',   'label' => 'Produção (por setor)',    'grupo' => 'yzidro', 'menu' => true,  'publico' => false],
+    ['href' => '/pcp/painel-ops',    'label' => 'Painel de OPs',           'grupo' => 'yzidro', 'menu' => true,  'publico' => false],
 
     // ── Produção ──────────────────────────────────────────────────────────────
-    ['href' => '/pcp/planejamento','label' => 'Planejamento',            'grupo' => 'producao', 'menu' => true,  'publico' => false],
     ['href' => '/pcp/reuniao',     'label' => 'Reunião de Planejamento', 'grupo' => 'producao', 'menu' => true,  'publico' => false],
+    ['href' => '/pcp/kanban',      'label' => 'Kanban de Produção',      'grupo' => 'producao', 'menu' => true,  'publico' => false],
     ['href' => '/pcp/etapas',      'label' => 'Etapas de Produção',      'grupo' => 'producao', 'menu' => false, 'publico' => false],
-    ['href' => '/pcp/ordens',      'label' => 'Ordens de Produção',      'grupo' => 'producao', 'menu' => true,  'publico' => false],
     ['href' => '/pcp/pdf',         'label' => 'PDF de Produção',         'grupo' => 'producao', 'menu' => false, 'publico' => false],
-    ['href' => '/pcp/monitor',     'label' => 'Monitor de Máquinas',     'grupo' => 'producao', 'menu' => true,  'publico' => false],
     ['href' => '/pcp/tempo-real',  'label' => 'Produção em Tempo Real',  'grupo' => 'producao', 'menu' => true,  'publico' => false],
-    ['href' => '/pcp/painel-ops',  'label' => 'Painel de OPs',           'grupo' => 'producao', 'menu' => true,  'publico' => false],
+    ['href' => '/pcp/status-ops',  'label' => 'Status das OPs',          'grupo' => 'producao', 'menu' => true,  'publico' => false],
     ['href' => '/pcp/painel-funcionarios', 'label' => 'Produção por Funcionário', 'grupo' => 'producao', 'menu' => true, 'publico' => false],
     ['href' => '/pcp/painel-funcionarios-pdf', 'label' => 'Relatório de Funcionários (PDF)', 'grupo' => 'producao', 'menu' => false, 'publico' => false],
+    ['href' => '/pcp/bi',                  'label' => 'BI da Produção',           'grupo' => 'producao', 'menu' => true,  'publico' => false],
+    ['href' => '/pcp/bi-celulas',          'label' => 'BI Células',               'grupo' => 'producao', 'menu' => true,  'publico' => false],
+    ['href' => '/pcp/celulas',             'label' => 'Cadastro de Células',      'grupo' => 'producao', 'menu' => true,  'publico' => false],
 
     // ── Máquinas ──────────────────────────────────────────────────────────────
     ['href' => '/maquinas',           'label' => 'Máquinas',             'grupo' => 'maquinas', 'menu' => true,  'publico' => false],
-    ['href' => '/pcp/fila',           'label' => 'Fila de Máquinas',     'grupo' => 'maquinas', 'menu' => true,  'publico' => false],
 
     // ── Trello ────────────────────────────────────────────────────────────────
     ['href' => '/trello', 'label' => 'Pedidos', 'grupo' => 'trello', 'menu' => true, 'publico' => false],
@@ -151,7 +149,7 @@ $DOMBAG_PAGINAS = [
     ['href' => '/relatorios/estoque-futuro',   'label' => 'Estoque Futuro',         'grupo' => 'relatorios', 'menu' => true, 'publico' => false],
     ['href' => '/relatorios/posicao-estoque',  'label' => 'Posição de Estoque',     'grupo' => 'relatorios', 'menu' => true, 'publico' => false],
     ['href' => '/relatorios/controle-estoque', 'label' => 'Controle de Estoque',    'grupo' => 'relatorios', 'menu' => true, 'publico' => false],
-    ['href' => '/relatorios/analise-bag',      'label' => 'Análise de Apontamento', 'grupo' => 'relatorios', 'menu' => true, 'publico' => false],
+    ['href' => '/relatorios/historico-faturamento', 'label' => 'Histórico de Faturamento', 'grupo' => 'relatorios', 'menu' => true, 'publico' => false],
 
     // ── Usuários ──────────────────────────────────────────────────────────────
     ['href' => '/minha-senha',              'label' => 'Minha Senha',          'grupo' => 'usuarios', 'menu' => true,  'publico' => true,  'admin_only' => false],
@@ -163,6 +161,10 @@ $DOMBAG_PAGINAS = [
     // ── Parâmetros ────────────────────────────────────────────────────────────
     ['href' => '/modules/parametros/parametros.php', 'label' => 'Parâmetros do Sistema', 'grupo' => 'parametros', 'menu' => true, 'publico' => false],
     ['href' => '/dashboard/widgets',                 'label' => 'Widgets do Dashboard',  'grupo' => 'parametros', 'menu' => true, 'publico' => true],
+
+    // ── CRM ───────────────────────────────────────────────────────────────────
+    ['href' => '/modules/crm/whatsapp_sincronizar.php', 'label' => 'Sincronizar WhatsApp', 'grupo' => 'crm', 'menu' => true, 'publico' => false],
+    ['href' => '/modules/crm/whatsapp_contatos.php',    'label' => 'Contatos WhatsApp',    'grupo' => 'crm', 'menu' => true, 'publico' => false],
 
     // ── Administrador (admin_only) ────────────────────────────────────────────
     ['href' => '/admin/migrations',                  'label' => 'Migrations BD',         'grupo' => 'administrador', 'menu' => true, 'publico' => false, 'admin_only' => true],

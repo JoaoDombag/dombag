@@ -224,7 +224,7 @@ $temFiltro = $filtro_codigo || $filtro_produto || $filtro_local || $filtro_bloqu
           || $filtro_grupo  || $filtro_qtd_status || $filtro_qtd_abaixo !== null;
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -261,7 +261,7 @@ $temFiltro = $filtro_codigo || $filtro_produto || $filtro_local || $filtro_bloqu
 .panel-table{flex:1;min-height:0;}
 .tbl-wrap-outer{flex:1;min-height:0;display:flex;flex-direction:column;}
 table{width:100%;border-collapse:collapse;font-size:12.5px;}
-thead th{background:#112240;color:var(--text-muted);padding:8px 12px;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;white-space:nowrap;text-align:left;position:sticky;top:0;z-index:2;}
+thead th{background:var(--tooltip-bg);color:var(--text-muted);padding:8px 12px;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;white-space:nowrap;text-align:left;position:sticky;top:0;z-index:2;}
 thead th.r{text-align:right;}
 tbody td{padding:7px 12px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap;}
 tbody td.r{text-align:right;}
