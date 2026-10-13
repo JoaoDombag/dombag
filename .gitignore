@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 config/db.local.php
+dombag.env.php
+dombag.chave
+_fake_anthropic.php
 
 # whatsapp-service (Node.js)
 whatsapp-service/node_modules/
