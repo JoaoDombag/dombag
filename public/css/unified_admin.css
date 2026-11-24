@@ -479,6 +479,27 @@ tbody tr:hover td { background:rgba(255,255,255,.025); }
   .filter-bar input,
   .filter-bar select      { width:100%; box-sizing:border-box; }
 
+  /* ── Grade de filtros (filter-grid / filter-field) ──
+     Cada tela define a sua grade em <style> próprio, carregado depois deste
+     arquivo; o "body" na frente dá a prioridade sem precisar de !important. */
+  body .filter-grid  { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:12px; align-items:end; }
+  body .filter-bar   { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:12px; align-items:end; }
+  body .filter-field { width:auto; min-width:0; max-width:none; }
+  body .filter-field label { display:block; }
+  body .filter-field input,
+  body .filter-field select,
+  body .filter-field textarea { width:100%; min-width:0; max-width:100%; box-sizing:border-box; }
+  /* Botões Filtrar/Limpar numa linha só deles */
+  body .filter-grid > button,
+  body .filter-grid > .filter-actions,
+  body .filter-bar > button,
+  body .filter-bar > .filter-actions { grid-column:1 / -1; }
+  body .filter-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  body .filter-actions > button,
+  body .filter-actions > a.icon-btn,
+  body .filter-actions > .btn-primary,
+  body .filter-actions > .btn-secondary { flex:1 1 120px; justify-content:center; text-align:center; }
+
   /* ── Tabs de navegação (tabs-bar pattern) ──────── */
   .tabs-bar { overflow-x:auto; flex-wrap:nowrap !important; scrollbar-width:none; -webkit-overflow-scrolling:touch; padding-bottom:2px; }
   .tabs-bar::-webkit-scrollbar { display:none; }
