@@ -468,6 +468,12 @@ tbody tr:hover td { background:rgba(255,255,255,.025); }
   .kpi-mini-val          { font-size:18px; }
   .kpi-card              { padding:14px 16px; }
   .kpi-mini              { padding:11px 14px; gap:10px; }
+  /* Todas as grades de KPI das telas em 2 colunas; o "body" vence as regras
+     de cada página. Card que sobra sozinho ocupa a linha inteira. */
+  body :is(.kpi-grid, .kpi-grid-2, .kpi-grid-3, .kpi-grid-4, .kpi-grid-5, .kpi-grid-auto,
+           .kpi-strip, .kpi-row, .dash-kpis) { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+  body :is(.kpi-grid, .kpi-grid-2, .kpi-grid-3, .kpi-grid-4, .kpi-grid-5, .kpi-grid-auto,
+           .kpi-strip, .kpi-row, .dash-kpis) > :last-child:nth-child(odd) { grid-column:1 / -1; }
 
   /* ── Chips de totais (sum-bar pattern) ─────────── */
   .sum-bar  { flex-wrap:wrap; gap:8px; }
@@ -568,8 +574,8 @@ tbody tr:hover td { background:rgba(255,255,255,.025); }
 }
 
 @media (max-width:480px) {
-  /* ── KPI em coluna única ──────────────────────── */
-  .kpi-grid, .kpi-grid-3, .kpi-strip { grid-template-columns:1fr; }
+  /* ── KPI: continua em 2 colunas (regra em 768px), só mais compacto ── */
+  .kpi-card   { padding:12px 14px; }
   .kpi-value  { font-size:20px; }
 
   /* ── Tabela mais compacta ──────────────────────── */
