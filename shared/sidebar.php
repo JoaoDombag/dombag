@@ -704,6 +704,8 @@ button.mob-item.open { color: var(--text-primary); background: rgba(255,255,255,
 @media (max-width: 768px) {
   .mob-scroll.show { display: flex; }
   .mob-scroll { width: 44px; }   /* área de toque mínima */
+  .mob-item { font-size: 12px; }  /* rótulos legíveis (eram 10px) */
+  .mob-sub-title { font-size: 12px; }
 }
 
 /* Painel de subitens (dropdown da topbar mobile) */

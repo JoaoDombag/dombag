@@ -535,8 +535,27 @@ tbody tr:hover td { background:rgba(255,255,255,.025); }
   .toolbar-left { flex-wrap:wrap; }
 
   /* ── Tabela ───────────────────────────────────── */
-  th { font-size:9.5px; padding:8px 10px; }
-  td { padding:9px 10px; font-size:12px; }
+  th { font-size:12px; padding:8px 10px; }
+  td { padding:9px 10px; font-size:13px; }
+
+  /* ── Texto: no mínimo 12px no celular, 13px no corpo das tabelas ──
+     !important nas células porque as telas fixam a fonte delas com classes
+     próprias e até em style="" (os destaques dos cards, em 600px, também usam). */
+  body table td { font-size:13px !important; }
+  body table th { font-size:12px !important; }
+  /* Rótulos, etiquetas e linhas secundárias encontrados abaixo de 12px
+     (as telas "não mexer" — Agendamento, BI, BI Individual, OP no tablet — ficaram de fora) */
+  body :is(.filter-field label, .p2-filtro label, .p2-filter-field label, .modal-field label,
+           .kpi-label, .kpi-footer, .kpi-footer *, .kpi-mini-lbl, .kpi-lbl, .kpi-sub, .kpi-sub *,
+           .tot-lbl, .tot-sub, .stat-lbl, .widget-desc, .pf-simples-card-lbl, .pf-simples-kpi-lbl,
+           .pf-simples-card-foot, .pf-simples-card-foot *, .source-badge, .count-badge, .tr-count-badge,
+           .filter-count-badge, .count-users, .status-pill, .local-pill, .cod-badge, .desc-main, .btn-sm,
+           .pop-bar-pct, .badge-ok, .badge-neg, .badge-blq, .badge-amb, .sit-ok, .sit-neg, .perfil-admin,
+           .perfil-usuario, .tr-ct-code, .p2-cod, .p2-ordem, .p2-finalizar-btn, .so-cod, .doc-tipo,
+           .kb-card-cod, .kb-card-ref, .kb-card-date, .kb-card-progresso, .kb-col-count, .kb-col-empty,
+           .dash-sec, .dash-row-s, .empty-row, .erp-status, .greeting, .greeting *, .last-update,
+           .last-update *, [class$="-drawer-sub"], .rt-dica, .results-count, .filter-amostras,
+           .config-toggle-btn, .hint, .tip, .tip *, .ntf-time, .ntf-who) { font-size:12px; }
 
   /* ── Botões ───────────────────────────────────── */
   .btn-primary,
@@ -610,8 +629,8 @@ tbody tr:hover td { background:rgba(255,255,255,.025); }
     content:attr(data-label); display:block; margin-bottom:1px;
     font-size:12px; font-weight:600; color:var(--text-muted); letter-spacing:0; text-transform:none;
   }
-  body table.tabela-cards td.tm-destaque { order:-1; font-size:14px; font-weight:600; }
-  body table.tabela-cards td.tm-titulo   { order:-2; grid-column:1 / -1; font-size:15px; }
+  body table.tabela-cards td.tm-destaque { order:-1; font-size:14px !important; font-weight:600; }
+  body table.tabela-cards td.tm-titulo   { order:-2; grid-column:1 / -1; font-size:15px !important; }
   body table.tabela-cards td.tm-titulo::before { display:none !important; }
   /* Linha de aviso/total e célula sem nome de coluna (ex.: botões) ocupam a largura toda */
   body table.tabela-cards td.tm-larga,
@@ -640,8 +659,8 @@ tbody tr:hover td { background:rgba(255,255,255,.025); }
   .kpi-value  { font-size:20px; }
 
   /* ── Tabela mais compacta ──────────────────────── */
-  th { padding:7px 8px; font-size:9px; }
-  td { padding:8px 8px; font-size:11.5px; }
+  th { padding:7px 8px; }
+  td { padding:8px 8px; }
 
   /* ── Botões de ação no topbar ──────────────────── */
   .topbar-actions .btn-primary { padding:7px 10px; font-size:12px; }
