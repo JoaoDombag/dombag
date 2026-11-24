@@ -573,6 +573,52 @@ tbody tr:hover td { background:rgba(255,255,255,.025); }
   /* ── Painel header ─────────────────────────────── */
   .panel-header h2,
   .panel-title  { font-size:12px; }
+
+  /* ── Tabela larga → cards (public/js/tabelas-mobile.js põe os data-label) ──
+     Destaques (th[data-destaque]) no topo; o primeiro é o título do card.
+     !important só aqui dentro: as telas fixam largura, nowrap e alinhamento
+     das células com seletores próprios. */
+  body table.tabela-cards { display:block; width:100% !important; min-width:0 !important; }
+  body table.tabela-cards thead { display:none; }
+  body table.tabela-cards tbody,
+  body table.tabela-cards tfoot { display:block; }
+  body table.tabela-cards tr {
+    display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px 14px;
+    padding:12px 14px; border-bottom:1px solid var(--border); position:static;
+  }
+  body table.tabela-cards tr[hidden] { display:none; }
+  body table.tabela-cards td {
+    display:block; min-width:0; padding:0 !important; border:0 !important; background:none;
+    position:static !important; width:auto !important; max-width:none !important;
+    font-size:13px; line-height:1.4; text-align:left !important;
+    white-space:normal !important; overflow-wrap:anywhere;
+  }
+  body table.tabela-cards td[data-label]:not([data-label=""])::before {
+    content:attr(data-label); display:block; margin-bottom:1px;
+    font-size:12px; font-weight:600; color:var(--text-muted); letter-spacing:0; text-transform:none;
+  }
+  body table.tabela-cards td.tm-destaque { order:-1; font-size:14px; font-weight:600; }
+  body table.tabela-cards td.tm-titulo   { order:-2; grid-column:1 / -1; font-size:15px; }
+  body table.tabela-cards td.tm-titulo::before { display:none !important; }
+  /* Linha de aviso/total e célula sem nome de coluna (ex.: botões) ocupam a largura toda */
+  body table.tabela-cards td.tm-larga,
+  body table.tabela-cards td[data-label=""] { grid-column:1 / -1; }
+  body table.tabela-cards td input,
+  body table.tabela-cards td select { width:100%; max-width:100%; }
+
+  /* ── Tabela larga que não vira card: rola para o lado com a 1ª coluna fixa ── */
+  body table.tabela-rolavel th:first-child,
+  body table.tabela-rolavel td:first-child {
+    position:sticky; left:0; z-index:1; background:var(--blue-mid);
+    box-shadow:6px 0 8px -6px rgba(0,0,0,.45);
+  }
+  /* sombra na borda direita enquanto houver conteúdo escondido */
+  body :has(> table.tabela-rolavel) {
+    overflow-x:auto;
+    background:
+      linear-gradient(to left, var(--blue-mid) 30%, transparent) right center / 24px 100% no-repeat local,
+      radial-gradient(farthest-side at 100% 50%, rgba(0,0,0,.4), transparent) right center / 12px 100% no-repeat scroll;
+  }
 }
 
 @media (max-width:480px) {

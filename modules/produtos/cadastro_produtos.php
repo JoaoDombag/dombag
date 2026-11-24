@@ -253,18 +253,18 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
         <span class="results-count" id="resultsPanel"></span>
       </div>
       <div class="table-wrap">
-        <table class="prod-table">
+        <table class="prod-table tabela-cards">
           <thead><tr>
-            <th data-col="pro_descricao">Produto <span class="sort-icon active" id="s-pro_descricao">↑</span></th>
-            <th data-col="pro_tipo">Tipo <span class="sort-icon" id="s-pro_tipo">↕</span></th>
+            <th data-destaque data-col="pro_descricao">Produto <span class="sort-icon active" id="s-pro_descricao">↑</span></th>
+            <th data-destaque data-col="pro_tipo">Tipo <span class="sort-icon" id="s-pro_tipo">↕</span></th>
             <th data-col="pro_comprimento">Comp. (cm) <span class="sort-icon" id="s-pro_comprimento">↕</span></th>
             <th>Impressão</th>
             <th>Valvulado</th>
             <th>Máq. Impressão</th>
             <th>Fluxo de Produção</th>
             <th>Pedidos</th>
-            <th>Cód. YZ</th>
-            <th style="text-align:center;">Ações</th>
+            <th data-destaque>Cód. YZ</th>
+            <th data-destaque style="text-align:center;">Ações</th>
           </tr></thead>
           <tbody id="tbody"></tbody>
         </table>

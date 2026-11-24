@@ -414,15 +414,15 @@ tr.bloqueado td{opacity:.45;}
         </div>
         <?php else: ?>
         <div class="table-wrap">
-          <table>
+          <table class="tabela-cards">
             <thead>
               <tr>
-                <th>Código</th>
-                <th>Descrição</th>
+                <th data-destaque>Código</th>
+                <th data-destaque>Descrição</th>
                 <th>Un.</th>
                 <th>Grupo / Subgrupo</th>
                 <th>Local</th>
-                <th class="r">Saldo</th>
+                <th data-destaque class="r">Saldo</th>
                 <th class="r">Reservado</th>
                 <th class="r">Disponível</th>
                 <th class="r">Est. Mín.</th>
@@ -432,7 +432,7 @@ tr.bloqueado td{opacity:.45;}
                 <th class="r">Total Custo</th>
                 <th class="r">Total Venda</th>
                 <th>Ult. Recebimento</th>
-                <th>Situação</th>
+                <th data-destaque>Situação</th>
               </tr>
             </thead>
             <tbody id="tbl-body">

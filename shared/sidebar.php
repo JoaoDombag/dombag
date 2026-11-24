@@ -884,6 +884,8 @@ button.mob-item.open { color: var(--text-primary); background: rgba(255,255,255,
 })();
 </script>
 
+<script src="/public/js/tabelas-mobile.js?v=1" defer></script>
+
 <?php // ── Chat com IA: só aparece com a chave do provedor (Gemini ou Claude) configurada ──
 // Sem botão flutuante nas telas de BI e de Relatórios (área de leitura cheia);
 // lá o assistente continua acessível pelo menu "Assistente IA".

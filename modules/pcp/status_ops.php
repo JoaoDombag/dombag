@@ -286,12 +286,12 @@ unset($op);
           <?php endif; ?>
         </div>
         <div class="table-wrap">
-          <table>
+          <table class="tabela-cards">
             <thead>
               <tr>
-                <th>Status</th>
-                <th>Cód. OP</th>
-                <th>Cliente</th>
+                <th data-destaque>Status</th>
+                <th data-destaque="titulo">Cód. OP</th>
+                <th data-destaque>Cliente</th>
                 <th>Pedido / Venda Ref.</th>
                 <th>Entrega Esperada</th>
                 <th>Prévia de Produção</th>
