@@ -440,6 +440,9 @@ tbody tr:hover td { background:rgba(255,255,255,.025); }
 @media (max-width:768px) {
   /* ── Layout base ─────────────────────────────── */
   body         { overflow-x:hidden !important; overflow-y:auto !important; height:auto !important; }
+  /* O Safari do iPhone ignora o overflow-x do body: as gavetas fora da tela
+     (#trDrawer, #popDrawer, #pfDrawer, #rdDrawer) faziam a página balançar de lado. */
+  html         { overflow-x:clip; }
   .app-wrapper { height:auto !important; min-height:100vh; overflow:visible !important; flex-direction:column !important; }
   .main        { height:auto !important; overflow:visible !important; padding-top:52px; width:100% !important; }
   .content     { padding:14px !important; overflow:visible !important; height:auto !important; flex:none !important; display:block !important; }

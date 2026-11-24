@@ -125,6 +125,11 @@ unset($porEtapa[0]);
     display: flex; flex-direction: column; max-height: calc(100vh - 210px);
   }
   .kb-col.drag-over { border-color: rgba(45,106,255,.6); background: var(--card-hover); }
+  /* Celular: uma coluna por vez (a próxima aparece na borda) e a rolagem para em cada coluna */
+  @media (max-width: 768px) {
+    .kb-board { scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+    .kb-col { flex-basis: calc(100% - 40px); width: calc(100% - 40px); scroll-snap-align: start; }
+  }
   .kb-col-head {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     padding: 12px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0;

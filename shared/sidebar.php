@@ -706,6 +706,8 @@ button.mob-item.open { color: var(--text-primary); background: rgba(255,255,255,
   .mob-scroll { width: 44px; }   /* área de toque mínima */
   .mob-item { font-size: 12px; }  /* rótulos legíveis (eram 10px) */
   .mob-sub-title { font-size: 12px; }
+  /* /pcp/tv é a tela da TV da fábrica: fora do menu do celular */
+  .mob-sub a[href="/pcp/tv"] { display: none; }
 }
 
 /* Painel de subitens (dropdown da topbar mobile) */
