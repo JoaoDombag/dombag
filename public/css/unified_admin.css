@@ -545,6 +545,19 @@ tbody tr:hover td { background:rgba(255,255,255,.025); }
   .btn-teal   { min-height:38px; }
   .btn-primary { padding:8px 14px; }
 
+  /* ── Áreas de toque: no mínimo 44×44px no celular ── */
+  body :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-teal, .btn-refresh, .btn-filtrar, .btn-limpar,
+           .btn-export, .icon-btn, .tab-btn, .filter-toggle-btn, .pf-toggle-btn, .config-toggle-btn,
+           .filter-amostras, .p2-tipo-btn, .p2-finalizar-btn) { min-height:44px; }
+  /* botões só de ícone (Sair, fechar gaveta): quadrados de 44px */
+  body :is(.icon-btn, .filter-toggle-btn, [class*="drawer-close"]) { min-width:44px; min-height:44px; }
+  /* Links "Ver →", "Histórico →" dentro de cards: a área de toque cresce,
+     o desenho não (o padding é compensado pela margem negativa). */
+  body a.panel-action,
+  body :is(.kpi-card, .kpi-mini, .kpi-footer, .kpi-sub) a:not([class*="btn"]) {
+    display:inline-block; padding:15px 6px; margin:-15px -6px;
+  }
+
   /* ── Modal ────────────────────────────────────── */
   .modal-box     { width:calc(100vw - 24px); max-width:none; padding:18px; }
   .modal-actions { flex-wrap:wrap; }

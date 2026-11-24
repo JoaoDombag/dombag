@@ -161,6 +161,8 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 @media(max-width:1100px){.stat-strip{grid-template-columns:repeat(3,1fr);}}
 @media(max-width:640px){.search-box input{width:140px;}}
 @media(max-width:480px){.stat-strip{grid-template-columns:1fr 1fr;}.search-box input{width:auto;flex:1;}}
+/* Celular: área de toque mínima de 44px */
+@media (max-width:768px){ #emptyState a { min-height:44px; display:inline-flex !important; align-items:center; } }
 </style>
 </head>
 <body>
