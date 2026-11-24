@@ -443,6 +443,8 @@ tbody tr:hover td { background:rgba(255,255,255,.025); }
   .app-wrapper { height:auto !important; min-height:100vh; overflow:visible !important; flex-direction:column !important; }
   .main        { height:auto !important; overflow:visible !important; padding-top:52px; width:100% !important; }
   .content     { padding:14px !important; overflow:visible !important; height:auto !important; flex:none !important; display:block !important; }
+  /* Espaço para o botão flutuante do chat não cobrir as últimas linhas */
+  body:has(#dombag-chat) .main { padding-bottom:88px; }
   .table-wrap  { overflow:auto !important; flex:none !important; height:auto !important; max-height:none !important; -webkit-overflow-scrolling:touch; }
   .panel-table { flex:none !important; min-height:0 !important; overflow:visible !important; }
 
