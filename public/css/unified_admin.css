@@ -485,6 +485,11 @@ tbody tr:hover td { background:rgba(255,255,255,.025); }
   .tab-btn  { flex-shrink:0; font-size:12px; padding:8px 12px; white-space:nowrap; }
 
   /* ── Inputs e buscas ──────────────────────────── */
+  /* 16px no mínimo: abaixo disso o iPhone dá zoom sozinho ao tocar no campo.
+     !important porque as telas definem a fonte dos campos com seletores próprios. */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
+  select,
+  textarea { font-size:16px !important; }
   .search-box input { width:auto; flex:1; min-width:0; }
   .filter-select,
   .filter-input     { width:100%; }
