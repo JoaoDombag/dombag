@@ -239,6 +239,11 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
 <link rel="stylesheet" href="/public/css/unified_admin.css">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
+/* O .content geral não rola (feito para telas com tabela de rolagem própria);
+   aqui as abas podem passar da altura da tela (ex.: lista de usuários em Avisos). */
+.content { overflow-y: auto; }
+.content > * { flex-shrink: 0; }
+
 /* ── Abas ─────────────────────────────────────────────────────────────────── */
 .tabs-bar {
   display: flex;
