@@ -45,9 +45,16 @@ $ultimaSaida = null;
 
 $precisaProducao = dashW('kpi_producao') || dashW('grafico_14dias');
 $precisaSaida    = dashW('kpi_saida') || dashW('saidas_hoje') || dashW('grafico_14dias');
-$pg = ($precisaProducao || $precisaSaida || dashW('ops_produzindo')) ? dbPG() : null;
+// Aviso de defeitos pendentes: fixo no topo (não é widget). Quem tem acesso ao Relatório
+// de Defeitos vê, conforme a regra do admin (Parâmetros, aba Avisos) e a escolha em Widgets.
+$veDefeitos = dashAvisoDefeitosAtivo($_dash_uid);
+$defeitos   = null;
+$pg = ($precisaProducao || $precisaSaida || dashW('ops_produzindo') || $veDefeitos) ? dbPG() : null;
 if ($pg) {
     $erp_ok = true;
+    if ($veDefeitos) {
+        $defeitos = dashDefeitosPendentes($pg);
+    }
     if ($precisaProducao) {
         $pronto   = dashProntoPorDia($pg, min(date('Y-m-01'), date('Y-m-d', strtotime('-13 days'))));
         $prodDias = array_map(fn ($q) => $q[PROD_TIPO_BAG] ?? 0.0, $pronto);
@@ -133,6 +140,8 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
     .kpi-footer a { font-weight:600; text-decoration:none; }
     .dash-sec { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin:4px 2px -6px; }
     .kpi-value-full { font-size:22px; letter-spacing:-.5px; white-space:nowrap; }
+    /* Celular: sem o margin negativo, o grid de KPIs subia por cima do rótulo
+       (a faixa colorida do card passava sobre o texto). */
     /* No celular o .content vira display:block (unified_admin.css) e o gap:16px
        some: os blocos ficavam colados. A margem devolve o espaço entre eles. */
     @media(max-width:768px) {
@@ -170,6 +179,22 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
     .empty-row     { text-align:center; padding:32px 20px; color:var(--text-muted); font-size:13px; }
     .greeting      { font-size:11.5px; color:var(--text-muted); }
     .greeting strong { color:var(--text-primary); }
+
+    /* ── Aviso: defeitos aguardando correção ───────── */
+    .dash-alerta { display:flex; gap:14px; align-items:flex-start; padding:14px 18px; border-radius:var(--radius, 10px);
+                   background:rgba(240,166,56,.10); border:1px solid rgba(240,166,56,.35); border-left:4px solid var(--amber); }
+    .dash-alerta-ico { color:var(--amber); flex-shrink:0; margin-top:1px; }
+    .dash-alerta-main { flex:1; min-width:0; }
+    .dash-alerta-t { font-size:14px; font-weight:700; color:var(--text-primary); }
+    .dash-alerta-s { font-size:12px; color:var(--text-muted); margin-top:3px; }
+    .dash-alerta-s b { color:var(--text-primary); font-weight:600; }
+    .dash-alerta-ops { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+    .dash-alerta-op { font-size:11.5px; padding:3px 9px; border-radius:12px; background:rgba(240,166,56,.14); color:var(--text-primary);
+                      white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+    .dash-alerta-op b { color:var(--amber); }
+    .dash-alerta-a { font-size:12.5px; font-weight:600; color:var(--amber); text-decoration:none; white-space:nowrap; flex-shrink:0; align-self:center; }
+    .dash-alerta-a:hover { text-decoration:underline; }
+    @media(max-width:768px) { .dash-alerta { flex-wrap:wrap; } .dash-alerta-a { flex-basis:100%; padding:10px 0 2px; min-height:44px; display:flex; align-items:center; } }
 
     /* ── Barras do Trello ──────────────────────────── */
     .maq-bar-row   { display:flex; flex-direction:column; gap:10px; padding:16px 20px; }
@@ -427,6 +452,28 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
     ?>
 
     <div class="content">
+    <?php if ($defeitos && $defeitos['bags'] > 0):
+        $_dias = (int) floor((strtotime($hoje) - strtotime($defeitos['desde'])) / 86400);
+        $_link = '/relatorios/defeitos?' . http_build_query(['data_ini' => $defeitos['desde'], 'data_fim' => $hoje]); ?>
+      <div class="dash-alerta" role="alert">
+        <svg class="dash-alerta-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <div class="dash-alerta-main">
+          <div class="dash-alerta-t"><?= fmtNum($defeitos['bags']) ?> bag<?= $defeitos['bags'] != 1 ? 's' : '' ?> com defeito aguardando correção</div>
+          <div class="dash-alerta-s">
+            em <b><?= fmtNum($defeitos['ops']) ?></b> O.P<?= $defeitos['ops'] !== 1 ? 's' : '' ?>
+            · <b><?= fmtNum($defeitos['recentes']) ?></b> nos últimos 7 dias
+            · o mais antigo é de <b><?= date('d/m/Y', strtotime($defeitos['desde'])) ?></b><?= $_dias > 0 ? ' (há ' . $_dias . ' dia' . ($_dias !== 1 ? 's' : '') . ')' : '' ?>
+          </div>
+          <div class="dash-alerta-ops">
+            <?php foreach (array_slice($defeitos['lista'], 0, 6) as $o): ?>
+              <span class="dash-alerta-op" title="<?= e($o['cliente']) ?> — primeiro defeito pendente em <?= date('d/m/Y', strtotime($o['desde'])) ?>">O.P <?= e($o['op']) ?><?= $o['cliente'] !== '' ? ' · ' . e(mb_strimwidth($o['cliente'], 0, 22, '…')) : '' ?> · <b><?= fmtNum($o['bags']) ?></b></span>
+            <?php endforeach; ?>
+            <?php if ($defeitos['ops'] > 6): ?><span class="dash-alerta-op">+ <?= $defeitos['ops'] - 6 ?> O.Ps</span><?php endif; ?>
+          </div>
+        </div>
+        <a class="dash-alerta-a" href="<?= e($_link) ?>">Ver no Relatório de Defeitos →</a>
+      </div>
+    <?php endif; ?>
     <?php if (!$_active): ?>
       <div class="panel"><div class="empty-row">Nenhum widget ativo. <a href="/dashboard/widgets" style="color:#7db3ff;">Escolher widgets →</a></div></div>
     <?php endif; ?>

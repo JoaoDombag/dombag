@@ -2,12 +2,15 @@
 require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/dashboard/dashboard_widgets.php';
 
 // ══════════════════════════════════════════════════════════════════════════════
 //  DOMBAG — Parâmetros do Sistema
 //  Tela aberta a todos. A aba Aplicativo (ícone do app, por usuário) é de
 //  qualquer um; Integrações, Aparência (tema global) e Assistente IA têm
 //  credenciais ou afetam todos, por isso ficam só para administradores.
+//  Avisos: cada um liga ou desliga o próprio aviso de defeitos do Dashboard
+//  (quem tem acesso ao Relatório de Defeitos); o admin define a regra de todos.
 // ══════════════════════════════════════════════════════════════════════════════
 
 $pdo = dbPDO();
@@ -43,7 +46,11 @@ function setParam(PDO $pdo, string $chave, string $valor): void
 $st = $pdo->prepare('SELECT USU_ADMIN FROM USUARIOS WHERE USU_CODIGO = ?');
 $st->execute([usuCodigo()]);
 $ehAdmin = !empty($st->fetchColumn());
-$abasPermitidas = $ehAdmin ? ['integracoes', 'aparencia', 'ia', 'aplicativo'] : ['aplicativo'];
+// Aviso de defeitos do próprio usuário (mesma escolha da tela Widgets)
+$avMeuPermitido = dashAvisoDefeitosPermitido(usuCodigo());
+$avMinhaRegra   = dashAvisoRegra(usuCodigo());
+$abasPermitidas = $ehAdmin ? ['integracoes', 'aparencia', 'ia', 'avisos', 'aplicativo']
+                           : array_merge($avMeuPermitido ? ['avisos'] : [], ['aplicativo']);
 if (empty($_SESSION['par_csrf'])) {
     $_SESSION['par_csrf'] = bin2hex(random_bytes(32));
 }
@@ -159,6 +166,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
                 setParam($pdo, 'trello_default_board', trim((string) ($_POST['trello_default_board'] ?? '')));
+            } elseif ($aba === 'avisos') {
+                // O próprio aviso: só quando a regra deixa a pessoa escolher
+                if (!empty($_POST['aviso_meu_form']) && $avMeuPermitido && $avMinhaRegra === 'escolhe') {
+                    dashSalvarAvisoPreferencia(usuCodigo(), ($_POST['aviso_meu'] ?? '') === '1');
+                }
+            }
+            if ($aba === 'avisos' && $ehAdmin) {
+                // Regra do aviso de defeitos por usuário (escolhe / sempre / nunca)
+                $validos = array_map('intval', $pdo->query('SELECT USU_CODIGO FROM USUARIOS')->fetchAll(PDO::FETCH_COLUMN));
+                foreach ((array) ($_POST['aviso_regra'] ?? []) as $cod => $regra) {
+                    if (in_array((int) $cod, $validos, true) && isset(DASH_AVISO_REGRAS[$regra])) {
+                        dashSalvarAvisoRegra((int) $cod, (string) $regra);
+                    }
+                }
             } elseif ($aba === 'aparencia') {
                 $tema = in_array($_POST['tema'] ?? '', ['claro', 'escuro'], true) ? $_POST['tema'] : 'escuro';
                 setParam($pdo, 'tema_sistema', $tema);
@@ -191,6 +212,20 @@ $trello_default_board = $ehAdmin ? getParam($pdo, 'trello_default_board') : '';
 $tema                 = getParam($pdo, 'tema_sistema', dombagTema());
 $icone_atual          = appIconeAtual();
 appIconeCookie($icone_atual);
+
+// Aba Avisos: usuários ativos com a regra atual e se têm acesso ao Relatório de Defeitos
+$avisoUsuarios = [];
+if ($ehAdmin) {
+    try {
+        $avisoUsuarios = $pdo->query("
+            SELECT U.USU_CODIGO, U.USU_NOME, U.USU_LOGIN, COALESCE(G.GRU_DESCRICAO, G.GRU_NOME) AS GRUPO
+              FROM USUARIOS U
+              LEFT JOIN GRUPO_USUARIO G ON G.GRU_CODIGO = U.GRU_CODIGO
+             WHERE COALESCE(U.USU_ATIVO, 1) = 1
+             ORDER BY U.USU_NOME
+        ")->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable) {}
+}
 
 $aba_ativa  = $_POST['aba'] ?? ($_GET['aba'] ?? $abasPermitidas[0]);
 if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0];
@@ -312,6 +347,41 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
   .tab-btn { font-size: 11px; padding: 7px 10px; gap: 5px; }
   .tab-btn svg { width: 14px; height: 14px; }
 }
+/* ── Aba Avisos ── */
+.av-intro { font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px; max-width: 820px; line-height: 1.6; }
+.av-intro b { color: var(--text-primary); }
+.av-todos { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; font-size: 12.5px; color: var(--text-muted); }
+.av-todos select { width: auto; min-width: 190px; }
+.av-tabela { width: 100%; max-width: 900px; border-collapse: collapse; font-size: 13px; }
+.av-tabela th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); font-weight: 700; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.av-tabela td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.av-tabela td select { width: 100%; min-width: 170px; }
+.av-nome { font-weight: 600; color: var(--text-primary); }
+.av-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+.av-sem { font-size: 11px; color: var(--amber); }
+.av-ok { font-size: 11px; color: var(--teal); }
+.field .av-meu { position: relative; display: flex; align-items: center; gap: 14px; max-width: 640px; padding: 14px 16px; margin-bottom: 22px;
+          border: 1px solid var(--border); border-radius: 10px; background: var(--card-bg); cursor: pointer;
+          text-transform: none; letter-spacing: 0; font-weight: 400; }
+.av-meu-t { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.av-meu-s { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.45; }
+.av-meu > div { flex: 1; min-width: 0; }
+.av-meu input { position: absolute; opacity: 0; width: 0; height: 0; }
+.av-trilho { width: 40px; height: 22px; border-radius: 999px; background: rgba(127,140,160,.25); border: 1px solid var(--border);
+             display: flex; align-items: center; padding: 2px; flex-shrink: 0; transition: background .2s; }
+.av-trilho::after { content: ''; width: 16px; height: 16px; border-radius: 50%; background: var(--text-muted); transition: transform .2s, background .2s; }
+.av-meu input:checked + .av-trilho { background: rgba(45,106,255,.3); border-color: rgba(45,106,255,.55); }
+.av-meu input:checked + .av-trilho::after { transform: translateX(18px); background: #4f7bff; }
+.av-meu input:focus-visible + .av-trilho { outline: 2px solid #7db3ff; outline-offset: 2px; }
+.av-meu.travado { cursor: default; opacity: .8; }
+.av-trava { font-size: 11px; font-weight: 600; color: var(--text-muted); text-align: right; flex-shrink: 0; }
+@media (max-width: 768px) {
+  .av-tabela thead { display: none; }
+  .av-tabela, .av-tabela tbody, .av-tabela tr, .av-tabela td { display: block; width: 100%; }
+  .av-tabela tr { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+  .av-tabela td { border: 0; padding: 3px 0; }
+  .av-tabela td select { min-height: 44px; }
+}
 /* ── Aba Assistente IA ── */
 .ia-intro { font-size: 12.5px; color: var(--text-muted); margin-bottom: 18px; max-width: 820px; line-height: 1.6; }
 .ia-intro a { color: #7db3ff; }
@@ -422,6 +492,22 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/>
             </svg>
             Assistente IA
+          </button>
+          <button class="tab-btn <?= $aba_ativa === 'avisos' ? 'active' : '' ?>"
+                  data-aba="avisos" onclick="trocarAba('avisos')" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            Avisos
+          </button>
+          <?php endif; ?>
+          <?php if (!$ehAdmin && $avMeuPermitido): ?>
+          <button class="tab-btn <?= $aba_ativa === 'avisos' ? 'active' : '' ?>"
+                  data-aba="avisos" onclick="trocarAba('avisos')" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            Avisos
           </button>
           <?php endif; ?>
           <button class="tab-btn <?= $aba_ativa === 'aplicativo' ? 'active' : '' ?>"
@@ -607,6 +693,85 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
         </div>
         <?php endif; ?>
 
+        <?php if ($ehAdmin || $avMeuPermitido): ?>
+        <!-- ── Aba: Avisos (o próprio aviso; o admin também define a regra de todos) ── -->
+        <div class="tab-pane <?= $aba_ativa === 'avisos' ? 'active' : '' ?>" id="pane-avisos">
+          <form method="POST" class="par-form">
+            <input type="hidden" name="aba" value="avisos">
+            <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['par_csrf']) ?>">
+            <div class="form-body">
+              <?php if ($avMeuPermitido):
+                  $avMeuEscolhe = $avMinhaRegra === 'escolhe';
+                  $avMeuOn = $avMeuEscolhe ? dashAvisoPreferencia(usuCodigo()) : $avMinhaRegra === 'sempre'; ?>
+              <div class="field">
+                <label>Meu Dashboard</label>
+                <input type="hidden" name="aviso_meu_form" value="1">
+                <label class="av-meu<?= $avMeuEscolhe ? '' : ' travado' ?>">
+                  <div>
+                    <div class="av-meu-t">Mostrar aviso de defeitos aguardando correção</div>
+                    <div class="av-meu-s">Aviso no topo do Dashboard quando há bags com defeito sem correção finalizada, com as O.Ps e link para o Relatório de Defeitos. Vem desligado.</div>
+                  </div>
+                  <?php if ($avMeuEscolhe): ?>
+                    <input type="checkbox" name="aviso_meu" value="1" <?= $avMeuOn ? 'checked' : '' ?>>
+                    <span class="av-trilho" aria-hidden="true"></span>
+                  <?php else: ?>
+                    <span class="av-trava"><?= $avMeuOn ? 'Sempre ligado' : 'Desligado' ?><br>pelo administrador</span>
+                  <?php endif; ?>
+                </label>
+              </div>
+              <?php endif; ?>
+              <?php if ($ehAdmin): ?>
+              <div class="field">
+                <label>Regra de cada usuário</label>
+                <p class="av-intro">
+                  Aviso no topo do Dashboard quando há bags com defeito sem correção finalizada.
+                  Com <b>O usuário escolhe</b>, a pessoa liga ou desliga aqui em Parâmetros (aba Avisos) ou em Widgets do Dashboard; vem desligado.
+                  Com <b>Sempre vê</b> ou <b>Nunca vê</b>, a escolha fica travada.
+                  Só aparece para quem tem acesso ao Relatório de Defeitos.
+                </p>
+                <?php if (!$avisoUsuarios): ?>
+                  <p class="av-intro">Nenhum usuário ativo.</p>
+                <?php else: ?>
+                <div class="av-todos">
+                  <span>Mudar todos para</span>
+                  <select id="avTodos" aria-label="Mudar a regra de todos os usuários">
+                    <option value="">—</option>
+                    <?php foreach (DASH_AVISO_REGRAS as $k => $rotulo): ?>
+                    <option value="<?= $k ?>"><?= htmlspecialchars($rotulo) ?></option>
+                    <?php endforeach; ?>
+                  </select>
+                </div>
+                <table class="av-tabela">
+                  <thead><tr><th>Usuário</th><th>Relatório de Defeitos</th><th>Aviso</th></tr></thead>
+                  <tbody>
+                  <?php foreach ($avisoUsuarios as $u):
+                      $uc = (int) $u['USU_CODIGO'];
+                      $regraU = dashAvisoRegra($uc); ?>
+                    <tr>
+                      <td>
+                        <div class="av-nome"><?= htmlspecialchars((string) $u['USU_NOME']) ?></div>
+                        <div class="av-sub"><?= htmlspecialchars((string) $u['USU_LOGIN']) ?><?= $u['GRUPO'] ? ' · ' . htmlspecialchars((string) $u['GRUPO']) : '' ?></div>
+                      </td>
+                      <td><?= dashAvisoDefeitosPermitido($uc) ? '<span class="av-ok">Tem acesso</span>' : '<span class="av-sem">Sem acesso: não vê o aviso</span>' ?></td>
+                      <td>
+                        <select name="aviso_regra[<?= $uc ?>]" class="av-regra" aria-label="Aviso de defeitos para <?= htmlspecialchars((string) $u['USU_NOME']) ?>">
+                          <?php foreach (DASH_AVISO_REGRAS as $k => $rotulo): ?>
+                          <option value="<?= $k ?>" <?= $regraU === $k ? 'selected' : '' ?>><?= htmlspecialchars($rotulo) ?></option>
+                          <?php endforeach; ?>
+                        </select>
+                      </td>
+                    </tr>
+                  <?php endforeach; ?>
+                  </tbody>
+                </table>
+                <?php endif; ?>
+              </div>
+              <?php endif; ?>
+            </div>
+          </form>
+        </div>
+        <?php endif; ?>
+
         <?php if ($ehAdmin):
             $origemTxt = [
                 'tela'     => ['Salvo nesta tela', 'ok'],
@@ -722,6 +887,13 @@ function testarIA() {
 
 // Pelo data-aba (antes procurava 'ia' dentro do onclick e acendia a aba
 // "Aparência", que também contém "ia"). Guarda a aba na URL pra um F5 voltar nela.
+// Aba Avisos: "Mudar todos para" aplica a regra em todas as linhas (grava no Salvar)
+const avTodos = document.getElementById('avTodos');
+if (avTodos) avTodos.addEventListener('change', () => {
+  if (!avTodos.value) return;
+  document.querySelectorAll('.av-regra').forEach(s => { s.value = avTodos.value; });
+});
+
 function trocarAba(id) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.aba === id));
   document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + id));

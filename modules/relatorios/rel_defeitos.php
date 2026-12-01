@@ -125,6 +125,16 @@ $qsPdf = http_build_query($filters);
   .rd-badge.corrigida  { background: rgba(0,201,167,.14); color: var(--teal); }
   .rd-badge.descartada { background: rgba(239,68,68,.12); color: var(--red); }
   .rd-badge.pendente   { background: rgba(240,166,56,.14); color: #f0a638; }
+  .rd-filtro { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .rd-filtro button { font: inherit; font-size: 12px; font-weight: 600; padding: 5px 12px; min-height: 32px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; }
+  .rd-filtro button:hover { background: var(--card-hover); color: var(--text-primary); }
+  .rd-filtro button.ativo { background: rgba(79,123,255,.16); border-color: rgba(79,123,255,.5); color: var(--text-primary); }
+  .rd-filtro button.pendente.ativo   { background: rgba(240,166,56,.16); border-color: rgba(240,166,56,.5); }
+  .rd-filtro button.corrigida.ativo  { background: rgba(0,201,167,.14); border-color: rgba(0,201,167,.45); }
+  .rd-filtro button.descartada.ativo { background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.45); }
+  .rd-filtro button:disabled { opacity: .45; cursor: default; }
+  .rd-filtro b { font-variant-numeric: tabular-nums; margin-left: 4px; }
+  @media (max-width: 768px) { .rd-filtro button { min-height: 44px; } }
   .rd-def { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px; }
   .rd-def-tipo { font-weight: 600; }
   .rd-def-info { font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.5; }
@@ -349,6 +359,27 @@ $qsPdf = http_build_query($filters);
   // ── Painel lateral: peças com defeito da OP clicada ────────────────────────
   const rdDrawerBody = document.getElementById('rdDrawerBody');
   let rdOpAberta = null;
+  let rdPecasOp = [];
+  let rdSituacao = ''; // '' = todas; senão 'Pendente', 'Corrigida' ou 'Descartada'
+  const RD_SITUACOES = ['Pendente', 'Corrigida', 'Descartada'];
+
+  // Botões de situação com a contagem de peças; mostra só as da situação escolhida
+  function rdRenderPecas() {
+    const pecasEl = document.getElementById('rdPecas');
+    const conta = s => rdPecasOp.filter(p => p.situacao === s).length;
+    const botao = (s, rotulo, n) =>
+      `<button type="button" class="${s.toLowerCase()}${rdSituacao === s ? ' ativo' : ''}" data-situacao="${s}"${n || s === '' ? '' : ' disabled'}>${rotulo}<b>${n}</b></button>`;
+    const filtro = botao('', 'Todas', rdPecasOp.length)
+      + RD_SITUACOES.map(s => botao(s, s + 's', conta(s))).join('');
+    const lista = rdPecasOp.filter(p => !rdSituacao || p.situacao === rdSituacao);
+    pecasEl.className = '';
+    pecasEl.innerHTML = `<div class="rd-filtro" role="group" aria-label="Filtrar por situação">${filtro}</div>`
+      + (lista.length ? lista.map(rdHtmlPeca).join('') : '<div class="rd-empty-state">Nenhuma peça nesta situação.</div>');
+    pecasEl.querySelectorAll('.rd-filtro button').forEach(b => b.addEventListener('click', () => {
+      rdSituacao = b.dataset.situacao;
+      rdRenderPecas();
+    }));
+  }
 
   function rdHtmlPeca(p) {
     const defeitos = p.defeitos.map(d => `
@@ -378,6 +409,7 @@ $qsPdf = http_build_query($filters);
     const { op, pro } = linha.dataset;
     const aberta = { op, pro };
     rdOpAberta = aberta;
+    rdPecasOp = [];
     document.getElementById('rdDrawerTitle').textContent = 'O.P ' + op;
     document.getElementById('rdDrawerSub').textContent = c[1].textContent + ' · ' + c[2].textContent;
     rdDrawerBody.innerHTML = `<div class="rd-resumo">${resumo}</div><div id="rdPecas" class="rd-drawer-loading">Carregando...</div>`;
@@ -398,8 +430,10 @@ $qsPdf = http_build_query($filters);
           pecasEl.textContent = 'Nenhum defeito nesta O.P no período.';
           return;
         }
-        pecasEl.className = '';
-        pecasEl.innerHTML = data.pecas.map(rdHtmlPeca).join('');
+        rdPecasOp = data.pecas;
+        // A situação escolhida vale para a próxima O.P, se ela tiver peças assim
+        if (rdSituacao && !rdPecasOp.some(p => p.situacao === rdSituacao)) rdSituacao = '';
+        rdRenderPecas();
       })
       .catch(() => {
         if (rdOpAberta === aberta) pecasEl.textContent = 'Erro ao carregar os dados.';
@@ -417,7 +451,8 @@ $qsPdf = http_build_query($filters);
     linha.addEventListener('keydown', e => { if (e.key === 'Enter') rdAbrirDetalhe(linha); });
   });
   document.getElementById('rdDrawerPdf').addEventListener('click', () => {
-    window.open(`${RD_URL}/pdf?${RD_QS}&op=${rdOpAberta.op}&pro=${rdOpAberta.pro}`, '_blank');
+    const situacao = rdSituacao ? '&situacao=' + encodeURIComponent(rdSituacao) : '';
+    window.open(`${RD_URL}/pdf?${RD_QS}&op=${rdOpAberta.op}&pro=${rdOpAberta.pro}${situacao}`, '_blank');
   });
   document.getElementById('rdDrawerClose').addEventListener('click', rdFecharDetalhe);
   document.getElementById('rdDrawerOverlay').addEventListener('click', rdFecharDetalhe);

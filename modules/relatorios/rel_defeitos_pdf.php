@@ -15,6 +15,8 @@ $filters = rdFiltros();
 $op      = (int) ($_GET['op'] ?? 0);
 $pro     = (int) ($_GET['pro'] ?? 0);
 $detalhe = $op > 0 && $pro > 0;
+// Detalhe da OP: só as peças de uma situação, quando escolhida no painel
+$situacao = in_array($_GET['situacao'] ?? '', ['Pendente', 'Corrigida', 'Descartada'], true) ? $_GET['situacao'] : '';
 
 $pg      = pcpGetPG();
 $error   = '';
@@ -30,6 +32,9 @@ if (!$pg) {
         if ($detalhe) {
             $porOp = array_values(array_filter($porOp, fn($r) => (int) $r['op'] === $op && (int) $r['pro'] === $pro));
             $pecas = rdFetchDetalheOp($pg, $filters, $op, $pro);
+            if ($situacao !== '') {
+                $pecas = array_values(array_filter($pecas, fn($p) => $p['situacao'] === $situacao));
+            }
         } else {
             $porTipo = rdFetchPorTipo($pg, $filters);
         }
@@ -119,7 +124,7 @@ tfoot td { border: 1px solid #bbb; padding: 5px 6px; font-weight: bold; backgrou
 
 <?php if ($detalhe): ?>
 
-  <h2>Peças com defeito</h2>
+  <h2>Peças com defeito<?= $situacao !== '' ? ' — somente ' . rdEscape(mb_strtolower($situacao)) . 's' : '' ?></h2>
   <table>
     <thead>
       <tr>
@@ -135,7 +140,7 @@ tfoot td { border: 1px solid #bbb; padding: 5px 6px; font-weight: bold; backgrou
     </thead>
     <tbody>
       <?php if (!$pecas): ?>
-        <tr><td colspan="8" class="empty">Nenhum defeito nesta O.P no período.</td></tr>
+        <tr><td colspan="8" class="empty"><?= $situacao !== '' ? 'Nenhuma peça nesta situação.' : 'Nenhum defeito nesta O.P no período.' ?></td></tr>
       <?php else: foreach ($pecas as $peca): foreach ($peca['defeitos'] as $d): ?>
         <tr>
           <td class="nowrap"><?= rdEscape($peca['nsu']) ?></td>

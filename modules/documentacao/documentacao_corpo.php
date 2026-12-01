@@ -56,6 +56,7 @@ $h = static fn (string $t): string => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
   .doc-secao > p { margin-top: 3px; font-size: 13.5px; color: var(--text-muted); }
 
   .doc-linha { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 4px 20px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; line-height: 1.45; }
+  .doc-midia { display: block; width: 100%; max-width: 520px; margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; }
   .doc-secao > h3 + p + .doc-linha, .doc-secao > h3 + .doc-linha { margin-top: 8px; border-top: 1px solid var(--border); }
   .doc-linha > a { font-weight: 600; color: var(--text-primary); text-decoration-color: var(--doc-linha); text-underline-offset: 3px; }
   .doc-linha > a:hover { color: var(--doc-linha); }
@@ -198,7 +199,8 @@ $h = static fn (string $t): string => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
           <?php foreach ($v['itens'] as $i): ?>
             <div class="doc-linha" data-doc>
               <strong><span class="doc-tipo doc-tipo-<?= $h($i['tipo']) ?>"><?= $h($i['rotulo']) ?></span></strong>
-              <span><?= $h($i['texto']) ?><?php if ($i['href'] !== null && $i['href'] !== '/documentacao'): ?> <a href="<?= $h($i['href']) ?>">Abrir</a><?php endif; ?></span>
+              <span><?= $h($i['texto']) ?><?php if ($i['href'] !== null && $i['href'] !== '/documentacao'): ?> <a href="<?= $h($i['href']) ?>">Abrir</a><?php endif; ?>
+                <?php if (!empty($i['midia'])): ?><img class="doc-midia" src="<?= $h($i['midia']) ?>" alt="Demonstração: <?= $h($i['texto']) ?>" loading="lazy"><?php endif; ?></span>
             </div>
           <?php endforeach; ?>
         <?php endforeach; ?>

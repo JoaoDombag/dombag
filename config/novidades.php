@@ -8,12 +8,22 @@
 //
 //  Chave da versão: data do deploy 'AAAA-MM-DD'. Dois deploys no mesmo dia:
 //  'AAAA-MM-DD.2', '.3'... A ordem é a ordem de texto da chave.
-//  Cada item: [tipo, texto, tela (href de config/pages.php) ou null].
+//  Cada item: [tipo, texto, tela (href de config/pages.php) ou null, gif opcional].
+//  O gif é o caminho a partir da raiz do site (ex.: '/public/img/novidades/x.gif')
+//  e mostra a novidade funcionando. Se o arquivo não existir, o item sai sem imagem.
 //  Tipos: 'novo', 'melhoria', 'correcao'. Item com tela só aparece para
 //  quem tem acesso a ela; item sem tela aparece para todos.
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-01.2' => [
+        'titulo' => 'Aviso e filtro de defeitos',
+        'itens'  => [
+            ['novo', 'O aviso de defeitos vem desligado. Para ligar, abra Parâmetros do Sistema, aba Avisos, ou Widgets do Dashboard. O administrador pode deixar o aviso sempre ligado ou desligado para cada usuário.', '/modules/parametros/parametros.php', '/public/img/novidades/parametros-ligar-aviso.gif'],
+            ['melhoria', 'No Relatório de Defeitos, ao abrir uma O.P, filtre as peças por situação: pendentes, corrigidas ou descartadas. O PDF da O.P sai com o mesmo filtro.', '/relatorios/defeitos', '/public/img/novidades/defeitos-filtro-situacao.gif'],
+            ['novo', 'O Dashboard pode mostrar um aviso no topo quando há bags com defeito aguardando correção, com as O.Ps e um link para o Relatório de Defeitos.', '/relatorios/defeitos', '/public/img/novidades/dashboard-aviso-defeitos.gif'],
+        ],
+    ],
     '2026-12-01' => [
         'titulo' => 'Política de Privacidade e Termos de Serviço',
         'itens'  => [
@@ -66,15 +76,18 @@ if (!function_exists('novidadesUltima')) {
         $saida = [];
         foreach ($versoes as $versao => $v) {
             $itens = [];
-            foreach ($v['itens'] as [$tipo, $texto, $href]) {
+            foreach ($v['itens'] as $item) {
+                [$tipo, $texto, $href] = $item;
                 if ($href !== null && !$pode($href)) {
                     continue;
                 }
+                $midia = $item[3] ?? null;
                 $itens[] = [
                     'tipo'  => $tipo,
                     'rotulo'=> NOVIDADES_TIPOS[$tipo] ?? $tipo,
                     'texto' => $texto,
                     'href'  => $href,
+                    'midia' => is_string($midia) && is_file(dirname(__DIR__) . $midia) ? $midia : null,
                 ];
             }
             if ($itens) {

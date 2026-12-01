@@ -124,3 +124,82 @@ function dashSalvarWidgets(int $uid, array $lista): void
         ON DUPLICATE KEY UPDATE PAR_VALOR = VALUES(PAR_VALOR)
     ')->execute([':k' => DASH_WIDGETS_PREFIXO . $uid, ':v' => json_encode($lista)]);
 }
+
+// O usuário pode abrir a página? Usado por avisos que não são widgets (ex.:
+// defeitos pendentes). $grupo é o grupo do menu em config/pages.php; os
+// Menus Ativos guardam "grupo:<grupo>" e o href da página.
+function dashPaginaPermitida(string $pagina, string $grupo, int $uid): bool
+{
+    $a = dashAcesso($uid);
+    if (in_array($pagina, $a['desativados'], true) || in_array('grupo:' . $grupo, $a['desativados'], true)) {
+        return false;
+    }
+    return $a['admin'] || in_array($pagina, $a['perms'], true);
+}
+
+// ── Aviso de defeitos pendentes: regra do administrador + escolha do usuário ──
+//  Regra (Parâmetros do Sistema, aba Avisos, só admin): PARAMETROS['aviso_defeitos_regra_<uid>']
+//    escolhe = o usuário liga/desliga em Widgets (padrão) · sempre · nunca
+//  Escolha do usuário (Widgets): PARAMETROS['aviso_defeitos_pref_<uid>'] '1'/'0', padrão desligado (a pessoa liga se quiser).
+//  Em qualquer caso, só aparece para quem tem acesso ao Relatório de Defeitos.
+const DASH_AVISO_REGRAS = [
+    'escolhe' => 'O usuário escolhe',
+    'sempre'  => 'Sempre vê',
+    'nunca'   => 'Nunca vê',
+];
+
+function dashParametro(string $chave): ?string
+{
+    try {
+        $st = dbPDO()->prepare('SELECT PAR_VALOR FROM PARAMETROS WHERE PAR_CHAVE = :k');
+        $st->execute([':k' => $chave]);
+        $v = $st->fetchColumn();
+        return $v === false ? null : (string) $v;
+    } catch (Throwable) {
+        return null;
+    }
+}
+
+function dashSalvarParametro(string $chave, string $valor): void
+{
+    dbPDO()->prepare('
+        INSERT INTO PARAMETROS (PAR_CHAVE, PAR_VALOR) VALUES (:k, :v)
+        ON DUPLICATE KEY UPDATE PAR_VALOR = VALUES(PAR_VALOR)
+    ')->execute([':k' => $chave, ':v' => $valor]);
+}
+
+function dashAvisoRegra(int $uid): string
+{
+    $v = dashParametro('aviso_defeitos_regra_' . $uid);
+    return isset(DASH_AVISO_REGRAS[$v]) ? $v : 'escolhe';
+}
+
+function dashSalvarAvisoRegra(int $uid, string $regra): void
+{
+    dashSalvarParametro('aviso_defeitos_regra_' . $uid, isset(DASH_AVISO_REGRAS[$regra]) ? $regra : 'escolhe');
+}
+
+function dashAvisoPreferencia(int $uid): bool
+{
+    return dashParametro('aviso_defeitos_pref_' . $uid) === '1';
+}
+
+function dashSalvarAvisoPreferencia(int $uid, bool $ligado): void
+{
+    dashSalvarParametro('aviso_defeitos_pref_' . $uid, $ligado ? '1' : '0');
+}
+
+function dashAvisoDefeitosPermitido(int $uid): bool
+{
+    return dashPaginaPermitida('/relatorios/defeitos', 'conferencia', $uid);
+}
+
+// O aviso aparece no Dashboard deste usuário?
+function dashAvisoDefeitosAtivo(int $uid): bool
+{
+    if (!dashAvisoDefeitosPermitido($uid)) {
+        return false;
+    }
+    $regra = dashAvisoRegra($uid);
+    return $regra === 'sempre' || ($regra === 'escolhe' && dashAvisoPreferencia($uid));
+}

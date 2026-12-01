@@ -183,3 +183,53 @@ function dashUltimaSaida($pg): ?string
     $r = dashPgAll($pg, "SELECT MAX(V.DATA_FINALIZA)::date AS dia FROM VENDAS V WHERE " . DASH_SAIDA_WHERE . " AND V.DATA_FINALIZA < CURRENT_DATE");
     return $r[0]['dia'] ?? null;
 }
+
+// ── Bags com defeito aguardando correção (alerta do topo) ───────────────
+//  Mesma regra do Relatório de Defeitos (rel_defeitos_dados.php): conta por
+//  peça (NSU); pendente = tem defeito corrigível sem OIAD_DATA_HORA_CORRECAO_FIM;
+//  peça com defeito "sem correção" é descarte e fica fora. Sem filtro de
+//  período: vale tudo o que ainda está aberto. "desde" = primeiro defeito da
+//  peça pendente mais antiga, usado no link para abrir o relatório já filtrado.
+function dashDefeitosPendentes($pg): array
+{
+    $rows = dashPgAll($pg, "
+        WITH DEF AS (
+            SELECT A.PROD_CODIGO, A.PRO_CODIGO,
+                   COALESCE(NULLIF(TRIM(O.OIAD_NSU), ''), 'ID' || O.OIAD_CODIGO) AS PECA,
+                   O.OIAD_QUANTIDADE, O.OIAD_DATA_HORA, O.OIAD_DATA_HORA_CORRECAO_FIM,
+                   TRIM(DF.DF_PERMITE_CORRECAO) <> 'N' AS CORRIGIVEL
+              FROM OP_ITENS_ATIVIDADES_DEFEITOS O
+             INNER JOIN DEFEITOS_FABRICACAO DF ON DF.DF_CODIGO = O.DF_CODIGO
+             INNER JOIN OP_ITENS_ATIVIDADES_APONTADAS A ON A.OIAP_CODIGO = O.OIAP_CODIGO
+             WHERE NOT A.OIAP_EXCLUIDO
+        ),
+        PECAS AS (
+            SELECT PROD_CODIGO, PRO_CODIGO, PECA,
+                   MIN(OIAD_DATA_HORA) AS PRIMEIRO, MAX(OIAD_QUANTIDADE) AS QTD
+              FROM DEF
+             GROUP BY PROD_CODIGO, PRO_CODIGO, PECA
+            HAVING NOT BOOL_OR(NOT CORRIGIVEL)
+               AND BOOL_OR(CORRIGIVEL AND OIAD_DATA_HORA_CORRECAO_FIM IS NULL)
+        )
+        SELECT PC.PROD_CODIGO AS op,
+               COALESCE(NULLIF(TRIM(C.CLI_NOME_FANTASIA), ''), C.CLI_NOME, '') AS cliente,
+               SUM(PC.QTD) AS bags,
+               SUM(PC.QTD) FILTER (WHERE PC.PRIMEIRO >= CURRENT_DATE - 6) AS recentes,
+               MIN(PC.PRIMEIRO)::date AS desde
+          FROM PECAS PC
+          LEFT JOIN PRODUCAO PR ON PR.PROD_CODIGO = PC.PROD_CODIGO
+          LEFT JOIN CLIENTES C  ON C.CLI_CODIGO   = PR.CLI_CODIGO
+         GROUP BY PC.PROD_CODIGO, 2
+         ORDER BY MAX(PC.PRIMEIRO) DESC
+    ");
+    $r = ['bags' => 0.0, 'recentes' => 0.0, 'ops' => count($rows), 'desde' => null, 'lista' => []];
+    foreach ($rows as $o) {
+        $r['bags']     += (float) $o['bags'];
+        $r['recentes'] += (float) $o['recentes'];
+        if ($r['desde'] === null || $o['desde'] < $r['desde']) {
+            $r['desde'] = $o['desde'];
+        }
+        $r['lista'][] = ['op' => (int) $o['op'], 'cliente' => $o['cliente'], 'bags' => (float) $o['bags'], 'desde' => $o['desde']];
+    }
+    return $r;
+}

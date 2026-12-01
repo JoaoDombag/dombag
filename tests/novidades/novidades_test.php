@@ -66,5 +66,14 @@ confere('sem acesso às telas, vê só os itens gerais', $semAcesso, $gerais);
 $comTela = array_values(array_filter(array_merge(...array_column(novidadesTodas($tudo), 'itens')), static fn ($i) => $i['href'] !== null));
 confere('item de tela leva o link', $comTela !== [] && str_starts_with($comTela[0]['href'], '/'), true);
 
+// GIF de demonstração: todo gif declarado existe e chega à janela
+$itensTodos = array_merge(...array_column(novidadesTodas($tudo), 'itens'));
+$declarados = 0;
+foreach (NOVIDADES as $v) foreach ($v['itens'] as $i) if (isset($i[3])) {
+    $declarados++;
+    confere("gif existe: {$i[3]}", is_file(dirname(__DIR__, 2) . $i[3]), true);
+}
+confere('itens com gif chegam com a mídia', count(array_filter($itensTodos, static fn ($i) => $i['midia'] !== null)), $declarados);
+
 echo $falhas ? "\n{$falhas} falha(s)\n" : "\nTudo certo\n";
 exit($falhas ? 1 : 0);

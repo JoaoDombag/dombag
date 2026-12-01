@@ -23,6 +23,11 @@ foreach (DASH_WIDGETS as $k => $d) {
 }
 
 $activos = dashWidgetsDoUsuario($uid);
+
+// Aviso de defeitos pendentes: a pessoa só escolhe se o admin deixou ("escolhe")
+$avisoPermitido = dashAvisoDefeitosPermitido($uid);
+$avisoRegra     = dashAvisoRegra($uid);
+$avisoLigado    = dashAvisoPreferencia($uid);
 $msg     = '';
 $msgType = '';
 
@@ -45,6 +50,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
         dashSalvarWidgets($uid, $novosActivos);
+        if ($avisoPermitido && $avisoRegra === 'escolhe') {
+            dashSalvarAvisoPreferencia($uid, !isset($_POST['restaurar']) && ($_POST['aviso_defeitos'] ?? '') === '1');
+        }
         $_SESSION['widgets_flash'] = 'Preferências salvas com sucesso.';
         header('Location: /dashboard/widgets');
         exit;
@@ -134,6 +142,11 @@ function esc($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-
 .widget-card.drag-over { border-color:rgba(45,106,255,.6); background:var(--card-hover); }
 
 @media(max-width:600px) { .widgets-grid { grid-template-columns: 1fr; } }
+
+.sec-titulo { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin:0 2px 10px; }
+.aviso-card { margin-bottom:24px; max-width:640px; }
+.aviso-card .widget-icon { background:rgba(240,166,56,.12); color:var(--amber, #f0a638); }
+.aviso-regra { font-size:10.5px; font-weight:600; color:var(--text-muted); white-space:nowrap; flex-shrink:0; text-align:right; }
 </style>
 </head>
 <body>
@@ -181,6 +194,31 @@ function esc($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-
 
       <form method="POST" id="formWidgets">
         <input type="hidden" name="order" id="orderInput" value="<?= esc(json_encode(array_column($todosWidgets, 'key'))) ?>">
+
+        <?php if ($avisoPermitido):
+            $avisoEscolhe = $avisoRegra === 'escolhe';
+            $avisoOn = $avisoEscolhe ? $avisoLigado : $avisoRegra === 'sempre'; ?>
+        <div class="sec-titulo">Avisos</div>
+        <div class="widget-card aviso-card <?= $avisoOn ? 'active' : 'inactive' ?> <?= $avisoEscolhe ? '' : 'bloqueado' ?>"
+             <?= $avisoEscolhe ? 'onclick="toggleWidget(this)"' : '' ?>>
+          <div class="widget-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div class="widget-info">
+            <div class="widget-label">Defeitos aguardando correção</div>
+            <div class="widget-desc">Aviso no topo do Dashboard quando há bags com defeito sem correção finalizada, com as O.Ps e link para o Relatório de Defeitos. Vem desligado.</div>
+          </div>
+          <?php if ($avisoEscolhe): ?>
+          <label class="widget-toggle" onclick="event.stopPropagation()">
+            <input type="checkbox" name="aviso_defeitos" value="1" <?= $avisoOn ? 'checked' : '' ?> onchange="syncCard(this)">
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          </label>
+          <?php else: ?>
+          <span class="aviso-regra" title="Definido pelo administrador em Parâmetros do Sistema, aba Avisos"><?= $avisoOn ? 'Sempre ligado' : 'Desligado' ?><br>pelo administrador</span>
+          <?php endif; ?>
+        </div>
+        <div class="sec-titulo">Widgets</div>
+        <?php endif; ?>
         <div class="widgets-grid" id="widgetsGrid">
           <?php
           // Exibe na ordem salva (ativos primeiro), depois os inativos
@@ -249,8 +287,9 @@ function syncCard(chk) {
   card.classList.toggle('inactive', !chk.checked);
 }
 function toggleTodos(on) {
-  document.querySelectorAll('.widget-card').forEach(card => {
+  document.querySelectorAll('#widgetsGrid .widget-card').forEach(card => {
     const chk = card.querySelector('input[type=checkbox]');
+    if (!chk) return;
     chk.checked = on;
     syncCard(chk);
   });

@@ -36,9 +36,9 @@ const DOC_CAMINHO = [
 
 // href => [área, o que a tela faz, tela cuja permissão vale aqui (opcional)]
 const DOC_TELAS = [
-    '/dashboard'         => ['inicio', 'Resumo do dia: bags produzidos (analisados), pedidos finalizados e OPs em andamento.'],
+    '/dashboard'         => ['inicio', 'Resumo do dia: bags produzidos (analisados), pedidos finalizados e OPs em andamento. Quando há bags com defeito aguardando correção, um aviso aparece no topo para quem tem acesso ao Relatório de Defeitos. O aviso vem desligado: cada pessoa liga em Parâmetros do Sistema, aba Avisos, ou em Widgets, a menos que o administrador tenha definido "Sempre vê" ou "Nunca vê".'],
     '/assistente'        => ['inicio', 'Tire dúvidas sobre como usar o sistema. Administradores e representantes também consultam dados e pedem relatórios em PDF ou Excel.'],
-    '/dashboard/widgets' => ['inicio', 'Escolha o que aparece no seu Dashboard. Vale só para você.'],
+    '/dashboard/widgets' => ['inicio', 'Escolha o que aparece no seu Dashboard. Vale só para você. Em Avisos, ligue ou desligue o aviso de defeitos aguardando correção (vem desligado). É a mesma escolha da aba Avisos de Parâmetros do Sistema. Se aparecer "pelo administrador", a escolha foi travada.'],
 
     '/vendas'            => ['vendas', 'Pedidos já importados do ERP, com a data de Saída/Faturamento da venda atacado. Clique no + de um pedido para ver a data e os itens.'],
     '/yzidro/pedidos'    => ['vendas', 'Importar Pedidos do ERP, no menu Vendas: compara os pedidos aprovados no ERP com os do sistema e importa os selecionados. Mostra a Saída/Faturamento na lista e no + de cada pedido.'],
@@ -64,7 +64,7 @@ const DOC_TELAS = [
     '/yzidro/producao'   => ['produzir', 'Ordens finalizadas, com os itens separados por setor.'],
 
     '/relatorios/producao'      => ['conferir', 'Produção por máquina e por dia, com bag e sacaria somados. Gera PDF.'],
-    '/relatorios/defeitos'      => ['conferir', 'Bags produzidos, com defeito, corrigidos e descartados no período. Gera PDF.'],
+    '/relatorios/defeitos'      => ['conferir', 'Bags produzidos, com defeito, corrigidos e descartados no período. Clique numa O.P para ver as peças e filtre por situação (Pendentes, Corrigidas ou Descartadas). Gera PDF do período ou da O.P, respeitando o filtro escolhido.'],
     '/pcp/rastreabilidade'      => ['conferir', 'Encontre um bag, uma OP, um pedido ou um lote: quem produziu, quando e com qual material.'],
     '/relatorios/analise-bag'   => ['conferir', 'Análise dos apontamentos do ERP.'],
 
@@ -82,7 +82,7 @@ const DOC_TELAS = [
     '/minha-senha'       => ['conta', 'Altere a sua senha de acesso.'],
     '/usuarios'          => ['conta', 'Gerencie quem acessa o sistema.'],
     '/usuarios/grupos'   => ['conta', 'Organize os usuários em grupos para controlar as permissões.'],
-    '/modules/parametros/parametros.php' => ['conta', 'Na aba Aplicativo, cada usuário escolhe o ícone do sistema instalado e pode instalá-lo. Integrações, tema e Assistente IA aparecem só para administradores.'],
+    '/modules/parametros/parametros.php' => ['conta', 'Na aba Aplicativo, cada usuário escolhe o ícone do sistema instalado e pode instalá-lo. Na aba Avisos, quem tem acesso ao Relatório de Defeitos liga ou desliga o aviso de defeitos do Dashboard (vem desligado); o administrador também define, para cada usuário, se o aviso fica a critério dele, sempre ligado ou desligado. Integrações, tema e Assistente IA aparecem só para administradores.'],
 
     '/admin/migrations'  => ['admin', 'Histórico das atualizações do banco de dados.'],
     '/admin/atualiza-bd' => ['admin', 'Executa SQL direto no banco. Use com cuidado: a alteração é imediata.'],
@@ -136,6 +136,16 @@ const DOC_GUIAS = [
         'Escreva o que quer saber, com o período.',
         'Peça o resultado em PDF ou Excel e baixe pelo link da resposta.',
     ]],
+    ['Ligar o aviso de defeitos no seu Dashboard', [
+        'Abra Parâmetros do Sistema, aba Avisos.',
+        'Ligue "Mostrar aviso de defeitos aguardando correção" e clique em Salvar.',
+        'A aba só aparece para quem tem acesso ao Relatório de Defeitos. Se a chave mostrar "pelo administrador", peça a mudança a um administrador.',
+    ]],
+    ['Obrigar ou impedir o aviso de defeitos para alguém (administradores)', [
+        'Abra Parâmetros do Sistema, aba Avisos.',
+        'Na linha da pessoa, escolha "Sempre vê", "Nunca vê" ou "O usuário escolhe" e clique em Salvar. Para mudar todos de uma vez, use "Mudar todos para".',
+        'Com "Sempre vê" ou "Nunca vê", a pessoa não consegue mudar em Widgets. O aviso só aparece para quem tem acesso ao Relatório de Defeitos.',
+    ]],
     ['Liberar uma tela para alguém', [
         'Em Grupos de Usuários, confira em qual grupo a pessoa está.',
         'Em Permissões por Grupo, marque a tela para esse grupo.',
@@ -168,6 +178,8 @@ const DOC_NUMEROS = [
      'O menu foi organizado pelo caminho do pedido: Planejamento, Produção, Conferência, Vendas, Saída e Estoque e Cadastros. Pedidos do ERP e Trello ficam em Vendas, Painel de OPs em Produção, Rastreabilidade e relatórios de produção e defeitos em Conferência, estoque e histórico de pedidos em Saída e Estoque, e Produtos, Máquinas e WhatsApp em Cadastros. As permissões não mudaram.'],
     ['O que o Assistente IA responde?',
      'Administradores consultam pedidos, faturamento e produção. Representantes consultam só os próprios pedidos. Os demais usuários tiram dúvidas sobre o uso do sistema, com base nesta documentação.'],
+    ['O que conta no aviso de defeitos do Dashboard?',
+     'Bags com defeito que ainda esperam correção, de qualquer data. Cada bag conta uma vez, mesmo com vários defeitos. Bag com defeito "sem correção" é descarte e fica fora. O aviso some quando todas as correções forem finalizadas no ERP. O link abre o Relatório de Defeitos desde o defeito pendente mais antigo, e a coluna Pendentes mostra o mesmo total.'],
     ['O lote mostrado na Rastreabilidade é sempre o físico?',
      'Nem sempre. O lote é gerado por OP no fechamento, não por bag. Em entrega parcial, o lote mostrado para um bag pode não ser o dele.'],
 ];
@@ -179,6 +191,7 @@ const DOC_TERMOS = [
     ['Setup', 'Status do apontamento enquanto a máquina é preparada, antes de produzir. Acontece em atividades como Impressão e Corte. Aparece em laranja no Tempo Real.'],
     ['Etapa de produção', 'Atividade apontada no ERP, como Impressão, Costura de alça, Costura de fundo, Corte ou Análise. Cada uma conta na sua unidade.'],
     ['Produzido', 'Bag analisado, a última etapa do bag. É o que entra na produção, na meta e na média por hora.'],
+    ['Correção pendente', 'Bag com defeito apontado na Análise cuja correção ainda não foi finalizada no ERP. Aparece no aviso do Dashboard e na coluna Pendentes do Relatório de Defeitos.'],
     ['Outras etapas', 'O que a pessoa fez fora da Análise, como costuras, impressão ou sacaria. Aparece à parte e não conta como produzido.'],
     ['NSU', 'Número que identifica um bag individual e permite rastreá-lo.'],
     ['Lote', 'Identificação do material consumido ou do produto gerado em uma OP.'],
