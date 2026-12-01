@@ -50,6 +50,11 @@ RewriteCond %{HTTP_HOST} !^localhost [NC]
 RewriteCond %{HTTP_HOST} !^127\.0\.0\.1 [NC]
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
+# Páginas públicas (sem login): Política de Privacidade e Termos de Serviço.
+# Ficam antes de todas as rotas; os arquivos não incluem auth.php.
+RewriteRule ^privacidade/?$            modules/publico/privacidade.php         [L,QSA]
+RewriteRule ^termos/?$                 modules/publico/termos.php              [L,QSA]
+
 # Não redireciona arquivos e pastas que existem de verdade
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

@@ -62,7 +62,9 @@ $gerais = 0;
 foreach (NOVIDADES as $v) foreach ($v['itens'] as $i) if ($i[2] === null) $gerais++;
 $semAcesso = array_sum(array_map(static fn ($v) => count($v['itens']), novidadesTodas($nada)));
 confere('sem acesso às telas, vê só os itens gerais', $semAcesso, $gerais);
-confere('item de tela leva o link', novidadesTodas($tudo)[0]['itens'][0]['href'] !== null, true);
+// O primeiro item com tela (a versão mais nova pode ter só itens gerais) mantém o link
+$comTela = array_values(array_filter(array_merge(...array_column(novidadesTodas($tudo), 'itens')), static fn ($i) => $i['href'] !== null));
+confere('item de tela leva o link', $comTela !== [] && str_starts_with($comTela[0]['href'], '/'), true);
 
 echo $falhas ? "\n{$falhas} falha(s)\n" : "\nTudo certo\n";
 exit($falhas ? 1 : 0);

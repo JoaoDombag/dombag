@@ -14,6 +14,12 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-01' => [
+        'titulo' => 'Política de Privacidade e Termos de Serviço',
+        'itens'  => [
+            ['novo', 'A tela de login tem links para a Política de Privacidade e os Termos de Serviço, que abrem sem login.', null],
+        ],
+    ],
     '2026-11-27' => [
         'titulo' => 'Aplicativo instalável e sistema no celular',
         'itens'  => [
