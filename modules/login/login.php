@@ -257,6 +257,11 @@ input.has-error{border-color:rgba(239,68,68,.5)!important;background:rgba(239,68
   .card-title{font-size:20px;}
   .form-card{border-radius:14px;}
 }
+
+/* ── Razão social (verificação da empresa na Meta) ── */
+body{overflow-y:auto;}
+.page{height:auto;min-height:calc(100vh - 84px);}
+.empresa-rodape{position:relative;z-index:1;padding:10px 16px 16px;text-align:center;font-size:12px;line-height:1.5;color:#6b7f99;}
 </style>
 </head>
 <body>
@@ -373,5 +378,10 @@ document.getElementById('frmLogin').addEventListener('submit', () => {
 });
 </script>
 <style>@keyframes spin{to{transform:rotate(360deg);}}</style>
+<footer class="empresa-rodape">
+  DOM BAG LTDA — CNPJ 48.253.128/0001-93<br>
+  Rua José Bonifácio, 65, Sala B — Centro — Bariri/SP — CEP 17250-085<br>
+  Telefone: (11) 2189-0349
+</footer>
 </body>
 </html>
