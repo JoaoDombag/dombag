@@ -16,6 +16,12 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-01.3' => [
+        'titulo' => 'Teste da WhatsApp Cloud API',
+        'itens'  => [
+            ['novo', 'Administradores têm a tela Teste WhatsApp API, no menu Administrador: envia o modelo hello_world ou texto livre e cria ou lista modelos de mensagem, mostrando a resposta da Meta.', '/whatsapp-teste'],
+        ],
+    ],
     '2026-12-01.2' => [
         'titulo' => 'Aviso e filtro de defeitos',
         'itens'  => [

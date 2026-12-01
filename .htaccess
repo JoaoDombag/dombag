@@ -131,6 +131,7 @@ RewriteRule ^trello$                   modules/trello/trello.php               [
 RewriteRule ^admin/atualiza-bd$        modules/admin/atualiza_bd.php           [L,QSA]
 RewriteRule ^admin/menus-ativos$       modules/admin/menus_ativos.php          [L,QSA]
 RewriteRule ^admin/migrations$         modules/admin/migrations.php            [L,QSA]
+RewriteRule ^whatsapp-teste$           modules/admin/whatsapp_teste.php        [L,QSA]
 
 
 # Chat com IA

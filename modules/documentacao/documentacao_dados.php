@@ -86,6 +86,7 @@ const DOC_TELAS = [
 
     '/admin/migrations'  => ['admin', 'Histórico das atualizações do banco de dados.'],
     '/admin/atualiza-bd' => ['admin', 'Executa SQL direto no banco. Use com cuidado: a alteração é imediata.'],
+    '/whatsapp-teste'    => ['admin', 'Testa a WhatsApp Cloud API da Meta: envia o modelo hello_world ou texto livre para um número e cria ou lista modelos de mensagem. Mostra a resposta da Meta na tela. As credenciais ficam em config/whatsapp.local.php, no servidor.'],
     '/admin/menus-ativos' => ['admin', 'Define quais telas aparecem no menu para todos os usuários.'],
     '/modules/usuarios/permissoes.php' => ['admin', 'Define quais telas cada grupo pode acessar.'],
 ];

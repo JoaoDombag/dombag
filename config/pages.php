@@ -176,4 +176,5 @@ $DOMBAG_PAGINAS = [
     ['href' => '/admin/menus-ativos', 'label' => 'Menus Ativos', 'grupo' => 'administrador', 'menu' => true, 'publico' => false, 'admin_only' => true],
     ['href' => '/admin/migrations', 'label' => 'Migrations BD', 'grupo' => 'administrador', 'menu' => true, 'publico' => false, 'admin_only' => true],
     ['href' => '/admin/atualiza-bd', 'label' => 'Console SQL', 'grupo' => 'administrador', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/whatsapp-teste', 'label' => 'Teste WhatsApp API', 'grupo' => 'administrador', 'menu' => true, 'publico' => false, 'admin_only' => true],
 ];
