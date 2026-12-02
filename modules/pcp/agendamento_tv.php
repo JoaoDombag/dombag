@@ -269,7 +269,7 @@ setTimeout(function () {
   'use strict';
   window.tvIniciou = true;
 
-  var INTERVALO = 30000;       // agenda muda devagar; são várias consultas ao ERP
+  var INTERVALO = <?= max(10, min(3600, (int) dombagEnv('TV_REFRESH_SECONDS', '30'))) * 1000 ?>; // TV_REFRESH_SECONDS; agenda muda devagar e são várias consultas ao ERP
   var ESPERA_MAX = 120000;     // teto entre tentativas quando há falhas
   var TIMEOUT = 25000;
   var RECARREGA_APOS = 12 * 3600 * 1000; // TV ligada dias a fio: renova a página

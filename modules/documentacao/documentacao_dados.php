@@ -128,8 +128,9 @@ const DOC_GUIAS = [
         'Veja quem produziu, quando e com qual material.',
     ]],
     ['Colocar o Agendamento na TV da fábrica', [
-        'No navegador da TV, abra o endereço do sistema seguido de /pcp/tv.',
-        'Entre com um usuário que tenha acesso ao Agendamento.',
+        'No navegador da TV, abra o endereço de acesso da TV que o administrador do sistema passou (o endereço do sistema com a chave da TV). A TV entra sozinha, sem usuário e senha, e só a partir da rede da empresa.',
+        'Esse acesso só abre o painel da TV e não altera nada. Se a TV ficar desligada por muito tempo e pedir login, abra o mesmo endereço de novo.',
+        'Sem esse endereço, entre com um usuário que tenha acesso ao Agendamento e abra /pcp/tv.',
         'A tela atualiza sozinha. O selo no alto mostra se os dados estão ao vivo ou desatualizados.',
     ]],
     ['Gerar um relatório com o Assistente IA (administradores e representantes)', [

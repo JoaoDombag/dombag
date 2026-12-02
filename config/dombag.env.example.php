@@ -26,6 +26,15 @@ return [
     'CHAT_PG_USER'            => '',                   // usuário somente leitura do chat (dombag_ia); vazio = usa PG_USER
     'CHAT_PG_PASS'            => '',
 
+    // ── TV da fábrica: acesso automático ao /pcp/tv (modules/login/tv_acesso.php) ──
+    // URL da TV: https://sistemadombag.com/?tv=<TV_ACCESS_KEY>. Trocar a chave derruba
+    // as sessões da TV. Vazia = recurso desligado. Use uma chave longa e aleatória.
+    'TV_ACCESS_KEY'           => '',
+    'TV_USER_LOGIN'           => 'BI',                 // usuário com que a TV entra: ativo, não administrador, com acesso ao Agendamento ou à TV
+    'TV_ALLOWED_IPS'          => '',                   // IPs ou CIDR da empresa, ex.: '200.100.50.10,177.20.0.0/24'; vazio = ninguém entra
+    'TV_SESSION_DAYS'         => 30,                   // validade do cookie da TV, renovada enquanto ela usa o painel
+    'TV_REFRESH_SECONDS'      => 30,                   // intervalo entre as atualizações dos dados na tela (10 a 3600)
+
     // ── Bancos (opcional: substitui config/db.production.php) ───────────────
     // 'MYSQLHOST' => '', 'MYSQLPORT' => '3306', 'MYSQLDATABASE' => '', 'MYSQLUSER' => '', 'MYSQLPASSWORD' => '',
     // 'PG_HOST' => '', 'PG_PORT' => '', 'PG_DBNAME' => '', 'PG_USER' => '', 'PG_PASS' => '',

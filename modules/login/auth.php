@@ -26,6 +26,10 @@ if (session_status() === PHP_SESSION_NONE) {
 $_login_url = '/login';
 $_timeout = 30 * 24 * 60 * 60; // 30 dias
 
+// TV da fábrica: entra pela chave da URL ou pelo cookie do aparelho
+require_once __DIR__ . '/tv_acesso.php';
+tvAutoLogin();
+
 if (!empty($_SESSION['usu_codigo'])) {
     if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity']) > $_timeout) {
         session_unset();
@@ -38,6 +42,9 @@ if (!empty($_SESSION['usu_codigo'])) {
     header('Location: ' . $_login_url);
     exit;
 }
+
+// Sessão da TV: confere chave e IP e só deixa abrir o painel, em modo leitura
+tvVigiarSessao();
 
 if (!function_exists('usuNome')) {
     function usuNome(): string

@@ -16,9 +16,13 @@ session_start();
 // Garante que o schema existe antes de qualquer query
 rodarMigrations();
 
+// TV da fábrica: /?tv=<chave> entra sem usuário e senha (modules/login/tv_acesso.php)
+require_once __DIR__ . '/tv_acesso.php';
+tvAutoLogin();
+
 // Já logado? Redireciona
 if (!empty($_SESSION['usu_codigo'])) {
-    header('Location: /dashboard');
+    header('Location: ' . (empty($_SESSION['usu_tv']) ? '/dashboard' : '/pcp/tv'));
     exit;
 }
 
