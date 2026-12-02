@@ -20,9 +20,18 @@ rodarMigrations();
 require_once __DIR__ . '/tv_acesso.php';
 tvAutoLogin();
 
+// Sessão da TV que abriu o login de propósito (ex.: computador que abriu o
+// endereço da TV): sai do modo TV, apaga o cookie do aparelho e mostra o
+// formulário, para dar para entrar com outro usuário.
+if (!empty($_SESSION['usu_tv']) && tvChaveDaUrl() === null) {
+    tvEncerrarSessao();
+    session_start();
+    session_regenerate_id(true);
+}
+
 // Já logado? Redireciona
 if (!empty($_SESSION['usu_codigo'])) {
-    header('Location: ' . (empty($_SESSION['usu_tv']) ? '/dashboard' : '/pcp/tv'));
+    header('Location: /dashboard');
     exit;
 }
 

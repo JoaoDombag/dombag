@@ -96,6 +96,7 @@ function agTvCard(array $c, string $hoje): array
         'qtd'     => agTvQtd($c, $hoje),
         'pedido'  => $c['pedido'] !== '' ? $c['pedido'] : 'OP ' . $c['op'],
         'cliente' => $c['cliente'],
+        'etapa'   => $c['etapa'] ?? '',
         'avisos'  => $avisos,
     ];
 }
@@ -113,6 +114,75 @@ function agTvOpsAtivas($pg): array
            AND P.GRP_CODIGO IN (" . PROD_GRP_BAG . ', ' . PROD_GRP_SACARIA . ")
          ORDER BY 1, 2
     "));
+}
+
+// Etapas apontadas por OP e tipo: as abertas agora e a do apontamento mais
+// recente. ['op|tipo' => ['agora' => [atp => nome], 'ultima' => nome], ...]
+function agTvEtapas($pg, array $ops): array
+{
+    if (!$ops) {
+        return [];
+    }
+    $linhas = agPgAll($pg, "
+        SELECT A.PROD_CODIGO AS op, " . prodTipoGrupoSql('P') . " AS tipo, A.ATP_CODIGO AS atp,
+               MAX(TRIM(AX.ATP_DESCRICAO)) AS etapa,
+               BOOL_OR(A.OIAP_DATA_HORA_FIM IS NULL) AS aberta,
+               MAX(A.OIAP_DATA_HORA_INICIO) AS ultimo
+          FROM OP_ITENS_ATIVIDADES_APONTADAS A
+          JOIN PRODUTO P ON P.PRO_CODIGO = A.PRO_CODIGO
+          LEFT JOIN ATIVIDADE_PRODUCAO AX ON AX.ATP_CODIGO = A.ATP_CODIGO
+         WHERE NOT A.OIAP_EXCLUIDO
+           AND TRIM(A.OIAP_STATUS) <> 'C'
+           AND A.PROD_CODIGO = ANY(\$1::int[])
+           AND P.GRP_CODIGO IN (" . PROD_GRP_BAG . ', ' . PROD_GRP_SACARIA . ")
+         GROUP BY 1, 2, 3
+    ", ['{' . implode(',', array_map('intval', $ops)) . '}']);
+
+    $etapas = [];
+    $recente = [];
+    foreach ($linhas as $r) {
+        $k    = (int) $r['op'] . '|' . $r['tipo'];
+        $nome = prodEtapaNome($r['etapa']);
+        if ($nome === '') {
+            continue;
+        }
+        $etapas[$k] ??= ['agora' => [], 'ultima' => ''];
+        if ($r['aberta'] === 't') {
+            $etapas[$k]['agora'][(int) $r['atp']] = $nome;
+        }
+        if ((string) $r['ultimo'] > ($recente[$k] ?? '')) {
+            $recente[$k] = (string) $r['ultimo'];
+            $etapas[$k]['ultima'] = $nome;
+        }
+    }
+    return $etapas;
+}
+
+// "Agora: Costurar alça" (várias abertas na ordem da fábrica, com " + ") ou
+// "Última etapa: Imprimir"; vazio sem apontamento.
+function agTvEtapaTexto(?array $e): string
+{
+    if (!$e) {
+        return '';
+    }
+    if ($e['agora']) {
+        $agora = $e['agora'];
+        uksort($agora, static fn ($a, $b) => prodAtpOrdem($a) <=> prodAtpOrdem($b));
+        return 'Agora: ' . implode(' + ', $agora);
+    }
+    return $e['ultima'] !== '' ? 'Última etapa: ' . $e['ultima'] : '';
+}
+
+// Etapa nos cards de hoje (só o painel lateral mostra).
+function agTvComEtapas(array $cards, array $etapas, string $hoje): array
+{
+    foreach ($cards as &$c) {
+        if ($c['dia'] === $hoje) {
+            $c['etapa'] = agTvEtapaTexto($etapas["{$c['op']}|{$c['tipo']}"] ?? null);
+        }
+    }
+    unset($c);
+    return $cards;
 }
 
 // Marca os cards de hoje das OPs ativas (mesmo tipo) e cria card para a OP
@@ -349,6 +419,16 @@ function agTvDemo(string $mes): array
         'dia' => $hoje, 'op' => 8999, 'tipo' => PROD_TIPO_BAG, 'pedido' => '7999', 'cliente' => $clientes[0],
         'plan' => 0.0, 'real' => 35.0, 'aberto' => 0.0, 'status' => 'produzido', 'tarde' => false, 'agora' => true,
     ];
+    foreach ($cards as &$c) {
+        if ($c['dia'] === $hoje) {
+            $c['etapa'] = match (true) {
+                $c['agora']                      => agTvEtapaTexto(['agora' => [8 => 'Costurar alça'], 'ultima' => '']),
+                $c['tipo'] === PROD_TIPO_SACARIA => agTvEtapaTexto(['agora' => [], 'ultima' => 'Imprimir sacaria']),
+                default                          => agTvEtapaTexto(['agora' => [], 'ultima' => 'Imprimir big bag']),
+            };
+        }
+    }
+    unset($c);
 
     $marcos = [
         $hoje => [
@@ -385,6 +465,10 @@ function agTvBuscar(PDO $pdo, $pg, string $mes): array
     }
     $opsHoje = array_keys($opsHoje);
     $d['cards'] = agTvComAndamento($d['cards'], agProducaoOps($pg, $opsHoje), agOpsInfo($pg, $opsHoje), $d['hoje']);
+
+    $opsDoDia = array_values(array_unique(array_column(
+        array_filter($d['cards'], static fn ($c) => $c['dia'] === $d['hoje']), 'op')));
+    $d['cards'] = agTvComEtapas($d['cards'], agTvEtapas($pg, $opsDoDia), $d['hoje']);
 
     $finalizados = agTvBuscarFinalizados($pdo, $pg, $d['ini'], $d['fim']);
     $info = agOpsInfo($pg, array_column($finalizados, 'op'));

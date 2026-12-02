@@ -209,6 +209,16 @@ confere('mês inexistente', agTvMesFixo('2026-13'), null);
 confere('mês com SQL', agTvMesFixo("2026-11' OR 1=1"), null);
 confere('sem mês', agTvMesFixo(null), null);
 
+// Etapa no painel de hoje
+confere('etapa aberta agora', agTvEtapaTexto(['agora' => [8 => 'Costurar alça'], 'ultima' => 'Costurar alça']), 'Agora: Costurar alça');
+confere('várias abertas na ordem da fábrica', agTvEtapaTexto(['agora' => [7 => 'Analisar big bag', 4 => 'Imprimir big bag'], 'ultima' => 'x']), 'Agora: Imprimir big bag + Analisar big bag');
+confere('sem aberta mostra a última', agTvEtapaTexto(['agora' => [], 'ultima' => 'Imprimir big bag']), 'Última etapa: Imprimir big bag');
+confere('sem apontamento fica vazio', agTvEtapaTexto(null), '');
+$comEtapa = agTvComEtapas([card([]), card(['dia' => '2026-11-05']), card(['tipo' => 'SACARIA'])],
+    ['3187|BAG' => ['agora' => [], 'ultima' => 'Imprimir big bag']], $hoje);
+confere('etapa só nos cards de hoje e do mesmo tipo', array_map(static fn ($c) => agTvCard($c, $hoje)['etapa'], $comEtapa),
+    ['Última etapa: Imprimir big bag', '', '']);
+
 // Sem ERP é erro: agMontar seguiria com a produção zerada
 try {
     agTvBuscar(new PDO('sqlite::memory:'), null, '2026-11');

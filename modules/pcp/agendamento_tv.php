@@ -183,6 +183,9 @@ session_write_close();
   .cliCard { font-weight: 800; color: #fff; }
   .detCard { font-size: .8em; font-weight: 600; color: #b4c0cd; }
   .avisoCard { font-size: .8em; font-weight: 700; color: #ffb4b4; }
+  .etapaCard { font-size: .8em; font-weight: 700; color: #c9d4df; }
+  .agora .etapaCard { color: #7fe3d8; }
+  .compacto .etapaCard { -webkit-flex: 0 0 100%; flex: 0 0 100%; }
   .cartao.compacto { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: center; align-items: center; margin-top: .12em; padding-top: 0; padding-bottom: 0; }
   .compacto .cliCard { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; }
   .compacto .detCard { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: .5em; }
@@ -296,6 +299,8 @@ setTimeout(function () {
   var MES_FIXO = <?= json_encode($mesFixo) ?>;
   var DIAG = <?= !empty($_GET['diag']) ? 'true' : 'false' ?>;
   var DEMO = <?= !empty($_GET['demo']) ? 'true' : 'false' ?>;
+  // Aberto pelo favorito da TV (/pcp/tv=<chave>): entra em tela cheia sozinho
+  var MODO_TV = window.location.pathname.indexOf('/pcp/tv=') === 0;
 
   var ultimo = null;           // último retorno válido; nunca é apagado por falha
   var falhas = 0;
@@ -333,7 +338,7 @@ setTimeout(function () {
   // a fonte ficar pequena demais, os cards viram uma linha só e, se preciso,
   // a fonte continua diminuindo até caber.
   function altCard(c, compacto) {
-    return (compacto ? ALT_COMPACTO : ALT_CARD) + c.avisos.length * ALT_AVISO;
+    return (compacto ? ALT_COMPACTO : ALT_CARD) + (c.avisos.length + (c.etapa ? 1 : 0)) * ALT_AVISO;
   }
 
   function altDia(d, compacto) {
@@ -367,6 +372,7 @@ setTimeout(function () {
     el.appendChild(criar('div', 'faixa'));
     el.appendChild(criar('div', 'cliCard', c.cliente || c.pedido));
     el.appendChild(criar('div', 'detCard', compacto ? c.qtd : c.qtd + ' · ' + c.pedido));
+    if (c.etapa) { el.appendChild(criar('div', 'etapaCard', c.etapa)); }
     for (var i = 0; i < c.avisos.length; i++) {
       el.appendChild(criar('div', 'avisoCard', c.avisos[i]));
     }
@@ -400,7 +406,7 @@ setTimeout(function () {
   function somaLateral(cards, compacto) {
     var soma = 0;
     for (var i = 0; i < cards.length; i++) {
-      soma += (compacto ? ALT_COMPACTO_LAT : ALT_CARD_LAT) + cards[i].avisos.length * ALT_AVISO;
+      soma += (compacto ? ALT_COMPACTO_LAT : ALT_CARD_LAT) + (cards[i].avisos.length + (cards[i].etapa ? 1 : 0)) * ALT_AVISO;
     }
     return soma;
   }
@@ -576,7 +582,9 @@ setTimeout(function () {
       mostraSucesso();
       desenhaDados(d);
       tvRegistra('dados ok: HTTP 200, ' + ms + 'ms, ' + corpo.length + ' bytes');
-      if (new Date().getTime() - inicio > RECARREGA_APOS) {
+      // Recarregar sai da tela cheia, que só volta com uma tecla: no modo TV
+      // em tela cheia a página fica; os dados seguem atualizando.
+      if (new Date().getTime() - inicio > RECARREGA_APOS && !(MODO_TV && telaCheia())) {
         window.location.reload();
         return;
       }
@@ -630,6 +638,13 @@ setTimeout(function () {
   }
 
   // ── Tela cheia: opcional, só aparece se a API existir ──────────────────────
+  function telaCheia() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement || document.webkitIsFullScreen);
+  }
+
+  // O navegador só aceita tela cheia depois de uma tecla ou clique. No modo
+  // TV a página tenta ao abrir e, se não der, na primeira tecla do controle
+  // (OK, setas) ou clique em qualquer lugar.
   function iniciaTelaCheia() {
     var raiz = document.documentElement;
     var entrar = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
@@ -637,17 +652,42 @@ setTimeout(function () {
     if (!entrar || !sair) { return; }
     var btn = $('btnTela');
     btn.style.display = 'block';
+
+    function pedeTelaCheia() {
+      try {
+        var r = entrar.call(raiz);
+        if (r && typeof r['catch'] === 'function') { r['catch'](function () {}); }
+      } catch (e) {
+        tvRegistra('tela cheia indisponível: ' + e.message);
+      }
+    }
+    function rotulo() {
+      btn.textContent = telaCheia() ? 'Sair da tela cheia' : (MODO_TV ? 'Aperte OK: tela cheia' : 'Tela cheia');
+    }
+
     btn.onclick = function () {
       try {
-        if (document.fullscreenElement || document.webkitFullscreenElement) {
-          sair.call(document);
-        } else {
-          entrar.call(raiz);
-        }
+        if (telaCheia()) { sair.call(document); } else { pedeTelaCheia(); }
       } catch (e) {
         tvRegistra('tela cheia indisponível: ' + e.message);
       }
     };
+    document.addEventListener('fullscreenchange', rotulo);
+    document.addEventListener('webkitfullscreenchange', rotulo);
+
+    if (MODO_TV) {
+      var qualquerTecla = function (ev) {
+        if (telaCheia()) { return; }
+        // OK/espaço e clique no botão já viram o clique dele
+        if (ev.target === btn && (ev.type === 'click' || ev.keyCode === 13 || ev.keyCode === 32)) { return; }
+        pedeTelaCheia();
+      };
+      document.addEventListener('keydown', qualquerTecla);
+      document.addEventListener('click', qualquerTecla);
+      pedeTelaCheia();
+      try { btn.focus(); } catch (e) { /* sem foco no controle */ }
+    }
+    rotulo();
   }
 
   // ── Diagnóstico: nunca inclui corpo de resposta, nomes ou cookies ──────────
