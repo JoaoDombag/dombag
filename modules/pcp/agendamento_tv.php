@@ -537,7 +537,11 @@ setTimeout(function () {
       aviso.appendChild(document.createTextNode('Sem dados para exibir. ' + motivo.texto + ' '));
       mostraMensagemGrade('Não foi possível carregar o agendamento.');
     }
-    if (motivo.login) {
+    if (motivo.login && window.location.pathname.indexOf('/pcp/tv=') === 0) {
+      // Aberto pelo favorito com a chave: recarregar a mesma URL entra de novo.
+      aviso.appendChild(document.createTextNode('Entrando de novo…'));
+      setTimeout(function () { window.location.reload(); }, 60000);
+    } else if (motivo.login) {
       var link = criar('a', '', 'Entrar novamente');
       link.href = '/login';
       aviso.appendChild(link);

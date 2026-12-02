@@ -5,7 +5,8 @@
 //
 //  /?tv=<chave> ou /pcp/tv?token=<chave> entra com o usuário que já existe para
 //  a TV (TV_USER_LOGIN, padrão BI) e redireciona para a mesma página sem a
-//  chave na URL. O log fica em TV_ACESSO_LOG (migrations/2026_12_02_01_tv_acesso.php).
+//  chave na URL. Exceção: /pcp/tv=<chave> abre o painel ali mesmo, com a chave
+//  na barra, para o favorito da TV guardá-la (ver tvChaveNoCaminho). O log fica em TV_ACESSO_LOG (migrations/2026_12_02_01_tv_acesso.php).
 //
 //  Configuração (variável de ambiente ou ~/dombag.env.php, ver
 //  config/dombag.env.example.php):
@@ -161,6 +162,14 @@ function tvChaveDaUrl(): ?string
     return null;
 }
 
+// /pcp/tv=<chave>: a chave fica na barra de endereço de propósito. O navegador
+// da TV não edita favoritos, então o favorito precisa ser salvo já com ela, e
+// a página abre ali mesmo, sem redirecionar.
+function tvChaveNoCaminho(): bool
+{
+    return str_starts_with((string) ($_SERVER['REQUEST_URI'] ?? ''), '/pcp/tv=');
+}
+
 // Painel sem a chave, mantendo os outros parâmetros (ex.: ?mes=). O caminho é
 // fixo porque em /pcp/tv=<chave> a chave faz parte dele (rota do .htaccess).
 function tvUrlLimpa(): string
@@ -211,7 +220,7 @@ function tvAutoLogin(): void
 
     // Já logado: a chave na URL só sai dela (uma pessoa logada não vira TV).
     if (!empty($_SESSION['usu_codigo'])) {
-        if ($daUrl !== null) {
+        if ($daUrl !== null && !(tvChaveNoCaminho() && !empty($_SESSION['usu_tv']))) {
             $paraPainel = !empty($_SESSION['usu_tv']) || in_array(tvScriptAtual(), TV_SCRIPTS_LIBERADOS, true);
             header('Location: ' . ($paraPainel ? tvUrlLimpa() : strtok((string) $_SERVER['REQUEST_URI'], '?')));
             exit;
@@ -251,6 +260,9 @@ function tvAutoLogin(): void
             }
             tvAbrirSessao($u, $chave);
             tvLog('sucesso', 'url');
+            if (tvChaveNoCaminho()) {
+                return; // segue para o painel nesta mesma URL (ver tvChaveNoCaminho)
+            }
             header('Location: ' . tvUrlLimpa());
             exit;
         }

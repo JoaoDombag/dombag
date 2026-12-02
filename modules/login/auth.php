@@ -83,6 +83,9 @@ try {
     if (!$__is_api && $__row_auth && empty($__row_auth['USU_ADMIN'])) {
         // Página atual
         $__uri_auth    = strtok($_SERVER['REQUEST_URI'] ?? '', '?');
+        if (str_starts_with($__uri_auth, '/pcp/tv=')) {
+            $__uri_auth = '/pcp/tv'; // favorito da TV com a chave (modules/login/tv_acesso.php)
+        }
         $__script_auth = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
 
         // Sempre permitido (dashboard e widgets)
