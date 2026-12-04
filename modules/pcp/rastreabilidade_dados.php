@@ -15,7 +15,9 @@ declare(strict_types=1);
 //        funções rd*); sacaria no Corte. Sacaria sem Corte apontado segue
 //        por OP_ITENS_PRODUZIDOS confirmado. Sacaria não tem defeito no ERP.
 //  Lote do produto final → OP_ITENS_PRODUZIDOS.LT_CODIGO: nasce no fechamento,
-//        por OP e produto. O ERP não liga bag a lote final; em entrega parcial
+//        por OP e produto (cada lote final é de um único fechamento). A ficha
+//        do lote mostra esse lote como produto produzido: OP, pedido, cliente,
+//        quem produziu e materiais da OP. O ERP não liga bag a lote final; em entrega parcial
 //        as leituras seguem na OP original e os lotes saem na OP-saldo.
 // ══════════════════════════════════════════════════════════════
 
@@ -391,5 +393,33 @@ function rtFichaLote($pg, int $lt): ?array
          ORDER BY DATA DESC
     ", [$lt]);
 
-    return ['lote' => $rows[0], 'consumo' => $consumo];
+    // Lote de produto acabado: nasce no fechamento da OP (OP_ITENS_PRODUZIDOS)
+    $produzido = rtQuery($pg, "
+        SELECT I.PROD_CODIGO AS OP, I.PRO_CODIGO AS PRO, P.PRO_DESCRICAO AS PRODUTO, P.PRO_UNIDADE AS UNIDADE
+              ,I.OIP_QTD AS QTD, I.OIP_DATA_INICIAL AS DATA, F.FU_NOME AS FECHADO_POR
+              ,COALESCE(NULLIF(TRIM(C.CLI_NOME_FANTASIA), ''), C.CLI_NOME, '') AS CLIENTE
+              ," . rtPedidoSql('I.PROD_CODIGO', 'PR.VENDA_REF') . " AS PEDIDO
+              ,NULLIF(TRIM(PR.LOTE_CLIENTE), '') AS LOTE_CLIENTE
+          FROM OP_ITENS_PRODUZIDOS I
+          LEFT JOIN PRODUTO P     ON P.PRO_CODIGO = I.PRO_CODIGO
+          LEFT JOIN FUNCIONARIO F ON F.FU_CODIGO = I.FU_CODIGO
+          LEFT JOIN PRODUCAO PR   ON PR.PROD_CODIGO = I.PROD_CODIGO
+          LEFT JOIN CLIENTES C    ON C.CLI_CODIGO = PR.CLI_CODIGO
+         WHERE I.LT_CODIGO = \$1
+         ORDER BY I.OIP_DATA_INICIAL
+    ", [$lt]);
+
+    $op = null;
+    if ($produzido) {
+        $p = $produzido[0];
+        $f = rtFichaOp($pg, (int) $p['op'], 1);
+        $op = [
+            'por_pessoa' => $f['por_pessoa'] ?? [],
+            'total_bags' => $f['total_bags'] ?? 0,
+            'bag'        => $f['producao']['tipos']['bag'] ?? null,
+            'materiais'  => rtLotesOp($pg, (int) $p['op'], (int) $p['pro']),
+        ];
+    }
+
+    return ['lote' => $rows[0], 'consumo' => $consumo, 'produzido' => $produzido, 'op' => $op];
 }

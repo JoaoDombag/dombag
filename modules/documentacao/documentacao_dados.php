@@ -66,7 +66,7 @@ const DOC_TELAS = [
 
     '/relatorios/producao'      => ['conferir', 'Produção por máquina e por dia, com bag e sacaria somados. Gera PDF.'],
     '/relatorios/defeitos'      => ['conferir', 'Bags produzidos, com defeito, corrigidos e descartados no período. Clique numa O.P para ver as peças e filtre por situação (Pendentes, Corrigidas ou Descartadas). Gera PDF do período ou da O.P, respeitando o filtro escolhido.'],
-    '/pcp/rastreabilidade'      => ['conferir', 'Encontre um bag, uma OP, um pedido ou um lote: quem produziu, quando e com qual material. O pedido pode ser digitado com ou sem os zeros da frente (4154 ou 004154); a OP de cada pedido vem do vínculo gravado quando a OP é gerada do pedido no Yzidro.'],
+    '/pcp/rastreabilidade'      => ['conferir', 'Encontre um bag, uma OP, um pedido ou um lote: quem produziu, quando e com qual material. O pedido pode ser digitado com ou sem os zeros da frente (4154 ou 004154); a OP de cada pedido vem do vínculo gravado quando a OP é gerada do pedido no Yzidro. O lote de um bag produzido (criado no fechamento da OP) mostra o produto, a OP, o pedido, o cliente, a quantidade, quem produziu e os materiais da OP; o lote de matéria-prima mostra fornecedor, nota de compra e as OPs que o consumiram.'],
     '/relatorios/analise-bag'   => ['conferir', 'Análise dos apontamentos do ERP.'],
 
     '/relatorios/historico-faturamento' => ['saida', 'Pedidos que saíram no período, pela data de finalização. Valores sem IPI. Gera PDF.'],

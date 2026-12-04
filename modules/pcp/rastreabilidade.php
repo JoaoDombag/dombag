@@ -371,6 +371,76 @@ function rtTabelaLotes(array $lotes, array $busca): void
           <?php endif; ?>
         <?php endif; ?>
 
+      <?php elseif ($ficha !== null && $tipo === 'lote' && $ficha['produzido']):
+          // Lote de produto acabado: nasce no fechamento da O.P
+          $l = $ficha['lote'];
+          $p = $ficha['produzido'][0];
+          $o = $ficha['op'];
+          $qtdLote = array_sum(array_map(fn ($x) => (float) $x['qtd'], $ficha['produzido'])); ?>
+        <div class="rt-cab"><h2>Lote <?= rtE($l['lote'] ?: $l['lt_codigo']) ?></h2></div>
+        <div class="rt-dados">
+          <div class="rt-dado" style="grid-column:1/-1;"><span>Produto produzido</span><b><?= rtE($p['produto'] ?? '—') ?></b></div>
+          <div class="rt-dado destaque"><span>O.P</span><b><a class="rt-link" href="<?= rtE(rtLink('op', $p['op'], $busca)) ?>"><?= rtE($p['op']) ?></a></b></div>
+          <div class="rt-dado"><span>Pedido</span><b><?= rtE(($p['pedido'] ?? '') ?: '—') ?></b></div>
+          <div class="rt-dado"><span>Cliente</span><b><?= rtE(($p['cliente'] ?? '') ?: '—') ?></b></div>
+          <?php if (!empty($p['lote_cliente'])): ?>
+            <div class="rt-dado"><span>Lote do cliente</span><b><?= rtE($p['lote_cliente']) ?></b></div>
+          <?php endif; ?>
+          <div class="rt-dado destaque"><span>Quantidade no lote</span><b><?= rtQtd($qtdLote) ?> <?= rtE(strtolower((string) ($p['unidade'] ?? ''))) ?></b></div>
+          <div class="rt-dado"><span>Fechamento</span><b><?= rtFmtData($p['data']) ?></b></div>
+          <div class="rt-dado"><span>Fechado por</span><b><?= rtE(($p['fechado_por'] ?? '') ?: '—') ?></b></div>
+          <?php if ($o['bag'] !== null): ?>
+            <div class="rt-dado"><span>Bags lidos na O.P</span><b><?= rtQtd($o['total_bags']) ?></b></div>
+            <div class="rt-dado"><span>Bags com defeito na O.P</span><b><?= rtQtd($o['bag']['com_defeito']) ?></b></div>
+          <?php endif; ?>
+        </div>
+        <div class="rt-nota">Lote do produto final, criado no fechamento da O.P <?= rtE($p['op']) ?>. O ERP não registra quais bags entraram em cada lote: quem produziu e os materiais abaixo são os da O.P inteira. Em entrega parcial, as leituras podem estar na O.P original.</div>
+
+        <div class="panel-table rt-bloco">
+          <div class="panel-header"><span class="panel-title">Quem produziu na O.P <?= rtE($p['op']) ?></span><span class="source-badge src-erp">ERP</span></div>
+          <?php if (!$o['por_pessoa']): ?>
+            <div class="rt-vazio">Nenhum bag lido nesta O.P.</div>
+          <?php else: ?>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Funcionário</th><th>Primeiro bag</th><th>Último bag</th><th class="rt-num">Bags</th></tr></thead>
+              <tbody>
+                <?php foreach ($o['por_pessoa'] as $x): ?>
+                  <tr>
+                    <td><?= rtE($x['funcionario'] ?? '—') ?></td>
+                    <td class="rt-nowrap"><?= rtFmtData($x['primeira']) ?></td>
+                    <td class="rt-nowrap"><?= rtFmtData($x['ultima']) ?></td>
+                    <td class="rt-num"><?= rtQtd($x['bags']) ?></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table></div>
+          <?php endif; ?>
+        </div>
+
+        <div class="panel-table rt-bloco">
+          <div class="panel-header"><span class="panel-title">Materiais consumidos pela O.P</span><span class="source-badge src-erp">ERP</span></div>
+          <?php rtTabelaLotes($o['materiais'], $busca); ?>
+        </div>
+
+        <?php if (count($ficha['produzido']) > 1): ?>
+          <div class="panel-table rt-bloco">
+            <div class="panel-header"><span class="panel-title">Fechamentos deste lote</span></div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>O.P</th><th>Data</th><th>Fechado por</th><th class="rt-num">Quantidade</th></tr></thead>
+              <tbody>
+                <?php foreach ($ficha['produzido'] as $x): ?>
+                  <tr>
+                    <td><a class="rt-link" href="<?= rtE(rtLink('op', $x['op'], $busca)) ?>"><?= rtE($x['op']) ?></a></td>
+                    <td class="rt-nowrap"><?= rtFmtData($x['data']) ?></td>
+                    <td><?= rtE(($x['fechado_por'] ?? '') ?: '—') ?></td>
+                    <td class="rt-num"><?= rtQtd($x['qtd']) ?></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table></div>
+          </div>
+        <?php endif; ?>
+
       <?php elseif ($ficha !== null && $tipo === 'lote'):
           $l = $ficha['lote'];
           $totalBags = array_sum(array_map(fn ($c) => (int) $c['bags'], $ficha['consumo'])); ?>

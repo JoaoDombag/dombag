@@ -16,6 +16,12 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-04.3' => [
+        'titulo' => 'Lote do bag produzido',
+        'itens'  => [
+            ['melhoria', 'Na Rastreabilidade, o lote de um bag produzido aparece como produto produzido: O.P, pedido, cliente, quantidade, data e quem fechou, quem produziu os bags e os materiais consumidos. Antes aparecia como se fosse um tecido, sem informação.', '/pcp/rastreabilidade'],
+        ],
+    ],
     '2026-12-04.2' => [
         'titulo' => 'Rastreabilidade por pedido',
         'itens'  => [
