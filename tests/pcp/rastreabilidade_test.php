@@ -81,5 +81,10 @@ confere('junta lotes do mesmo produto', $lotes[1], 'A, B');
 confere('sem descrição usa o código', $lotes[2], '12');
 confere('fechamento sem lote fica de fora', isset($lotes[3]), false);
 
+// Pedido da OP vem de IMPORT_VENDA_OP; VENDA_REF (texto livre, às vezes errado) só como reserva
+$sqlPedido = rtPedidoSql('PR.PROD_CODIGO', 'PR.VENDA_REF');
+confere('pedido da OP vem da importação', str_contains($sqlPedido, 'IMPORT_VENDA_OP IVO WHERE IVO.PROD_CODIGO = PR.PROD_CODIGO'), true);
+confere('VENDA_REF só como reserva', strpos($sqlPedido, 'IMPORT_VENDA_OP') < strpos($sqlPedido, 'PR.VENDA_REF'), true);
+
 echo $falhas ? "\n{$falhas} falha(s)\n" : "\nTudo certo\n";
 exit($falhas ? 1 : 0);

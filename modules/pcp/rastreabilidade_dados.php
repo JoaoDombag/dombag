@@ -51,6 +51,16 @@ function rtQuery($pg, string $sql, array $params = []): array
     return $rows;
 }
 
+// Pedido de uma OP. A fonte é IMPORT_VENDA_OP (gravada quando a OP nasce do
+// pedido); PRODUCAO.VENDA_REF é texto livre e às vezes está errado: o pedido
+// 4154 tinha a OP 3392 com VENDA_REF '4156' (dois pedidos iguais do mesmo
+// cliente). VENDA_REF só vale para OP sem registro na importação.
+function rtPedidoSql(string $op, string $ref): string
+{
+    return "COALESCE((SELECT MIN(IVO.VEN_COD_PEDIDO)::TEXT FROM IMPORT_VENDA_OP IVO WHERE IVO.PROD_CODIGO = {$op}),
+                     NULLIF(TRIM({$ref}), ''))";
+}
+
 // ── Busca: consulta só o campo escolhido ─────────────────────────────────────
 function rtBuscar($pg, string $termo, string $campo): array
 {
@@ -71,9 +81,12 @@ function rtBuscar($pg, string $termo, string $campo): array
         ", [$like, $termo]);
     } elseif ($campo === 'op' || $campo === 'pedido') {
         // Comparação em texto evita estouro de inteiro com número muito grande
-        $coluna = $campo === 'op' ? 'PR.PROD_CODIGO::TEXT' : 'TRIM(PR.VENDA_REF)';
+        $coluna = $campo === 'op' ? 'PR.PROD_CODIGO::TEXT' : rtPedidoSql('PR.PROD_CODIGO', 'PR.VENDA_REF');
+        if ($campo === 'pedido') {
+            $termo = ltrim($termo, '0') ?: '0'; // "004154" como aparece no Yzidro
+        }
         $res['op'] = rtQuery($pg, "
-            SELECT PR.PROD_CODIGO AS OP, TRIM(PR.VENDA_REF) AS PEDIDO, PR.PROD_DATA AS DATA
+            SELECT PR.PROD_CODIGO AS OP, " . rtPedidoSql('PR.PROD_CODIGO', 'PR.VENDA_REF') . " AS PEDIDO, PR.PROD_DATA AS DATA
                   ,COALESCE(NULLIF(TRIM(C.CLI_NOME_FANTASIA), ''), C.CLI_NOME, '') AS CLIENTE
               FROM PRODUCAO PR
               LEFT JOIN CLIENTES C ON C.CLI_CODIGO = PR.CLI_CODIGO
@@ -125,7 +138,7 @@ function rtLotesOp($pg, int $op, ?int $pro = null): array
 function rtItensOp($pg, int $op): array
 {
     return rtQuery($pg, "
-        SELECT V.COD_PRODUCAO AS OP, V.COD_PRODUTO AS PRO, V.PRODUTO, V.CLIENTE, TRIM(V.VENDA_REF) AS PEDIDO
+        SELECT V.COD_PRODUCAO AS OP, V.COD_PRODUTO AS PRO, V.PRODUTO, V.CLIENTE, " . rtPedidoSql('V.COD_PRODUCAO', 'V.VENDA_REF') . " AS PEDIDO
               ,V.LOTE_CLIENTE, V.DATA_EMISSAO, V.DATA_ENTREGA, V.DATA_FINALIZA, V.QTD_PEDIDO
               ,(SELECT P.GRP_CODIGO FROM PRODUTO P WHERE P.PRO_CODIGO = V.COD_PRODUTO) AS GRP_CODIGO
           FROM VW_ORDEM_PRODUCAO V
@@ -365,7 +378,7 @@ function rtFichaLote($pg, int $lt): ?array
 
     $consumo = rtQuery($pg, "
         SELECT I.PROD_CODIGO AS OP, P.PRO_DESCRICAO AS PRODUTO, SUM(I.OIC_QTD) AS QTD, MIN(I.OIC_DATA_INICIO) AS DATA
-              ,COALESCE(NULLIF(TRIM(C.CLI_NOME_FANTASIA), ''), C.CLI_NOME, '') AS CLIENTE, TRIM(PR.VENDA_REF) AS PEDIDO
+              ,COALESCE(NULLIF(TRIM(C.CLI_NOME_FANTASIA), ''), C.CLI_NOME, '') AS CLIENTE, " . rtPedidoSql('I.PROD_CODIGO', 'PR.VENDA_REF') . " AS PEDIDO
               ,(SELECT COUNT(DISTINCT TRIM(B.OIAC_NSU)) FROM OP_ITENS_ATIVIDADES_COMPONENTES B
                  WHERE B.PROD_CODIGO = I.PROD_CODIGO AND B.PRO_CODIGO = I.PRO_CODIGO_ACABADO
                    AND NOT B.OIAC_EXCLUIDO AND TRIM(B.OIAC_NSU) <> '') AS BAGS

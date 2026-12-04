@@ -16,6 +16,12 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-04.2' => [
+        'titulo' => 'Rastreabilidade por pedido',
+        'itens'  => [
+            ['correcao', 'Na Rastreabilidade, a busca por pedido encontra a O.P pelo vínculo do pedido no Yzidro, e não só pelo campo de referência da O.P, que às vezes vem errado (o pedido 4154 não era encontrado). Aceita o número com zeros na frente.', '/pcp/rastreabilidade'],
+        ],
+    ],
     '2026-12-04' => [
         'titulo' => 'BI de Eficiência',
         'itens'  => [
