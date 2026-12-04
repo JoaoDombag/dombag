@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
 require_once __DIR__ . '/bi_individual_dados.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/filtro_atividades.php';
 
 // ══════════════════════════════════════════════════════════════
 //  DOMBAG — BI Individual: total de bags prontos no dia (Análise) x meta
@@ -88,6 +89,7 @@ if (!$pg) {
         $error = $e->getMessage();
     }
 }
+$listaAtividades = filtroAtividadesLista($pg);
 ?>
 <!DOCTYPE html>
 <html lang="pt-br" data-theme="escuro">
@@ -196,15 +198,6 @@ if (!$pg) {
   .biz-slide-trava.on { background: rgba(255,199,102,.16); border-color: rgba(255,199,102,.5); color: #ffc766; }
   .biz-slide-trava:focus-visible { outline: 2px solid var(--biz-teal); outline-offset: 2px; }
   .biz-slide-dots button:focus-visible { outline: 2px solid var(--biz-teal); outline-offset: 2px; }
-  /* O que mostrar: Bag, Sacaria ou os dois */
-  .biz-tipo { display: inline-flex; border: 1px solid var(--biz-border); border-radius: 20px; overflow: hidden; }
-  .biz-tipo button { font: inherit; font-size: clamp(11px, .8cqw, 14px); font-weight: 800; padding: 3px 11px; border: 0; cursor: pointer; background: transparent; color: var(--biz-muted); }
-  .biz-tipo button + button { border-left: 1px solid var(--biz-border); }
-  .biz-tipo button:hover { color: var(--biz-text); }
-  .biz-tipo button[aria-pressed="true"] { background: rgba(0,201,167,.16); color: var(--biz-teal); }
-  .biz-tipo button[data-tipo="BAG"][aria-pressed="true"] { background: rgba(34,197,94,.18); color: #4ade80; }
-  .biz-tipo button[data-tipo="SACARIA"][aria-pressed="true"] { background: rgba(168,85,247,.2); color: #c084fc; }
-  .biz-tipo button:focus-visible { outline: 2px solid var(--biz-teal); outline-offset: -2px; }
   /* Barra fina embaixo da lista: quanto falta para a próxima atividade */
   .biz-slide-tempo { flex: 0 0 auto; height: 3px; margin-top: 8px; border-radius: 2px; background: rgba(255,255,255,.07); overflow: hidden; }
   .biz-slide-tempo > div { height: 100%; width: 0; background: var(--biz-teal); opacity: .6; }
@@ -347,6 +340,7 @@ if (!$pg) {
           </button>
           <a href="/pcp/bi-individual" class="biz-date-reset" id="biDataReset"<?= $dia === date('Y-m-d') ? ' hidden' : '' ?>>Hoje</a>
         </span>
+        <?php filtroAtividadesRender($listaAtividades); ?>
         <span class="last-update">Atualizado às <span id="biUpdatedAt"><?= biiEscape($payload['atualizado_em']) ?></span></span>
         <a href="/pcp/bi" class="btn-secondary">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
@@ -406,11 +400,6 @@ if (!$pg) {
           <div class="biz-card-head">
             <h2>Produção Individual <span class="biz-slide-titulo" id="biSlideTitulo"></span></h2>
             <div class="biz-head-right">
-              <div class="biz-tipo" id="biTipo" role="group" aria-label="O que mostrar">
-                <button type="button" data-tipo="BAG" aria-pressed="false">Bag</button>
-                <button type="button" data-tipo="SACARIA" aria-pressed="false">Sacaria</button>
-                <button type="button" data-tipo="" aria-pressed="true">Os dois</button>
-              </div>
               <div class="biz-slide-dots" id="biSlideDots" aria-label="Atividades"></div>
               <button type="button" class="biz-slide-trava" id="biSlideTrava" aria-pressed="false" title="Travar nesta atividade"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Travar</span></button>
               <span class="biz-count-badge" id="biFuncsCount">0</span>
@@ -542,6 +531,10 @@ function biFuncOpAtiva(f) {
 }
 
 // ── Slides: uma atividade por vez (Impressão, Costura alça, Análise...) ─────
+// Bag e sacaria são slides separados, pelo produto apontado (a Análise faz os
+// dois: "Analisar big bag · Bag" e "Analisar big bag · Sacaria"). O slide é
+// identificado por "atp-TIPO"; trava antiga ou ?atividade=7 (só o código)
+// cai no primeiro slide daquela atividade, e ?atividade=7-SACARIA vai direto.
 // Cada pessoa aparece no slide de cada atividade em que trabalhou, com a
 // quantidade daquela atividade. Só a Análise é "produzido" (bag analisado);
 // nas outras atividades o número é o que foi feito naquela etapa.
@@ -552,16 +545,23 @@ const BI_SLIDE_MS = 12000;
 const BI_ATP_ANALISE = <?= (int) PROD_ATP_BAG_PRONTO ?>;
 const BI_TRAVA_CHAVE = 'bii_trava_atividade';
 const BI_ATP_SAC_PRONTA = <?= (int) PROD_ATP_SACARIA_PRONTA ?>;
-const BI_TIPO_CHAVE = 'bii_tipo';
+const BI_PRODUTO = { BAG: 'Bag', SACARIA: 'Sacaria' };
+function biChaveSlide(atp, tipo) { return atp + '-' + (tipo || ''); }
+function biAtpDaChave(k) { return parseInt(String(k), 10); }
 
-// O que mostrar: 'BAG', 'SACARIA' ou '' (os dois). ?tipo=bag|sacaria|todos na URL tem prioridade.
-let biTipo = '';
-(function biLeTipo() {
-  const daUrl = (new URLSearchParams(location.search).get('tipo') || '').toUpperCase();
-  if (daUrl) { biTipo = daUrl === 'BAG' || daUrl === 'SACARIA' ? daUrl : ''; return; }
-  try { biTipo = localStorage.getItem(BI_TIPO_CHAVE) || ''; } catch (e) { biTipo = ''; }
-  if (biTipo !== 'BAG' && biTipo !== 'SACARIA') biTipo = '';
+// Tipo: 'BAG', 'SACARIA' ou '' (os dois). Sai da caixa Atividades: com só
+// atividades de sacaria marcadas, o total mostra as sacarias cortadas.
+// ?tipo=bag|sacaria na URL fixa o tipo (links de TV antigos).
+const BI_TIPO_URL = (function () {
+  const t = (new URLSearchParams(location.search).get('tipo') || '').toUpperCase();
+  return t === 'BAG' || t === 'SACARIA' ? t : '';
 })();
+let biTipo = BI_TIPO_URL;
+function biCalculaTipo() {
+  if (BI_TIPO_URL) return BI_TIPO_URL;
+  const marcadas = (window.FiltroAtividades.lista || []).filter(a => window.FiltroAtividades.visivel(a.atp));
+  return marcadas.length && marcadas.every(a => a.tipo === 'SACARIA') ? 'SACARIA' : '';
+}
 
 // Cada pessoa só com as atividades do tipo escolhido; quem não tem nenhuma sai
 function biFiltraTipo(funcs) {
@@ -583,9 +583,6 @@ function biResumoEtapas(funcs) {
   return lista.length ? lista.map(e => e.etapa + ': ' + biFmt(e.qtd, 0)).join(' · ') : 'Nenhuma sacaria apontada';
 }
 
-function biMostraTipo() {
-  document.querySelectorAll('#biTipo button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tipo === biTipo ? 'true' : 'false'));
-}
 let biSlides = [];
 let biSlideAtp = null;
 let biSlideTimer = null;
@@ -593,13 +590,13 @@ let biTrava = null; // { atp, etapa } quando travado numa atividade
 
 // Trava salva neste navegador; a URL (?atividade=7) tem prioridade
 (function biLeTrava() {
-  const daUrl = Number(new URLSearchParams(location.search).get('atividade'));
-  if (daUrl > 0) {
+  const daUrl = (new URLSearchParams(location.search).get('atividade') || '').trim().toUpperCase();
+  if (biAtpDaChave(daUrl) > 0) {
     biTrava = { atp: daUrl, etapa: '' };
   } else {
     try { biTrava = JSON.parse(localStorage.getItem(BI_TRAVA_CHAVE) || 'null'); } catch (e) { biTrava = null; }
   }
-  if (biTrava) biSlideAtp = Number(biTrava.atp);
+  if (biTrava) biSlideAtp = String(biTrava.atp);
 })();
 
 function biSalvaTrava() {
@@ -612,36 +609,57 @@ function biSalvaTrava() {
 function biMontaSlides(funcs) {
   const mapa = new Map();
   funcs.forEach(f => (f.atividades || []).forEach(a => {
-    if (!mapa.has(a.atp)) {
-      mapa.set(a.atp, { atp: Number(a.atp), etapa: a.etapa, unidade: a.unidade, ordem: Number(a.ordem), pessoas: [] });
+    const k = biChaveSlide(a.atp, a.tipo);
+    if (!mapa.has(k)) {
+      mapa.set(k, { k: k, atp: Number(a.atp), tipo: a.tipo || '', etapa: a.etapa, unidade: a.unidade, ordem: Number(a.ordem), pessoas: [] });
     }
-    mapa.get(a.atp).pessoas.push({ nome: f.nome, qtd: Number(a.qtd || 0), ops_detalhe: a.ops_detalhe || [] });
+    const s = mapa.get(k), ja = s.pessoas.find(p => p.nome === f.nome);
+    if (ja) { ja.qtd += Number(a.qtd || 0); ja.ops_detalhe = ja.ops_detalhe.concat(a.ops_detalhe || []); }
+    else s.pessoas.push({ nome: f.nome, qtd: Number(a.qtd || 0), ops_detalhe: a.ops_detalhe || [] });
   }));
-  const slides = [...mapa.values()].sort((x, y) => x.ordem - y.ordem);
+  const ordemTipo = { BAG: 0, SACARIA: 1 };
+  const slides = [...mapa.values()].sort((x, y) => (x.ordem - y.ordem) || ((ordemTipo[x.tipo] ?? 2) - (ordemTipo[y.tipo] ?? 2)));
   slides.forEach(s => {
     s.pessoas.sort((x, y) => (y.qtd - x.qtd) || x.nome.localeCompare(y.nome));
     s.total = s.pessoas.reduce((t, p) => t + p.qtd, 0);
-    // Só bag analisado é produzido; nas outras etapas é o feito na etapa
-    s.rotulo = s.atp === BI_ATP_ANALISE ? 'bags analisados' : s.unidade + ' na etapa';
+    s.titulo = s.etapa + (BI_PRODUTO[s.tipo] ? ' · ' + BI_PRODUTO[s.tipo] : '');
+    // Só a Análise é produzido (bag ou sacaria analisados); nas outras etapas é o feito na etapa
+    s.rotulo = s.atp === BI_ATP_ANALISE ? (s.tipo === 'SACARIA' ? 'sacarias analisadas' : 'bags analisados') : s.unidade + ' na etapa';
   });
   return slides;
 }
 
+// Chave "7-SACARIA" acha o slide exato; só "7" (trava antiga) acha o primeiro da atividade
 function biSlideAtual() {
-  return biSlides.find(s => s.atp === biSlideAtp) || null;
+  const k = String(biSlideAtp);
+  return biSlides.find(s => s.k === k) || (k.indexOf('-') < 0 ? biSlides.find(s => String(s.atp) === k) : null) || null;
+}
+
+// Caixa "Atividades" da topbar: só as marcadas viram slide. O total do dia
+// (bags analisados x meta) não muda com ela.
+function biFiltraAtividades(funcs) {
+  return funcs
+    .map(f => Object.assign({}, f, { atividades: (f.atividades || []).filter(a => window.FiltroAtividades.visivel(a.atp)) }))
+    .filter(f => f.atividades.length);
 }
 
 function biRenderFuncs(todos) {
+  biTipo = biCalculaTipo();
   const funcs = biFiltraTipo(todos);
-  biMostraTipo();
   biRenderTotal(funcs);
-  biSlides = biMontaSlides(funcs);
+  biSlides = biMontaSlides(biFiltraAtividades(funcs));
+  // Travado numa atividade que foi desmarcada: solta a trava
+  if (biTrava && !window.FiltroAtividades.visivel(biAtpDaChave(biTrava.atp))) {
+    biTrava = null;
+    biSalvaTrava();
+    biSlideAtp = biSlides.length ? biSlides[0].k : null;
+  }
   if (biTrava) {
-    biSlideAtp = Number(biTrava.atp);
+    biSlideAtp = String(biTrava.atp);
     const s = biSlideAtual();
-    if (s && biTrava.etapa !== s.etapa) { biTrava.etapa = s.etapa; biSalvaTrava(); }
+    if (s && biTrava.etapa !== s.titulo) { biTrava.etapa = s.titulo; biSalvaTrava(); }
   } else if (!biSlideAtual()) {
-    biSlideAtp = biSlides.length ? biSlides[0].atp : null;
+    biSlideAtp = biSlides.length ? biSlides[0].k : null;
   }
   biMostraSlide(false);
 }
@@ -659,9 +677,9 @@ function biMostraSlide(trocou) {
   const list = document.getElementById('biIndList');
   const s = biSlideAtual();
   const idx = biSlides.indexOf(s);
-  document.getElementById('biSlideTitulo').textContent = s ? s.etapa : (biTrava ? (biTrava.etapa || 'Atividade ' + biTrava.atp) : '');
+  document.getElementById('biSlideTitulo').textContent = s ? s.titulo : (biTrava ? (biTrava.etapa || 'Atividade ' + biAtpDaChave(biTrava.atp)) : '');
   document.getElementById('biSlideDots').innerHTML = biSlides.length > 1 || biTrava
-    ? biSlides.map((x, i) => `<button type="button" class="${i === idx ? 'on' : ''}" data-atp="${x.atp}" title="${biEsc(x.etapa)}" aria-label="Mostrar ${biEsc(x.etapa)}"></button>`).join('')
+    ? biSlides.map((x, i) => `<button type="button" class="${i === idx ? 'on' : ''}" data-atp="${biEsc(x.k)}" title="${biEsc(x.titulo)}" aria-label="Mostrar ${biEsc(x.titulo)}"></button>`).join('')
     : '';
   document.getElementById('biSlideTempo').hidden = !!biTrava || biSlides.length < 2;
   biMostraTrava();
@@ -716,7 +734,7 @@ function biSlideAgenda() {
 function biProximoSlide() {
   if (biTrava || biSlides.length < 2) return;
   const i = biSlides.indexOf(biSlideAtual());
-  biSlideAtp = biSlides[(i + 1) % biSlides.length].atp;
+  biSlideAtp = biSlides[(i + 1) % biSlides.length].k;
   biMostraSlide(true);
   biSlideTempoReinicia();
 }
@@ -726,28 +744,10 @@ function biProximoSlide() {
 document.getElementById('biSlideDots').addEventListener('click', e => {
   const b = e.target.closest('button[data-atp]');
   if (!b) return;
-  biSlideAtp = Number(b.dataset.atp);
+  biSlideAtp = b.dataset.atp;
   if (biTrava) {
-    biTrava = { atp: biSlideAtp, etapa: (biSlideAtual() || {}).etapa || '' };
+    biTrava = { atp: biSlideAtp, etapa: (biSlideAtual() || {}).titulo || '' };
     biSalvaTrava();
-  }
-  biMostraSlide(true);
-  if (!biTrava) biSlideAgenda();
-});
-
-// Bag / Sacaria / Os dois: troca na hora e fica salvo neste navegador.
-// Se a atividade travada não é do tipo escolhido, solta a trava.
-document.getElementById('biTipo').addEventListener('click', e => {
-  const b = e.target.closest('button[data-tipo]');
-  if (!b || b.dataset.tipo === biTipo) return;
-  biTipo = b.dataset.tipo;
-  try { localStorage.setItem(BI_TIPO_CHAVE, biTipo); } catch (err) { /* vale só nesta tela */ }
-  biRenderFuncs(biUltimosFuncs);
-  if (biTrava && !biSlideAtual()) {
-    biTrava = null;
-    biSalvaTrava();
-    biSlideAtp = biSlides.length ? biSlides[0].atp : null;
-    biMostraSlide(false);
   }
   biMostraSlide(true);
   if (!biTrava) biSlideAgenda();
@@ -758,11 +758,11 @@ document.getElementById('biSlideTrava').addEventListener('click', () => {
   if (biTrava) {
     biTrava = null;
     biSalvaTrava();
-    if (!biSlideAtual()) biSlideAtp = biSlides.length ? biSlides[0].atp : null;
+    if (!biSlideAtual()) biSlideAtp = biSlides.length ? biSlides[0].k : null;
     biMostraSlide(false);
     biSlideAgenda();
   } else if (biSlideAtual()) {
-    biTrava = { atp: biSlideAtp, etapa: biSlideAtual().etapa };
+    biTrava = { atp: biSlideAtual().k, etapa: biSlideAtual().titulo };
     biSalvaTrava();
     clearInterval(biSlideTimer);
     biMostraSlide(false);
@@ -884,6 +884,13 @@ function biRenderAll(data) {
 const BI_INITIAL = <?= json_encode($payload, JSON_UNESCAPED_UNICODE) ?>;
 biRenderAll(BI_INITIAL);
 if (!biTrava) biSlideAgenda();
+
+window.FiltroAtividades.aoMudar(() => {
+  const travado = !!biTrava;
+  biRenderFuncs(biUltimosFuncs);
+  biMostraSlide(true);
+  if (travado && !biTrava) biSlideAgenda();
+});
 
 // ── Atualização periódica (tempo real) ────────────────────────────────────────
 function biRefresh() {

@@ -190,6 +190,9 @@ function dashUltimaSaida($pg): ?string
 //  peça com defeito "sem correção" é descarte e fica fora. Sem filtro de
 //  período: vale tudo o que ainda está aberto. "desde" = primeiro defeito da
 //  peça pendente mais antiga, usado no link para abrir o relatório já filtrado.
+//  Defeito de OP cujo pedido já foi expedido (mesma regra de saída do
+//  Histórico: DASH_SAIDA_WHERE, ligado por PRODUCAO.VENDA_REF) fica fora:
+//  o bag já saiu da fábrica e não há mais o que corrigir.
 function dashDefeitosPendentes($pg): array
 {
     $rows = dashPgAll($pg, "
@@ -219,6 +222,12 @@ function dashDefeitosPendentes($pg): array
           FROM PECAS PC
           LEFT JOIN PRODUCAO PR ON PR.PROD_CODIGO = PC.PROD_CODIGO
           LEFT JOIN CLIENTES C  ON C.CLI_CODIGO   = PR.CLI_CODIGO
+         WHERE NOT EXISTS (
+                SELECT 1 FROM VENDAS V
+                 WHERE TRIM(PR.VENDA_REF) ~ '^[0-9]+$'
+                   AND V.VEN_COD_PEDIDO = TRIM(PR.VENDA_REF)::INTEGER
+                   AND " . DASH_SAIDA_WHERE . "
+               )
          GROUP BY PC.PROD_CODIGO, 2
          ORDER BY MAX(PC.PRIMEIRO) DESC
     ");

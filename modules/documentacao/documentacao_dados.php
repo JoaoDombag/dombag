@@ -36,7 +36,7 @@ const DOC_CAMINHO = [
 
 // href => [área, o que a tela faz, tela cuja permissão vale aqui (opcional)]
 const DOC_TELAS = [
-    '/dashboard'         => ['inicio', 'Resumo do dia: bags produzidos (analisados), pedidos finalizados e OPs em andamento. Quando há bags com defeito aguardando correção, um aviso aparece no topo para quem tem acesso ao Relatório de Defeitos. O aviso vem desligado: cada pessoa liga em Parâmetros do Sistema, aba Avisos, ou em Widgets, a menos que o administrador tenha definido "Sempre vê" ou "Nunca vê".'],
+    '/dashboard'         => ['inicio', 'Resumo do dia: bags produzidos (analisados), pedidos finalizados e OPs em andamento. Quando há bags com defeito aguardando correção, um aviso aparece no topo (defeitos de pedidos já expedidos ficam de fora, porque o bag já saiu da fábrica) para quem tem acesso ao Relatório de Defeitos. O aviso vem desligado: cada pessoa liga em Parâmetros do Sistema, aba Avisos, ou em Widgets, a menos que o administrador tenha definido "Sempre vê" ou "Nunca vê".'],
     '/assistente'        => ['inicio', 'Tire dúvidas sobre como usar o sistema. Administradores e representantes também consultam dados e pedem relatórios em PDF ou Excel.'],
     '/dashboard/widgets' => ['inicio', 'Escolha o que aparece no seu Dashboard. Vale só para você. Em Avisos, ligue ou desligue o aviso de defeitos aguardando correção (vem desligado). É a mesma escolha da aba Avisos de Parâmetros do Sistema. Se aparecer "pelo administrador", a escolha foi travada.'],
 
@@ -60,7 +60,8 @@ const DOC_TELAS = [
     '/pcp/fila'          => ['produzir', 'Fila de trabalho das máquinas.'],
     '/pcp/painel-funcionarios' => ['produzir', 'Bags analisados por pessoa no período e, à parte, o que cada uma fez em outras etapas (costuras, impressão, sacaria). Gera PDF.'],
     '/pcp/bi'            => ['produzir', 'Painel para TV com bags produzidos (analisados) no mês, meta, OPs ativas e bags analisados por pessoa.'],
-    '/pcp/bi-individual' => ['produzir', 'Bags produzidos (analisados) do dia contra a meta. Ao lado, o que cada pessoa fez passa como slides, uma atividade por vez (Costura alça, Análise, Impressão...), trocando a cada 12 segundos. As bolinhas no topo levam direto a uma atividade e o botão Travar deixa a tela parada nela. Os botões Bag, Sacaria e Os dois escolhem o que aparece. Em Sacaria, o total mostra as sacarias cortadas (o Corte é a etapa final) e, embaixo, quanto saiu em cada etapa da sacaria; a meta do dia continua sendo de bags. Para uma TV sempre na mesma atividade, abra com ?atividade=7 (Análise) ou o código da atividade; para fixar o tipo, use ?tipo=bag, ?tipo=sacaria ou ?tipo=todos.'],
+    '/pcp/bi-individual' => ['produzir', 'Bags produzidos (analisados) do dia contra a meta. Ao lado, o que cada pessoa fez passa como slides, uma atividade por vez (Costura alça, Análise, Impressão...), trocando a cada 12 segundos. Bag e sacaria são slides separados, pelo produto apontado: a Análise aparece como "Analisar big bag · Bag" e "Analisar big bag · Sacaria". Para fixar uma TV num deles, use ?atividade=7-SACARIA (só ?atividade=7 abre o primeiro da atividade). As bolinhas no topo levam direto a uma atividade e o botão Travar deixa a tela parada nela. A caixa Atividades, no topo, escolhe quais atividades passam nos slides; a escolha fica salva no navegador e vale também no BI de Eficiência. Com só atividades de sacaria marcadas (botão "só sacaria"), o total mostra as sacarias cortadas (o Corte é a etapa final) e, embaixo, quanto saiu em cada etapa da sacaria; a meta do dia continua sendo de bags. Para uma TV sempre na mesma atividade, abra com ?atividade=7 (Análise) ou o código da atividade; para mostrar só algumas, use ?atividades=7,8.'],
+    '/pcp/bi-eficiencia' => ['produzir', 'OEE da produção no período (hoje, ontem, 7 ou 30 dias, este mês ou datas escolhidas), calculado por pessoa: Disponibilidade × Desempenho × Qualidade de cada pessoa em cada atividade. Bag e sacaria são separados pelo grupo do produto apontado (não pela atividade): cada atividade tem uma meta para bag e outra para sacaria, e quem fez os dois aparece uma vez em cada produto. A atividade só agrupa: mostra as pessoas dela e a média delas; o OEE geral é a média das pessoas. Tem o OEE médio por hora ou por dia (no dia, cada apontamento é dividido pelas horas em que estava aberto e as peças são repartidas pelo tempo produzindo; linha de 85%, a referência de classe mundial), o ranking de pessoas e as pausas por motivo. O botão Metas define a meta diária por pessoa de cada atividade (quantas peças uma pessoa deve fazer num dia) e a jornada (padrão 8:48); o ritmo da meta é ela ÷ jornada, e a sugestão vem do ritmo dos últimos 30 dias; atividade sem meta fica fora do OEE e aparece num aviso no topo. A caixa Atividades escolhe o que entra nas contas e vale também no BI Individual. Com o período chegando até hoje, a tela se atualiza a cada minuto.'],
     '/yzidro/producao'   => ['produzir', 'Ordens finalizadas, com os itens separados por setor.'],
 
     '/relatorios/producao'      => ['conferir', 'Produção por máquina e por dia, com bag e sacaria somados. Gera PDF.'],
@@ -92,6 +93,16 @@ const DOC_TELAS = [
 ];
 
 const DOC_GUIAS = [
+    ['Definir a meta de cada atividade (OEE)', [
+        'Abra o BI de Eficiência e clique em Metas, no topo.',
+        'Confira a jornada de um dia (padrão 8:48) e informe quantas peças uma pessoa deve fazer num dia em cada atividade, separado em Bag e Sacaria (a mesma atividade pode ter as duas metas). Ao lado aparece a sugestão pelo ritmo dos últimos 30 dias; clique nela para usar como meta, ou em "Usar a sugestão nas vazias".',
+        'Clique em Salvar metas. Deixe em branco a atividade que não deve entrar no OEE.',
+    ]],
+    ['Escolher as atividades nos BIs', [
+        'Abra o BI de Eficiência ou o BI Individual.',
+        'No topo, clique em Atividades e marque ou desmarque as atividades. Os botões "só bag" e "só sacaria" marcam um grupo de uma vez.',
+        'A escolha fica salva neste navegador e vale nas duas telas. Para uma TV fixa, abra o link com ?atividades=7,8 (códigos das atividades).',
+    ]],
     ['Programar e agendar um pedido', [
         'Abra a Reunião de Planejamento e use "Adicionar Pedido à Programação".',
         'Busque a OP, informe a entrega esperada e, se já souber, o início da produção. Depois adicione.',
@@ -158,6 +169,10 @@ const DOC_GUIAS = [
 ];
 
 const DOC_NUMEROS = [
+    ['Como é calculado o OEE do BI de Eficiência?',
+     'O índice é por pessoa e por produto (bag ou sacaria, pelo grupo do produto apontado): cada pessoa tem o seu OEE em cada atividade de cada produto, e a atividade só agrupa (o OEE dela é a média simples das pessoas que trabalharam nela). O OEE geral é a média das pessoas, cada uma com o seu OEE em todas as atividades com meta; quem teve menos de 1 hora produzindo no período não aparece nas listas nem entra na média. OEE = Disponibilidade × Desempenho × Qualidade. Disponibilidade = tempo produzindo ÷ (produzindo + setup + pausas com motivo). Desempenho = produzido ÷ (horas produzindo × meta diária por pessoa ÷ jornada), então meio dia de trabalho vale meia meta. Qualidade = peças sem defeito ÷ produzido. O defeito é lançado na Análise, mas o ERP guarda a atividade e a pessoa que o geraram, e é nelas que ele pesa; conta por peça, corrigida ou não, pela data do defeito. Numa pessoa que fez mais de uma atividade, cada peça vale o tempo da meta (jornada ÷ meta diária), para juntar bags e sacarias. 85% é a referência de classe mundial; acima de 100% indica meta abaixo do ritmo real.'],
+    ['Por que uma atividade não entra no OEE?',
+     'Porque ainda não tem meta. Clique em Metas no BI de Eficiência e informe quantas peças uma pessoa deve fazer num dia; bag e sacaria têm metas separadas, então a Análise de sacaria precisa da sua própria meta; a janela sugere o ritmo dos últimos 30 dias numa jornada inteira. Pausa sem motivo (intervalo ou fim de turno) não conta como parada, e cada trecho de tempo é cortado na meia-noite, para um apontamento esquecido aberto não virar horas. Quem teve menos de 1 hora produzindo no período não aparece na lista.'],
     ['O que conta como produzido?',
      'Só bags analisados. Desde novembro de 2026 a fábrica aponta várias etapas da mesma peça, como impressão, costuras e corte. Somar as etapas contaria o mesmo bag várias vezes, então produção, meta e média por hora usam só a Análise. O que cada pessoa fez nas outras etapas aparece à parte, como "outras etapas", no Painel de Funcionários e no BI Individual.'],
     ['E a sacaria?',
@@ -189,6 +204,9 @@ const DOC_NUMEROS = [
 ];
 
 const DOC_TERMOS = [
+    ['OEE', 'Eficiência global do equipamento: Disponibilidade × Desempenho × Qualidade. No BI de Eficiência é calculado por pessoa; a atividade e o total são médias das pessoas.'],
+    ['Meta da atividade', 'Peças que uma pessoa deve fazer num dia na atividade, definida no botão Metas do BI de Eficiência. Dividida pela jornada vira o ritmo usado no Desempenho.'],
+    ['Jornada', 'Horas de um dia de trabalho (padrão 8:48, 44 horas semanais), usada para transformar a meta diária em ritmo. Muda na janela de metas do BI de Eficiência.'],
     ['OP', 'Ordem de produção. É a unidade de trabalho da fábrica e costuma estar ligada a um pedido.'],
     ['Apontamento', 'Registro no ERP de quem trabalhou em uma OP, com início, fim e quantidade.'],
     ['Apontamento aberto', 'Trabalho iniciado e ainda sem fim registrado, em qualquer etapa. É o que a TV marca como "Produzindo agora", no bag ou na sacaria.'],

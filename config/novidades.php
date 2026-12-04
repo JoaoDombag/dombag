@@ -16,6 +16,17 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-04' => [
+        'titulo' => 'BI de Eficiência',
+        'itens'  => [
+            ['novo', 'Novo BI de Eficiência, no menu Produção, com o OEE calculado por pessoa: disponibilidade, desempenho contra a meta diária e qualidade de cada pessoa em cada atividade. A atividade agrupa as pessoas e mostra a média delas; tem também o ranking de pessoas e as pausas por motivo.', '/pcp/bi-eficiencia'],
+            ['novo', 'No BI de Eficiência, o botão Metas define a meta diária por pessoa de cada atividade e a jornada do dia, com a sugestão do ritmo dos últimos 30 dias.', '/pcp/bi-eficiencia'],
+            ['melhoria', 'No BI Individual, bag e sacaria viram slides separados pelo produto apontado: a Análise de sacaria não se mistura mais com a de bag.', '/pcp/bi-individual'],
+            ['melhoria', 'O aviso de defeitos aguardando correção, no topo do Dashboard, ignora os defeitos de pedidos que já foram expedidos.', '/dashboard'],
+            ['melhoria', 'O BI de Eficiência separa bag e sacaria pelo produto apontado, não pela atividade: a Análise de sacaria não se mistura com a de bag. Cada atividade tem uma meta para bag e outra para sacaria, e quem fez os dois aparece uma vez em cada produto.', '/pcp/bi-eficiencia'],
+            ['melhoria', 'No BI Individual, a caixa Atividades, no topo, escolhe quais atividades passam nos slides e substitui os botões Bag, Sacaria e Os dois (use "só bag" ou "só sacaria"). A escolha fica salva e vale também no BI de Eficiência.', '/pcp/bi-individual'],
+        ],
+    ],
     '2026-12-01.3' => [
         'titulo' => 'Teste da WhatsApp Cloud API',
         'itens'  => [

@@ -94,6 +94,7 @@ RewriteRule ^pcp/painel-funcionarios$  modules/pcp/painel_funcionarios.php      
 RewriteRule ^pcp/painel-funcionarios-pdf$ modules/pcp/painel_funcionarios_pdf.php [L,QSA]
 RewriteRule ^pcp/bi$                   modules/pcp/bi_producao.php              [L,QSA]
 RewriteRule ^pcp/bi-individual$        modules/pcp/bi_individual.php            [L,QSA]
+RewriteRule ^pcp/bi-eficiencia$        modules/pcp/bi_eficiencia.php            [L,QSA]
 RewriteRule ^pcp/tv$                   modules/pcp/agendamento_tv.php           [L,QSA]
 # TV da fábrica: /pcp/tv=<chave> entra sem usuário e senha (modules/login/tv_acesso.php)
 RewriteRule ^pcp/tv=(.+)$              modules/pcp/agendamento_tv.php?token=$1  [B,L,QSA]

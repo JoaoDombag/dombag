@@ -134,6 +134,7 @@ $DOMBAG_PAGINAS = [
     ['href' => '/pcp/painel-funcionarios-pdf', 'label' => 'Relatório de Funcionários (PDF)', 'grupo' => 'producao', 'menu' => false, 'publico' => false],
     ['href' => '/pcp/bi', 'label' => 'BI da Produção', 'grupo' => 'producao', 'menu' => true, 'publico' => false],
     ['href' => '/pcp/bi-individual', 'label' => 'BI Individual', 'grupo' => 'producao', 'menu' => true, 'publico' => false],
+    ['href' => '/pcp/bi-eficiencia', 'label' => 'BI de Eficiência', 'grupo' => 'producao', 'menu' => true, 'publico' => false],
     ['href' => '/pcp/pdf', 'label' => 'PDF de Produção', 'grupo' => 'producao', 'menu' => false, 'publico' => false],
 
     // ── Conferência ─────────────────────────────────────────────────────────────

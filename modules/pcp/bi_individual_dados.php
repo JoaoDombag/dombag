@@ -101,18 +101,21 @@ function biiFetchProducaoPorFuncionario($pg, string $dia): array
                 'em_producao'   => false,
                 'centros'       => [],   // ct => ['nome','qtd']
                 'ops'           => [],   // "prod|pro" => ['op','descricao','qtd','em_producao']
-                'atividades'    => [],   // atp => produção da pessoa naquela atividade (slides do BI Individual)
+                'atividades'    => [],   // "atp|tipo" => produção da pessoa naquela atividade e produto (slides do BI Individual)
             ];
         }
         $f = &$funcs[$fu];
+        // Bag e sacaria separados pelo produto apontado, não pela atividade:
+        // a Análise faz os dois, e cada um vira um slide próprio
         $atp = (int) ($r['atp_codigo'] ?? 0);
-        if (!isset($f['atividades'][$atp])) {
-            $f['atividades'][$atp] = [
+        $kAt = $atp . '|' . ($tipo ?? '');
+        if (!isset($f['atividades'][$kAt])) {
+            $f['atividades'][$kAt] = [
                 'atp' => $atp, 'etapa' => $etapa !== '' ? $etapa : 'Sem atividade', 'ordem' => prodAtpOrdem($atp),
                 'tipo' => $tipo, 'unidade' => prodUnidade($tipo), 'qtd' => 0.0, 'em_producao' => false, 'ops' => [],
             ];
         }
-        $at = &$f['atividades'][$atp];
+        $at = &$f['atividades'][$kAt];
         $at['qtd'] += $qtd;
         $at['em_producao'] = $at['em_producao'] || $emProducao;
         $kOp = (string) $r['prod_codigo'];
@@ -171,7 +174,9 @@ function biiFetchProducaoPorFuncionario($pg, string $dia): array
             usort($opsAt, static fn ($a, $b) => ($b['em_producao'] <=> $a['em_producao']) ?: ($b['qtd'] <=> $a['qtd']));
             $atividades[] = ['ops_detalhe' => $opsAt] + array_diff_key($at, ['ops' => 0]);
         }
-        usort($atividades, static fn ($a, $b) => $a['ordem'] <=> $b['ordem']);
+        $ordemTipoAt = [PROD_TIPO_BAG => 0, PROD_TIPO_SACARIA => 1];
+        usort($atividades, static fn ($a, $b) => ($a['ordem'] <=> $b['ordem'])
+            ?: (($ordemTipoAt[$a['tipo']] ?? 2) <=> ($ordemTipoAt[$b['tipo']] ?? 2)));
 
         $resultado[] = [
             'fu_codigo'       => $fu,
@@ -185,7 +190,7 @@ function biiFetchProducaoPorFuncionario($pg, string $dia): array
             'em_producao'     => $f['em_producao'],
             'centros_detalhe' => $centros,
             'ops_detalhe'     => $ops,
-            'atividades'      => $atividades, // por atividade, na ordem da fábrica
+            'atividades'      => $atividades, // por atividade e produto, na ordem da fábrica
         ];
     }
     // Ranking por tipo (bag primeiro): somar bags com sacarias não compara nada
