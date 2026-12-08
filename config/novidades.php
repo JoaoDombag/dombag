@@ -16,6 +16,12 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-08' => [
+        'titulo' => 'Produção × meta no BI de Eficiência',
+        'itens'  => [
+            ['melhoria', 'No BI de Eficiência, a coluna Produção × meta mostra quanto cada pessoa produziu contra a meta do período (meta diária × dias trabalhados na atividade), com barra e porcentagem, na tabela por atividade e no ranking de pessoas.', '/pcp/bi-eficiencia'],
+        ],
+    ],
     '2026-12-04.3' => [
         'titulo' => 'Lote do bag produzido',
         'itens'  => [

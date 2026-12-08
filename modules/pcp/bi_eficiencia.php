@@ -176,6 +176,12 @@ $listaAtividades = filtroAtividadesLista($pg);
   .ef-tabela .nome { font-weight: 600; }
   .ef-tabela .det { display: block; font-size: 11.5px; color: var(--text-muted); font-weight: 400; margin-top: 2px; }
   .ef-oee-cel { display: flex; align-items: center; gap: 8px; min-width: 130px; }
+  .ef-pm { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+  .ef-pm-txt { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; white-space: nowrap; }
+  .ef-pm-txt b { font-weight: 700; }
+  .ef-pm .ef-oee-barra { flex: none; height: 6px; }
+  .ef-pm .ef-oee-barra::after { display: none; }
+  .ef-pm small { font-size: 10.5px; color: var(--text-muted); }
   .ef-oee-barra { position: relative; flex: 1; height: 8px; background: var(--card-hover); border-radius: 4px; overflow: hidden; }
   .ef-oee-barra > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
   .ef-oee-barra > i.bom { background: var(--ef-bom); }
@@ -340,7 +346,7 @@ $listaAtividades = filtroAtividadesLista($pg);
         <div class="panel-header"><span class="panel-title">OEE por atividade e pessoa</span><span class="ef-sub">cada atividade, separada em bag e sacaria, mostra a média das pessoas que trabalharam nela · <button type="button" class="ef-btn-link" data-abre-metas>Editar metas</button></span></div>
         <div class="panel-body" style="padding-top:4px">
           <div class="table-wrap"><table class="ef-tabela tabela-cards" id="efTabAtiv">
-            <thead><tr><th data-destaque>Atividade / pessoa</th><th class="num">Produzido</th><th class="num">Horas prod.</th><th class="num">Ritmo /h</th><th class="num">Meta /dia</th><th class="num">Disp.</th><th class="num">Desemp.</th><th class="num">Qualid.</th><th>OEE</th></tr></thead>
+            <thead><tr><th data-destaque>Atividade / pessoa</th><th class="num">Produzido</th><th class="num">Horas prod.</th><th class="num">Ritmo /h</th><th class="num">Meta /dia</th><th>Produção × meta</th><th class="num">Disp.</th><th class="num">Desemp.</th><th class="num">Qualid.</th><th>OEE</th></tr></thead>
             <tbody></tbody>
           </table></div>
         </div>
@@ -351,7 +357,7 @@ $listaAtividades = filtroAtividadesLista($pg);
           <div class="panel-header"><span class="panel-title">Ranking de pessoas</span><span class="ef-sub">OEE de cada pessoa por produto: quem fez bag e sacaria aparece duas vezes</span></div>
           <div class="panel-body" style="padding-top:4px">
             <div class="table-wrap"><table class="ef-tabela tabela-cards" id="efTabPessoas">
-              <thead><tr><th data-destaque>Pessoa</th><th class="num">Horas prod.</th><th class="num">Disp.</th><th class="num">Desemp.</th><th class="num">Qualid.</th><th class="num">Defeitos</th><th>OEE</th></tr></thead>
+              <thead><tr><th data-destaque>Pessoa</th><th class="num">Horas prod.</th><th>Produção × meta</th><th class="num">Disp.</th><th class="num">Desemp.</th><th class="num">Qualid.</th><th class="num">Defeitos</th><th>OEE</th></tr></thead>
               <tbody></tbody>
             </table></div>
           </div>
@@ -370,6 +376,7 @@ $listaAtividades = filtroAtividadesLista($pg);
         <b>Disponibilidade</b> = tempo produzindo ÷ (produzindo + setup + pausas com motivo). Pausa sem motivo (intervalo ou fim de turno) não conta,
         e cada trecho de tempo é cortado na meia-noite, para um apontamento esquecido aberto não virar horas.
         <b>Desempenho</b> = produzido ÷ (horas produzindo × ritmo da meta). A meta é diária e por pessoa; o ritmo é a meta ÷ a jornada (<span id="efJornadaNota"></span>), então meio dia de trabalho vale meia meta. Acima de 100% indica meta abaixo do ritmo real.
+        <b>Produção × meta</b> = produzido ÷ (meta diária × dias em que a pessoa trabalhou na atividade). Hoje conta o dia inteiro: a barra mostra quanto da meta do dia já foi feito. Diferente do Desempenho, aqui pausas, setup e tempo sem apontamento também pesam.
         <b>Qualidade</b> = peças sem defeito ÷ produzido. O defeito é lançado na Análise, mas pesa na atividade e na pessoa que o geraram, conforme o ERP;
         conta por peça, corrigida ou não, e entra no período pela data do defeito. Atividade sem meta fica fora do OEE.
       </p>
@@ -601,9 +608,10 @@ function efRender() {
 
   document.getElementById('efJornadaNota').textContent = efJornadaTxt(EF.jornada) + ' por dia';
   efRenderGrafico(linhas, defeitos);
-  efRenderAtividades(dados.pa);
+  var diasMeta = efDiasMeta(linhas);
+  efRenderAtividades(dados.pa, diasMeta);
   efRenderPausas();
-  efRenderPessoas(dados.pt);
+  efRenderPessoas(dados.pt, diasMeta);
 }
 
 function efAnel(box, v, st) {
@@ -677,8 +685,33 @@ function efRenderGrafico(linhas, defeitos) {
   });
 }
 
+// ── Produção × meta do período ───────────────────────────────────────────────
+// Meta do período = meta diária cheia × dias em que a pessoa trabalhou na
+// atividade (cada dia com apontamento conta 1). Hoje também conta o dia
+// inteiro: a barra mostra quanto da meta do dia já foi feito.
+// Devolve 'fu|atp|tipo' => dias.
+function efDiasMeta(linhas) {
+  var vistos = {}, dias = {};
+  linhas.forEach(function (l) {
+    var k = l.fu + '|' + l.atp + '|' + l.tipo, kd = k + '|' + (EF.um_dia ? EF.ini : l.per);
+    if (vistos[kd]) return;
+    vistos[kd] = 1;
+    dias[k] = (dias[k] || 0) + 1;
+  });
+  return dias;
+}
+function efCelProdMeta(qtd, meta, dias) {
+  if (!(meta > 0)) return '<span class="ef-muted">—</span>';
+  var pct = qtd / meta, st = pct >= 1 ? 'bom' : pct >= 0.8 ? 'atencao' : 'baixo';
+  return '<div class="ef-pm" title="Produzido ÷ (meta diária × dias trabalhados na atividade)">'
+    + '<div class="ef-pm-txt"><span>' + efFmt(qtd) + ' de ' + efFmt(meta) + '</span><b>' + efPct(pct) + '</b></div>'
+    + '<span class="ef-oee-barra"><i class="' + st + '" style="width:' + Math.min(100, pct * 100) + '%"></i></span>'
+    + (dias != null && !EF.um_dia ? '<small>' + dias + (dias === 1 ? ' dia' : ' dias') + ' × ' + efFmt(meta / dias) + '</small>' : '')
+    + '</div>';
+}
+
 // ── OEE por atividade e pessoa: a atividade agrupa as pessoas ────────────────
-function efRenderAtividades(pa) {
+function efRenderAtividades(pa, diasMeta) {
   var grupos = {};
   pa.forEach(function (p) { var k = efK(p.atp, p.tipo); (grupos[k] = grupos[k] || []).push(efPessoaFatores(p, EF_PESSOA_MIN_SEG, efMeta(p.atp, p.tipo) > 0)); });
   // Bag antes de sacaria; dentro do produto, na ordem da fábrica
@@ -687,13 +720,16 @@ function efRenderAtividades(pa) {
     return (px.tipo === py.tipo ? 0 : px.tipo === 'BAG' ? -1 : 1) || (EF.atividades[px.atp].ordem - EF.atividades[py.atp].ordem);
   });
   var tb = document.querySelector('#efTabAtiv tbody');
-  if (!atps.length) { tb.innerHTML = '<tr><td colspan="9" class="ef-vazio tm-larga">Nenhuma atividade marcada teve apontamento no período.</td></tr>'; return; }
+  if (!atps.length) { tb.innerHTML = '<tr><td colspan="10" class="ef-vazio tm-larga">Nenhuma atividade marcada teve apontamento no período.</td></tr>'; return; }
   function ritmo(a) { return a.ep > 0 ? efFmt(a.qtd / (a.ep / 3600), 1) : '—'; }
   tb.innerHTML = atps.map(function (k) {
     var atp = grupos[k][0].atp, tipo = grupos[k][0].tipo;
     var pessoas = efOrdenaPessoas(grupos[k]), at = EF.atividades[atp], meta = efMeta(atp, tipo);
     var soma = pessoas.reduce(function (t, p) { t.qtd += p.a.qtd; t.ep += p.a.ep; t.def += p.a.def; return t; }, { qtd: 0, ep: 0, def: 0 });
     var md = efMedia(pessoas);
+    var metaDia = efMetaDia(atp, tipo);
+    pessoas.forEach(function (p) { p.dias = diasMeta[p.fu + '|' + p.atp + '|' + p.tipo] || 0; p.metaPer = metaDia * p.dias; });
+    var somaMeta = pessoas.reduce(function (t, p) { return t + p.metaPer; }, 0);
     var curtas = pessoas.filter(function (p) { return p.pouco; }).length;
     pessoas = pessoas.filter(function (p) { return !p.pouco; });
     var np = pessoas.length;
@@ -703,6 +739,7 @@ function efRenderAtividades(pa) {
       + '<td class="num" data-label="Horas prod.">' + efHoras(soma.ep) + '</td>'
       + '<td class="num" data-label="Ritmo /h">' + ritmo(soma) + '</td>'
       + '<td class="num" data-label="Meta /dia">' + (meta ? efFmt(efMetaDia(atp, tipo)) + '<span class="det">' + efFmt(meta, 1) + '/h</span>' : '<button type="button" class="ef-btn-link" data-abre-metas>definir</button>') + '</td>'
+      + '<td data-label="Produção × meta">' + efCelProdMeta(soma.qtd, somaMeta, null) + '</td>'
       + '<td class="num" data-label="Disp.">' + efPct(md.disp) + '</td>'
       + '<td class="num" data-label="Desemp.">' + efCelDesemp(md.desemp) + '</td>'
       + '<td class="num" data-label="Qualid.">' + efPctQ(md.qual) + '</td>'
@@ -715,7 +752,8 @@ function efRenderAtividades(pa) {
         + '<td class="num" data-label="Produzido">' + efFmt(p.a.qtd) + '</td>'
         + '<td class="num" data-label="Horas prod.">' + efHoras(p.a.ep) + '</td>'
         + '<td class="num" data-label="Ritmo /h">' + ritmo(p.a) + '</td>'
-        + '<td class="num" data-label="Meta /dia"><span class="ef-muted">' + (meta ? efFmt(meta * p.a.ep / 3600) + ' no tempo' : '—') + '</span></td>'
+        + '<td class="num" data-label="Meta /dia"></td>'
+        + '<td data-label="Produção × meta">' + efCelProdMeta(p.a.qtd, p.metaPer, p.dias) + '</td>'
         + '<td class="num" data-label="Disp.">' + efPct(p.f.disp) + '</td>'
         + '<td class="num" data-label="Desemp.">' + efCelDesemp(p.f.desemp) + '</td>'
         + '<td class="num" data-label="Qualid.">' + efPctQ(p.f.qual) + '</td>'
@@ -749,19 +787,32 @@ function efRenderPausas() {
 }
 
 // ── Ranking de pessoas: OEE de cada uma em todas as atividades com meta ──────
-function efRenderPessoas(pt) {
+function efRenderPessoas(pt, diasMeta) {
   // quem produziu menos de 1 hora no período não aparece (porcentagem sem sentido)
   var lista = efOrdenaPessoas(pt.filter(function (p) { return !p.pouco; }));
   var tb = document.querySelector('#efTabPessoas tbody');
-  if (!lista.length) { tb.innerHTML = '<tr><td colspan="7" class="ef-vazio tm-larga">Ninguém produziu 1 hora ou mais nas atividades marcadas no período.</td></tr>'; return; }
+  if (!lista.length) { tb.innerHTML = '<tr><td colspan="8" class="ef-vazio tm-larga">Ninguém produziu 1 hora ou mais nas atividades marcadas no período.</td></tr>'; return; }
   tb.innerHTML = lista.map(function (p) {
     var det = Object.keys(p.atv).map(Number)
       .sort(function (x, y) { return EF.atividades[x].ordem - EF.atividades[y].ordem; })
       .map(function (atp) { return efFmt(p.atv[atp]) + ' ' + efUnidade(atp, p.tipo) + ' em ' + EF.atividades[atp].etapa.toLowerCase(); }).join(' · ');
     var mostra = !p.semMeta;
+    // Produção × meta da pessoa no produto: soma das atividades com meta, cada
+    // peça pesando 1/meta diária (bags de etapas diferentes não se somam direto)
+    var diasM = 0, feitoDias = 0;
+    Object.keys(p.atv).forEach(function (atp) {
+      var md = efMetaDia(Number(atp), p.tipo);
+      if (!md) return;
+      diasM += diasMeta[p.fu + '|' + atp + '|' + p.tipo] || 0;
+      feitoDias += p.atv[atp] / md;
+    });
+    var pm = diasM > 0
+      ? efCelProdMeta(feitoDias, diasM, null).replace(/<span>[^<]*<\/span>/, '<span>' + efFmt(feitoDias, 1) + ' de ' + diasM + (diasM === 1 ? ' dia' : ' dias') + ' de meta</span>')
+      : '<span class="ef-muted">—</span>';
     return '<tr>'
       + '<td class="nome tm-titulo" data-label="Pessoa">' + efEsc(efNome(p.fu)) + efProdTag(p.tipo) + '<span class="det">' + efEsc(det) + '</span></td>'
       + '<td class="num" data-label="Horas prod.">' + efHoras(p.a.ep) + '</td>'
+      + '<td data-label="Produção × meta">' + pm + '</td>'
       + '<td class="num" data-label="Disp.">' + (mostra ? efPct(p.f.disp) : '—') + '</td>'
       + '<td class="num" data-label="Desemp.">' + (mostra ? efCelDesemp(p.f.desemp) : '—') + '</td>'
       + '<td class="num" data-label="Qualid.">' + (mostra ? efPctQ(p.f.qual) : '—') + '</td>'
