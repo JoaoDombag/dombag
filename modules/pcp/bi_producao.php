@@ -40,26 +40,34 @@ function biSaveMeta(PDO $pdo, float $valor): void
     $stmt->execute([':k' => BI_META_CHAVE, ':v' => (string) $valor]);
 }
 
-// ── OPs ativas: total de bags (qtd. do pedido) x quantidade lida (produzida) ──
+// ── OPs ativas: total do pedido x peças prontas (etapa final do tipo) ────────
+//  ETAPAS = etapas com apontamento aberto agora; UNIDADE = bags ou sacarias.
 function biFetchOpsAtivas($pg): array
 {
     $sql = "
         WITH OPS_ATIVAS AS (
-            SELECT DISTINCT IAA.PROD_CODIGO, IAA.PRO_CODIGO, IAA.CLI_CODIGO
+            SELECT IAA.PROD_CODIGO, IAA.PRO_CODIGO, MIN(IAA.CLI_CODIGO) AS CLI_CODIGO,
+                   STRING_AGG(DISTINCT TRIM(ATP.ATP_DESCRICAO), '|') AS ETAPAS
               FROM OP_ITENS_ATIVIDADES_APONTADAS IAA
+              LEFT JOIN ATIVIDADE_PRODUCAO ATP ON ATP.ATP_CODIGO = IAA.ATP_CODIGO
              WHERE NOT IAA.OIAP_EXCLUIDO
+               AND TRIM(IAA.OIAP_STATUS) <> 'C'
                AND IAA.OIAP_DATA_HORA_FIM IS NULL
+             GROUP BY IAA.PROD_CODIGO, IAA.PRO_CODIGO
         )
         SELECT OA.PROD_CODIGO
               ,OA.PRO_CODIGO
               ,P.PRO_DESCRICAO
               ,C.CLI_NOME
+              ,OA.ETAPAS
+              ," . prodTipoGrupoSql('P') . " AS TIPO
               ,VOP.QTD_PEDIDO AS OP_QTD_PEDIDO
               ,COALESCE((
                   SELECT SUM(IAA2.OIAP_QTD_PRODUZIDA)
                     FROM OP_ITENS_ATIVIDADES_APONTADAS IAA2
                    WHERE IAA2.PROD_CODIGO = OA.PROD_CODIGO
                      AND IAA2.PRO_CODIGO  = OA.PRO_CODIGO
+                     AND " . prodProntoSql('IAA2') . "
                      AND NOT IAA2.OIAP_EXCLUIDO
                      AND TRIM(IAA2.OIAP_STATUS) <> 'C'
               ), 0) AS OP_QTD_PRODUZIDA_TOTAL
@@ -75,10 +83,18 @@ function biFetchOpsAtivas($pg): array
     }
     $rows = pg_fetch_all($res) ?: [];
     pg_free_result($res);
+    foreach ($rows as &$r) {
+        $r['unidade'] = prodUnidade($r['tipo'] ?? null);
+        $r['etapas']  = implode(', ', array_map('prodEtapaNome', explode('|', (string) ($r['etapas'] ?? ''))));
+    }
+    unset($r);
     return $rows;
 }
 
-// ── Produção válida (não cancelada) do mês/ano informado ─────────────────────
+// Filtro dos apontamentos de bag pronto (Análise): base da meta e do ritmo
+const BI_BAG_PRONTO = 'ATP_CODIGO = ' . PROD_ATP_BAG_PRONTO;
+
+// ── Bags prontos (não cancelados) do mês/ano informado ───────────────────────
 function biFetchProducaoMes($pg, int $ano, int $mes): float
 {
     $sql = "
@@ -86,6 +102,7 @@ function biFetchProducaoMes($pg, int $ano, int $mes): float
           FROM OP_ITENS_ATIVIDADES_APONTADAS
          WHERE NOT OIAP_EXCLUIDO
            AND TRIM(OIAP_STATUS) <> 'C'
+           AND " . BI_BAG_PRONTO . "
            AND EXTRACT(YEAR FROM OIAP_DATA_HORA_INICIO) = $1
            AND EXTRACT(MONTH FROM OIAP_DATA_HORA_INICIO) = $2
     ";
@@ -98,7 +115,8 @@ function biFetchProducaoMes($pg, int $ano, int $mes): float
     return (float) ($row['qtd'] ?? 0);
 }
 
-// ── Total produzido (não cancelado) por mês, no ano informado ────────────────
+
+// ── Bags prontos (não cancelados) por mês, no ano informado ──────────────────
 function biFetchMonthly($pg, int $ano): array
 {
     $sql = "
@@ -107,6 +125,7 @@ function biFetchMonthly($pg, int $ano): array
           FROM OP_ITENS_ATIVIDADES_APONTADAS
          WHERE NOT OIAP_EXCLUIDO
            AND TRIM(OIAP_STATUS) <> 'C'
+           AND " . BI_BAG_PRONTO . "
            AND EXTRACT(YEAR FROM OIAP_DATA_HORA_INICIO) = $1
          GROUP BY MES
     ";
@@ -122,7 +141,8 @@ function biFetchMonthly($pg, int $ano): array
     return $porMes;
 }
 
-// ── Horas produtivas no mês/ano informado (para calcular o ritmo bags/hora) ──
+// ── Horas produtivas da Análise no mês/ano (para o ritmo bags/hora) ──────────
+//  Só a etapa que conta o bag pronto: horas de outras etapas inflariam o divisor.
 function biFetchHorasProdutivasMes($pg, int $ano, int $mes): float
 {
     $sql = "
@@ -130,6 +150,7 @@ function biFetchHorasProdutivasMes($pg, int $ano, int $mes): float
             SELECT OIAP_CODIGO
               FROM OP_ITENS_ATIVIDADES_APONTADAS
              WHERE NOT OIAP_EXCLUIDO
+               AND " . BI_BAG_PRONTO . "
                AND EXTRACT(YEAR FROM OIAP_DATA_HORA_INICIO) = $1
                AND EXTRACT(MONTH FROM OIAP_DATA_HORA_INICIO) = $2
         )
@@ -158,7 +179,10 @@ function biFetchIndicadoresHoje($pg): array
 
     $sql = "
         WITH APONT AS (
-            SELECT OIAP_CODIGO, FU_CODIGO, OIAP_QTD_PRODUZIDA
+            SELECT OIAP_CODIGO, FU_CODIGO,
+                   -- Só a Análise conta bag pronto; as outras etapas contam pessoas e horas
+                   CASE WHEN " . BI_BAG_PRONTO . " THEN OIAP_QTD_PRODUZIDA ELSE 0 END AS OIAP_QTD_PRODUZIDA,
+                   (" . BI_BAG_PRONTO . ") AS PRONTO
               FROM OP_ITENS_ATIVIDADES_APONTADAS
              WHERE NOT OIAP_EXCLUIDO
                AND TRIM(OIAP_STATUS) <> 'C'
@@ -182,6 +206,7 @@ function biFetchIndicadoresHoje($pg): array
               ,COUNT(DISTINCT A.OIAP_CODIGO)                      AS APONTAMENTOS
               ,COALESCE(SUM(A.OIAP_QTD_PRODUZIDA), 0)             AS QTD_PRODUZIDA
               ,COALESCE(SUM(EXTRACT(EPOCH FROM T.PRODUTIVO)), 0)  AS SEG_PRODUTIVO
+              ,COALESCE(SUM(EXTRACT(EPOCH FROM T.PRODUTIVO)) FILTER (WHERE A.PRONTO), 0) AS SEG_PRODUTIVO_BAG
               ,COALESCE(SUM(EXTRACT(EPOCH FROM T.PAUSADO)), 0)    AS SEG_PAUSADO
               ,COALESCE(SUM(T.PAUSAS), 0)                         AS QTD_PAUSAS
           FROM APONT A
@@ -198,6 +223,7 @@ function biFetchIndicadoresHoje($pg): array
     }
 
     $segProdutivo = (float) ($row['seg_produtivo'] ?? 0);
+    $segBag       = (float) ($row['seg_produtivo_bag'] ?? 0);
     $qtdProduzida = (float) ($row['qtd_produzida'] ?? 0);
 
     return [
@@ -207,9 +233,11 @@ function biFetchIndicadoresHoje($pg): array
         'seg_produtivo'  => $segProdutivo,
         'seg_pausado'    => (float) ($row['seg_pausado'] ?? 0),
         'pausas'         => (int) ($row['qtd_pausas'] ?? 0),
-        'media_hora'     => $segProdutivo > 0 ? $qtdProduzida / ($segProdutivo / 3600) : 0.0,
+        // Ritmo só da Análise: bags prontos por hora produtiva de quem analisa
+        'media_hora'     => $segBag > 0 ? $qtdProduzida / ($segBag / 3600) : 0.0,
     ];
 }
+
 
 function biBuildPayload($pg, PDO $pdo): array
 {
@@ -288,24 +316,24 @@ if (!$pg) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt-br" data-theme="escuro">
+<html lang="pt-br" data-theme="escuro" data-tema-fixo>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BI da Produção | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
-<link rel="icon" href="/public/css/icone.ico" type="image/png">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
+<?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   :root {
-    --biz-bg: #05070a;
-    --biz-card: #0d1117;
-    --biz-card2: #10161d;
+    --biz-bg: #0e1729;
+    --biz-card: #172440;
+    --biz-card2: #1f3156;
     --biz-border: rgba(255,255,255,.09);
     --biz-orange: #f0a638;
-    --biz-teal: #58d6c9;
-    --biz-teal-2: #34b6a8;
-    --biz-text: #eef2f7;
-    --biz-muted: #8fa0b3;
+    --biz-teal: #22ffe4;
+    --biz-teal-2: #12c9b4;
+    --biz-text: #eef2f8;
+    --biz-muted: #93a5c4;
     /* Largura de referência do painel: o #bizDashboard é sempre desenhado
        nessa largura fixa e depois escalado (JS: biApplyScale) pra caber no
        espaço real disponível — é isso que garante a mesma aparência em
@@ -364,7 +392,7 @@ if (!$pg) {
     width: var(--bi-ref-w);
     display: flex; flex-direction: column; gap: 16px;
     background: var(--biz-bg); border-width: 0; border-radius: 0;
-    padding: 26px 28px; color: var(--biz-text); font-family: 'Segoe UI', sans-serif;
+    padding: 26px 28px; color: var(--biz-text); font-family: 'Encode Sans', 'Segoe UI', sans-serif;
     box-shadow: none; box-sizing: border-box;
     flex-shrink: 0; transform-origin: center center;
   }
@@ -382,7 +410,7 @@ if (!$pg) {
   .biz-kpi-mini-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
   .biz-kpi-mini { border-left: 3px solid var(--biz-teal); background: var(--biz-card2); border-radius: 8px; padding: 12px; min-width: 0; }
   .biz-kpi-mini.k-teal  { border-left-color: var(--biz-teal); }
-  .biz-kpi-mini.k-blue  { border-left-color: #3aa7ff; }
+  .biz-kpi-mini.k-blue  { border-left-color: #0cb7f2; }
   .biz-kpi-mini.k-amber { border-left-color: var(--biz-orange); }
   .biz-kpi-mini.k-red   { border-left-color: #f0645f; }
   .biz-kpi-mini-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--biz-muted); overflow-wrap: anywhere; }
@@ -392,7 +420,7 @@ if (!$pg) {
   .biz-card { background: var(--biz-card); border: 1px solid var(--biz-border); border-radius: 14px; padding: 16px 20px 18px; box-shadow: 0 10px 24px -16px rgba(0,0,0,.5); min-width: 0; }
   .biz-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--biz-border); }
   .biz-card-head h2 { font-size: 12.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--biz-muted); }
-  .biz-count-badge { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 20px; background: rgba(88,214,201,.12); color: var(--biz-teal); }
+  .biz-count-badge { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 20px; background: rgba(34,255,228,.12); color: var(--biz-teal); }
 
   /* ── Widgets opcionais escondidos pela configuração do painel ── */
   .biz-widget-hidden { display: none !important; }
@@ -416,7 +444,7 @@ if (!$pg) {
   .biz-widget-modal {
     background: var(--biz-card); border: 1px solid var(--biz-border); border-radius: 14px;
     padding: 22px 24px; width: 420px; max-width: calc(100vw - 32px); color: var(--biz-text);
-    font-family: 'Segoe UI', sans-serif; box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    font-family: 'Encode Sans', 'Segoe UI', sans-serif; box-shadow: 0 20px 60px rgba(0,0,0,.5);
   }
   .biz-widget-modal h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
   .biz-widget-modal p { font-size: 12px; color: var(--biz-muted); margin-bottom: 14px; }
@@ -445,14 +473,14 @@ if (!$pg) {
      encolhe, então o "1fr" naturalmente diminui a altura das linhas junto. */
   .biz-ops-list { display: grid; grid-template-columns: 1fr; grid-auto-rows: min-content; gap: 10px; flex: 1 1 auto; min-height: 0; overflow: hidden; position: relative; }
   .biz-op-item { display: flex; flex-direction: column; justify-content: center; min-width: 0; border: 1px solid var(--biz-border); border-radius: 10px; padding: 14px; background: var(--biz-card2); transition: border-color .15s; }
-  .biz-op-item:hover { border-color: rgba(88,214,201,.35); }
+  .biz-op-item:hover { border-color: rgba(34,255,228,.35); }
   .biz-op-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 8px; margin-bottom: 6px; }
   .biz-op-name { font-size: 15px; font-weight: 600; color: var(--biz-text); overflow-wrap: anywhere; }
   .biz-op-sub { font-size: 12.5px; color: var(--biz-muted); margin-top: 1px; }
   .biz-op-pct { font-size: 15px; font-weight: 700; color: var(--biz-teal); flex-shrink: 0; }
   .biz-op-pct.over { color: var(--biz-orange); }
   .biz-op-bar { height: 9px; background: rgba(255,255,255,.07); border-radius: 5px; overflow: hidden; }
-  .biz-op-fill { height: 100%; border-radius: 5px; background: linear-gradient(90deg,#3aa7ff,#58d6c9); transition: width .3s ease; }
+  .biz-op-fill { height: 100%; border-radius: 5px; background: linear-gradient(90deg,#0cb7f2,#22ffe4); transition: width .3s ease; }
   .biz-op-fill.over { background: linear-gradient(90deg,#f0a638,#fbbf24); }
   .biz-op-nums { margin-top: 5px; font-size: 11px; color: var(--biz-muted); text-align: right; }
   .biz-op-nums strong { color: var(--biz-text); font-weight: 600; }
@@ -463,13 +491,13 @@ if (!$pg) {
   .biz-ind-meta { font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--biz-muted); margin-left: 6px; }
   .biz-ind-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .biz-ind-item { border: 1px solid var(--biz-border); border-radius: 10px; padding: 12px 14px; background: var(--biz-card2); min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-  .biz-ind-item.hit { border-color: rgba(45,106,255,.5); background: rgba(45,106,255,.1); }
+  .biz-ind-item.hit { border-color: rgba(12,183,242,.5); background: rgba(12,183,242,.1); }
   .biz-ind-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .biz-ind-name { font-size: 14px; font-weight: 600; color: var(--biz-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .biz-ind-item.hit .biz-ind-name { color: #7db3ff; }
+  .biz-ind-item.hit .biz-ind-name { color: var(--blue-light); }
   .biz-ind-qtd { font-size: 18px; font-weight: 700; color: var(--biz-teal); font-variant-numeric: tabular-nums; flex-shrink: 0; }
   .biz-ind-qtd small { font-size: 11px; font-weight: 500; color: var(--biz-muted); }
-  .biz-ind-item.hit .biz-op-fill { background: linear-gradient(90deg,#2d6aff,#58d6c9); }
+  .biz-ind-item.hit .biz-op-fill { background: linear-gradient(90deg,#0cb7f2,#22ffe4); }
   .biz-ind-op { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: var(--biz-teal); min-width: 0; }
   .biz-ind-op span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .biz-ind-op.off { color: var(--biz-muted); font-weight: 500; }
@@ -485,7 +513,7 @@ if (!$pg) {
   .biz-meta-hint { font-size: 11px; color: var(--biz-muted); margin-top: 8px; font-weight: 400; text-align: center; }
   .biz-meta-form { display: none; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
   .biz-meta-form.open { display: flex; }
-  .biz-meta-form input { height: 30px; width: 110px; padding: 0 8px; font-size: 13px; font-weight: 400; font-family: 'Segoe UI', sans-serif; border-radius: 7px; border: 1px solid var(--biz-border); background: var(--biz-card2); color: var(--biz-text); }
+  .biz-meta-form input { height: 30px; width: 110px; padding: 0 8px; font-size: 13px; font-weight: 400; font-family: 'Encode Sans', 'Segoe UI', sans-serif; border-radius: 7px; border: 1px solid var(--biz-border); background: var(--biz-card2); color: var(--biz-text); }
   .biz-meta-form button { height: 30px; padding: 0 10px; font-size: 12px; font-weight: 500; border-radius: 7px; border: none; cursor: pointer; }
   .biz-meta-save { background: var(--biz-teal); color: #04231c; }
   .biz-meta-cancel { background: transparent; color: var(--biz-muted); border: 1px solid var(--biz-border) !important; }
@@ -513,11 +541,11 @@ if (!$pg) {
 
   /* ── Indicador "ao vivo" ── */
   .biz-live { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--biz-teal); }
-  .biz-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--biz-teal); box-shadow: 0 0 0 0 rgba(88,214,201,.6); animation: bizPulse 1.8s infinite; }
+  .biz-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--biz-teal); box-shadow: 0 0 0 0 rgba(34,255,228,.6); animation: bizPulse 1.8s infinite; }
   @keyframes bizPulse {
-    0%   { box-shadow: 0 0 0 0 rgba(88,214,201,.55); }
-    70%  { box-shadow: 0 0 0 7px rgba(88,214,201,0); }
-    100% { box-shadow: 0 0 0 0 rgba(88,214,201,0); }
+    0%   { box-shadow: 0 0 0 0 rgba(34,255,228,.55); }
+    70%  { box-shadow: 0 0 0 7px rgba(34,255,228,0); }
+    100% { box-shadow: 0 0 0 0 rgba(34,255,228,0); }
   }
 
   /* ── Modo tela cheia: esconde sidebar/topbar, dando mais espaço real pro
@@ -538,7 +566,7 @@ if (!$pg) {
   .biz-fs-exit {
     display: none; position: fixed; top: 10px; right: 10px; z-index: 1000;
     width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.15);
-    background: rgba(15,32,64,.75); color: #e8edf5; cursor: pointer;
+    background: rgba(31,49,86,.75); color: #eef2f8; cursor: pointer;
     align-items: center; justify-content: center; opacity: .55;
   }
   .biz-fs-exit:hover, .biz-fs-exit:active { opacity: 1; }
@@ -605,14 +633,14 @@ if (!$pg) {
               <div class="biz-kpi-mini-foot">com apontamentos</div>
             </div>
             <div class="biz-kpi-mini k-teal">
-              <div class="biz-kpi-mini-label">Qtd. Produzida</div>
+              <div class="biz-kpi-mini-label">Bags Produzidos</div>
               <div class="biz-kpi-mini-value" id="biKpiQtdProduzida">0</div>
-              <div class="biz-kpi-mini-foot">total no dia</div>
+              <div class="biz-kpi-mini-foot">analisados no dia</div>
             </div>
             <div class="biz-kpi-mini k-blue">
-              <div class="biz-kpi-mini-label">Média/Hora (geral)</div>
+              <div class="biz-kpi-mini-label">Bags / Hora</div>
               <div class="biz-kpi-mini-value" id="biKpiMediaHora">0</div>
-              <div class="biz-kpi-mini-foot">unid. / hora produtiva</div>
+              <div class="biz-kpi-mini-foot">por hora produtiva na Análise</div>
             </div>
             <div class="biz-kpi-mini k-amber">
               <div class="biz-kpi-mini-label">Horas Produtivas</div>
@@ -630,17 +658,17 @@ if (!$pg) {
         <!-- Gráfico: Total Produzido por Mês (opcional) -->
         <div class="biz-chart-card" data-widget="grafico_mensal">
           <div class="biz-card-head">
-            <h2>Total Produzido por Mês (<?= (int) date('Y') ?>)</h2>
+            <h2>Bags Produzidos por Mês (<?= (int) date('Y') ?>)</h2>
           </div>
           <div class="biz-chart-wrap"><svg id="biChartSvg" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMid meet"></svg></div>
         </div>
 
         <div class="biz-toprow" id="biToprow">
 
-          <!-- OPs ativas: total de bags x quantos lidos -->
+          <!-- OPs ativas: total do pedido x peças prontas -->
           <div class="biz-card" data-widget="ops_ativas">
             <div class="biz-card-head">
-              <h2>OPs Ativas — Bags Lidos</h2>
+              <h2>OPs Ativas — Peças Prontas</h2>
               <span class="biz-count-badge" id="biOpsCount">0</span>
             </div>
             <div class="biz-ops-list" id="biOpsList"></div>
@@ -649,7 +677,7 @@ if (!$pg) {
           <!-- Produção do mês x meta -->
           <div class="biz-card" data-widget="meta_mes">
             <div class="biz-card-head">
-              <h2 id="biMesTitulo">Produção do Mês</h2>
+              <h2 id="biMesTitulo">Bags Produzidos no Mês</h2>
               <button type="button" class="biz-meta-btn" id="biMetaEditBtn" title="Editar meta">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
               </button>
@@ -657,7 +685,7 @@ if (!$pg) {
             <div class="biz-meta-body">
               <div class="biz-gauge-svg-wrap"><svg id="biGaugeMeta" viewBox="0 0 300 175"></svg></div>
               <div class="biz-gauge-scale"><span>0,00%</span><span>100,00%</span></div>
-              <div class="biz-meta-hint">Produzido: <strong id="biMesProduzidoTxt">0</strong> / Meta: <span id="biMetaAtualTxt">0</span> unidades</div>
+              <div class="biz-meta-hint">Produzido: <strong id="biMesProduzidoTxt">0</strong> / Meta: <span id="biMetaAtualTxt">0</span> bags</div>
               <div class="biz-meta-hint">Ritmo: <strong id="biMediaHoraTxt">0</strong> bags/hora (média do mês)</div>
               <form class="biz-meta-form" id="biMetaForm">
                 <input type="number" min="0" step="1" id="biMetaInput" value="<?= biEscape((string) (int) $payload['meta']) ?>">
@@ -672,7 +700,7 @@ if (!$pg) {
         <!-- Produção individual de hoje: quem já produziu, e o total da equipe x meta total (BI Individual) -->
         <div class="biz-card" data-widget="individual">
           <div class="biz-card-head">
-            <h2>Produção Individual Hoje <span class="biz-ind-meta" id="biIndMetaTxt"></span></h2>
+            <h2>Bags Produzidos por Pessoa Hoje <span class="biz-ind-meta" id="biIndMetaTxt"></span></h2>
             <span class="biz-count-badge" id="biIndCount">0</span>
           </div>
           <div class="biz-ind-grid" id="biIndGrid"></div>
@@ -727,7 +755,7 @@ function biRenderGauge(svgId, pct, colorFrom, colorTo) {
     </defs>
     <path d="${d}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="18" stroke-linecap="round" pathLength="100"/>
     ${fgPath}
-    <text x="150" y="135" text-anchor="middle" fill="#eef2f7" font-size="28" font-weight="600">${pct === null ? '—' : biFmt(pct, 2) + '%'}</text>
+    <text x="150" y="135" text-anchor="middle" fill="#eef2f8" font-size="28" font-weight="600">${pct === null ? '—' : biFmt(pct, 2) + '%'}</text>
   `;
 }
 
@@ -750,7 +778,7 @@ function biRenderChart(meses, valores) {
   const max = Math.max(1, ...valores);
 
   if (!valores.some(v => v > 0)) {
-    svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" class="biz-empty-msg" fill="#8fa0b3" font-size="14">Sem dados de produção para o período.</text>`;
+    svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" class="biz-empty-msg" fill="#93a5c4" font-size="14">Sem dados de produção para o período.</text>`;
     return;
   }
 
@@ -767,17 +795,17 @@ function biRenderChart(meses, valores) {
   let svgHtml = `
     <defs>
       <linearGradient id="biAreaGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#58d6c9" stop-opacity="0.35"/>
-        <stop offset="100%" stop-color="#58d6c9" stop-opacity="0"/>
+        <stop offset="0%" stop-color="#22ffe4" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#22ffe4" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <path d="${areaPath}" fill="url(#biAreaGrad)" stroke="none"/>
-    <path d="${linePath}" fill="none" stroke="#58d6c9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${linePath}" fill="none" stroke="#22ffe4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   `;
 
   points.forEach((p, i) => {
     const labelY = Math.max(14, p.y - 14);
-    svgHtml += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#0d1117" stroke="#58d6c9" stroke-width="2"/>`;
+    svgHtml += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#172440" stroke="#22ffe4" stroke-width="2"/>`;
     svgHtml += `<text x="${p.x.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" class="biz-chart-value">${biFmt(p.v, 0)}</text>`;
     svgHtml += `<text x="${p.x.toFixed(1)}" y="${H - MB + 22}" text-anchor="middle" class="biz-chart-axis">${meses[i]}</text>`;
   });
@@ -792,7 +820,7 @@ function biOpsCols(n) {
   return n <= 0 ? 1 : Math.ceil(n / 3);
 }
 
-// ── OPs ativas: barra de progresso (bags lidos x total do pedido) ────────────
+// ── OPs ativas: barra de progresso (peças prontas x total do pedido) ─────────
 function biRenderOps(ops) {
   document.getElementById('biOpsCount').textContent = ops.length;
   const el = document.getElementById('biOpsList');
@@ -818,7 +846,7 @@ function biRenderOps(ops) {
           <div class="biz-op-pct${over ? ' over' : ''}">${temPedido ? pct + '%' : '—'}</div>
         </div>
         <div class="biz-op-bar"><div class="biz-op-fill${over ? ' over' : ''}" style="width:${fillPct}%"></div></div>
-        <div class="biz-op-nums">Lido: <strong>${produzido.toLocaleString('pt-BR')}</strong> / Total: <strong>${temPedido ? pedido.toLocaleString('pt-BR') : '—'}</strong></div>
+        <div class="biz-op-nums">Prontos: <strong>${produzido.toLocaleString('pt-BR')}</strong> / Total: <strong>${temPedido ? pedido.toLocaleString('pt-BR') : '—'}</strong> ${biEsc(op.unidade || '')}${op.etapas ? ' · Agora: ' + biEsc(op.etapas) : ''}</div>
       </div>
     `;
   }).join('');
@@ -827,19 +855,24 @@ function biRenderOps(ops) {
 // ── Produção individual de hoje: barra de cada pessoa + O.P ativa ──────────
 // A meta é TOTAL da equipe (definida no BI Individual): o cabeçalho mostra o
 // total x meta; a barra de cada pessoa é proporcional a quem mais produziu.
-function biRenderIndividual(funcs, meta) {
-  const total = funcs.reduce((s, f) => s + Number(f.qtd_produzida || 0), 0);
+function biRenderIndividual(todos, meta) {
+  // Produzido = só bags analisados: aparece quem analisou hoje, com a
+  // quantidade da Análise. As outras atividades ficam no BI Individual.
+  const funcs = todos
+    .filter(f => Number(f.bag_pronto || 0) > 0)
+    .sort((a, b) => Number(b.bag_pronto) - Number(a.bag_pronto));
+  const total = funcs.reduce((s, f) => s + Number(f.bag_pronto || 0), 0);
   document.getElementById('biIndCount').textContent = funcs.length;
   document.getElementById('biIndMetaTxt').textContent = '· total ' + biFmt(total, 0)
     + (meta > 0 ? ' de ' + biFmt(meta, 0) + ' (' + biFmt((total / meta) * 100, 0) + '%)' : '');
   const el = document.getElementById('biIndGrid');
   if (!funcs.length) {
-    el.innerHTML = '<div class="biz-empty-msg">Ninguém produziu hoje ainda.</div>';
+    el.innerHTML = '<div class="biz-empty-msg">Nenhum bag analisado hoje ainda.</div>';
     return;
   }
-  const maior = Math.max(...funcs.map(f => Number(f.qtd_produzida || 0)), 1);
+  const maior = Math.max(1, ...funcs.map(f => Number(f.bag_pronto || 0)));
   el.innerHTML = funcs.map(f => {
-    const qtd = Number(f.qtd_produzida || 0);
+    const qtd = Number(f.bag_pronto || 0);
     const part = total > 0 ? (qtd / total) * 100 : 0;
     const ativa = (f.ops_detalhe || []).find(o => o.em_producao);
     const op = ativa
@@ -857,7 +890,6 @@ function biRenderIndividual(funcs, meta) {
     `;
   }).join('');
 }
-
 function biRenderIndicadores(ind) {
   ind = ind || {};
   document.getElementById('biKpiFuncionarios').textContent = biFmt(ind.funcionarios, 0);
@@ -889,6 +921,10 @@ const BI_LISTA_MAX_W = 900;
 function biApplyScale() {
   const stage = document.getElementById('bizDashboard');
   const wrap = stage.parentElement; // .content
+  // Mede sempre sem a barra de rolagem que este cálculo pode ligar lá embaixo;
+  // senão cada rodada partiria de uma largura diferente.
+  const topo = wrap.scrollTop;
+  wrap.style.overflowY = '';
   const availW = wrap.clientWidth;
   const availH = wrap.clientHeight;
   if (!availW || !availH) return;
@@ -907,7 +943,7 @@ function biApplyScale() {
     stage.style.width = '';
     stage.style.height = '';
     wrap.style.alignItems = '';
-    wrap.style.overflowY = '';
+    wrap.style.justifyContent = '';
     return;
   }
 
@@ -938,7 +974,7 @@ function biApplyScale() {
     stage.style.transformOrigin = '';
     stage.style.marginBottom = '';
     wrap.style.alignItems = '';
-    wrap.style.overflowY = '';
+    wrap.style.justifyContent = '';
     stage.style.transform = `scale(${scale})`;
     return;
   }
@@ -947,17 +983,27 @@ function biApplyScale() {
   // em janelas mais estreitas/altas, cobrir a altura cortava os indicadores
   // das pontas). Se ficar mais alto que a área, rola na vertical; a margem
   // negativa/positiva corrige a altura de layout, que o transform não altera.
-  const scale = Math.max(BI_SCALE_MIN, Math.min(BI_SCALE_MAX, availW / natW));
+  // O painel parte do canto da área e a posição é calculada aqui: com
+  // transform o centro do layout não acompanha o tamanho que aparece na tela.
+  const ajuste = largura => Math.max(BI_SCALE_MIN, Math.min(BI_SCALE_MAX, largura / natW));
+  let scale = ajuste(availW);
   const sobraAltura = natH * scale > availH;
-  wrap.style.alignItems = sobraAltura ? 'flex-start' : '';
-  wrap.style.overflowY = sobraAltura ? 'auto' : '';
-  stage.style.transformOrigin = sobraAltura ? 'top center' : '';
+  wrap.style.alignItems = 'flex-start';
+  wrap.style.justifyContent = 'flex-start';
+  stage.style.transformOrigin = '0 0';
+  if (sobraAltura) {
+    // A barra de rolagem ocupa largura: reescala com o que sobrou
+    wrap.style.overflowY = 'auto';
+    scale = ajuste(wrap.clientWidth);
+  }
+  const margemLateral = Math.max(0, (wrap.clientWidth - natW * scale) / 2);
   stage.style.marginBottom = sobraAltura ? (natH * (scale - 1)) + 'px' : '';
   // Mais baixo que a área: estica o painel na altura (a linha de OPs/Meta
   // absorve a sobra, ver .biz-toprow) pra preencher tudo, sem faixas vazias
   // em cima e embaixo.
   stage.style.height = sobraAltura ? '' : (availH / scale) + 'px';
-  stage.style.transform = `scale(${scale})`;
+  stage.style.transform = `translateX(${margemLateral}px) scale(${scale})`;
+  wrap.scrollTop = topo; // a atualização a cada 15s não pode pular pro topo
 }
 window.addEventListener('resize', biApplyScale);
 
@@ -967,7 +1013,7 @@ function biRenderAll(data) {
   biRenderIndicadores(data.indicadores);
   biRenderIndividual(data.individual || [], Number(data.meta_total_dia || 0));
 
-  document.getElementById('biMesTitulo').textContent = 'Produção de ' + (data.mes_nome || '');
+  document.getElementById('biMesTitulo').textContent = 'Bags Produzidos em ' + (data.mes_nome || '');
   document.getElementById('biMesProduzidoTxt').textContent = biFmt(data.mes_produzido, 0);
   document.getElementById('biMediaHoraTxt').textContent = biFmt(data.media_bags_hora, 1);
 
@@ -977,7 +1023,7 @@ function biRenderAll(data) {
   biMetaAtual = Number(data.meta || 0);
 
   const pct = biMetaAtual > 0 ? Math.round((data.mes_produzido / biMetaAtual) * 100) : 0;
-  biRenderGauge('biGaugeMeta', biMetaAtual > 0 ? pct : 0, '#3aa7ff', '#58d6c9');
+  biRenderGauge('biGaugeMeta', biMetaAtual > 0 ? pct : 0, '#0cb7f2', '#22ffe4');
 
   const upd = document.getElementById('biUpdatedAt');
   if (upd) upd.textContent = data.atualizado_em || '';
@@ -1069,6 +1115,8 @@ function biReflowChart() {
   requestAnimationFrame(biApplyScale);
 }
 window.addEventListener('resize', biReflowChart);
+// Abrir ou recolher o menu lateral muda a área do painel sem redimensionar a janela
+new ResizeObserver(biReflowChart).observe(document.querySelector('.content'));
 // Ao cruzar o breakpoint (girar o celular), troca entre lista rolável e painel de TV
 biMqMobile.addEventListener('change', biReflowChart);
 
@@ -1096,9 +1144,9 @@ document.getElementById('biFsExit').addEventListener('click', () => {
 // ── Personalizar Painel: escolher quais widgets aparecem (salvo no navegador) ──
 const BI_WIDGET_CATALOG = [
   { id: 'indicadores',    label: 'Indicadores do Dia',             default: true },
-  { id: 'ops_ativas',     label: 'OPs Ativas — Bags Lidos',        default: true },
-  { id: 'meta_mes',       label: 'Produção do Mês x Meta',         default: true },
-  { id: 'individual',     label: 'Produção Individual Hoje',       default: true },
+  { id: 'ops_ativas',     label: 'OPs Ativas — Peças Prontas',     default: true },
+  { id: 'meta_mes',       label: 'Bags Produzidos no Mês x Meta',  default: true },
+  { id: 'individual',     label: 'Bags Produzidos por Pessoa Hoje', default: true },
   { id: 'grafico_mensal', label: 'Gráfico Mensal (linha)',         default: false },
 ];
 const BI_WIDGET_STORAGE_KEY = 'bi_widget_config';

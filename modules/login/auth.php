@@ -26,6 +26,10 @@ if (session_status() === PHP_SESSION_NONE) {
 $_login_url = '/login';
 $_timeout = 30 * 24 * 60 * 60; // 30 dias
 
+// TV da fábrica: entra pela chave da URL ou pelo cookie do aparelho
+require_once __DIR__ . '/tv_acesso.php';
+tvAutoLogin();
+
 if (!empty($_SESSION['usu_codigo'])) {
     if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity']) > $_timeout) {
         session_unset();
@@ -38,6 +42,9 @@ if (!empty($_SESSION['usu_codigo'])) {
     header('Location: ' . $_login_url);
     exit;
 }
+
+// Sessão da TV: confere chave e IP e só deixa abrir o painel, em modo leitura
+tvVigiarSessao();
 
 if (!function_exists('usuNome')) {
     function usuNome(): string
@@ -76,6 +83,9 @@ try {
     if (!$__is_api && $__row_auth && empty($__row_auth['USU_ADMIN'])) {
         // Página atual
         $__uri_auth    = strtok($_SERVER['REQUEST_URI'] ?? '', '?');
+        if (str_starts_with($__uri_auth, '/pcp/tv=')) {
+            $__uri_auth = '/pcp/tv'; // favorito da TV com a chave (modules/login/tv_acesso.php)
+        }
         $__script_auth = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
 
         // Sempre permitido (dashboard e widgets)
@@ -103,6 +113,7 @@ try {
             // (ex: /pcp/pdf é gerado pelo relatório de produção, não tem entrada própria)
             $__child_coverage = [
                 '/relatorios/producao' => ['/pcp/pdf'],
+                '/pcp/agendamento'     => ['/pcp/tv'],
             ];
             foreach ($__child_coverage as $__parent => $__children) {
                 if (in_array($__parent, $__perms_auth, true)) {

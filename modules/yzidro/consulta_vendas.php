@@ -214,8 +214,8 @@ $totalVendas = count($vendas);
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Consulta de Vendas | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
-<link rel="icon" href="/public/css/icone.ico" type="image/png">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
+<?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   /* ── Apenas estilos específicos desta página.
      Layout, topbar, sidebar, inputs, botões e tabela base
@@ -272,7 +272,7 @@ $totalVendas = count($vendas);
     height: 36px;
     padding: 0 10px;
     font-size: 12.5px;
-    font-family: 'Segoe UI', sans-serif;
+    font-family: 'Encode Sans', 'Segoe UI', sans-serif;
   }
   .filter-field select option { background: var(--blue-mid); }
   .filter-actions{
@@ -290,7 +290,7 @@ $totalVendas = count($vendas);
   .cv-money       { text-align: right; white-space: nowrap; font-weight: 600; color: var(--text-primary); }
   .cv-num         { text-align: right; color: var(--text-muted); font-size: 12px; }
   .cv-cliente-col { min-width: 220px; font-weight: 500; }
-  .cv-pedido-col  { font-weight: 700; color: #7db3ff; }
+  .cv-pedido-col  { font-weight: 700; color: var(--blue-light); }
 
   /* Botão expandir linha */
   .cv-toggle-btn {
@@ -304,8 +304,8 @@ $totalVendas = count($vendas);
   .cv-toggle-btn:hover { background: var(--card-hover); color: var(--text-primary); }
   .cv-toggle-btn[aria-expanded="true"] {
     background: rgba(36,83,212,.18);
-    border-color: rgba(79,123,255,.35);
-    color: #7db3ff;
+    border-color: rgba(12,183,242,.35);
+    color: var(--blue-light);
   }
 
   /* Linha de detalhe expandida */
@@ -366,7 +366,7 @@ $totalVendas = count($vendas);
     border-radius: 999px; font-size: 10.5px; font-weight: 700;
     text-transform: uppercase; letter-spacing: .04em;
   }
-  .cv-pill-bag     { background: rgba(36,83,212,.15);  color: #7db3ff; }
+  .cv-pill-bag     { background: rgba(36,83,212,.15);  color: var(--blue-light); }
   .cv-pill-sacaria { background: rgba(20,184,166,.12); color: var(--teal); }
   .cv-pill-default { background: var(--card-bg);       color: var(--text-muted); border: 1px solid var(--border); }
 
@@ -397,7 +397,7 @@ $totalVendas = count($vendas);
       <div class="topbar-left">
         <div class="page-title">
           <h1>Consulta de Vendas</h1>
-          <p>Pedidos faturados do ERP — somente leitura. Clique para ver os itens.</p>
+          <p>Pedidos aprovados no ERP, ainda não finalizados — somente leitura. Clique para ver os itens.</p>
         </div>
       </div>
     </header>
@@ -473,7 +473,7 @@ $totalVendas = count($vendas);
       <!-- Tabela de pedidos -->
       <div class="panel-table">
         <div class="panel-header">
-          <span class="panel-title">Pedidos faturados</span>
+          <span class="panel-title">Pedidos aprovados</span>
           <span class="source-badge src-erp">ERP</span>
         </div>
         <div class="cv-table-wrap table-wrap">

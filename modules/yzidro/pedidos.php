@@ -594,8 +594,8 @@ $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pedidos ERP Yzidro | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
-<link rel="icon" href="/public/css/icone.ico" type="image/png">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
+<?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   /* KPIs */
   .kpi-grid-4 {
@@ -628,7 +628,7 @@ $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
     font-size: 11px; font-weight: 600; text-transform: uppercase;
     letter-spacing: .05em; color: var(--text-muted);
   }
-  .filter-field input { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Segoe UI', sans-serif; }
+  .filter-field input { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Encode Sans', 'Segoe UI', sans-serif; }
   .filter-actions { margin-top: 16px; display: flex; gap: 12px; }
 
   /* Tabela */
@@ -640,7 +640,7 @@ $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
   .yz-money       { text-align: right; white-space: nowrap; font-weight: 600; color: var(--text-primary); }
   .yz-num         { text-align: right; color: var(--text-muted); font-size: 12px; }
   .yz-cliente-col { min-width: 220px; font-weight: 500; }
-  .yz-pedido-col  { font-weight: 700; color: #7db3ff; }
+  .yz-pedido-col  { font-weight: 700; color: var(--blue-light); }
 
   /* Botão expandir */
   .yz-toggle-btn {
@@ -654,8 +654,8 @@ $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
   .yz-toggle-btn:hover { background: var(--card-hover); color: var(--text-primary); }
   .yz-toggle-btn[aria-expanded="true"] {
     background: rgba(36,83,212,.18);
-    border-color: rgba(79,123,255,.35);
-    color: #7db3ff;
+    border-color: rgba(12,183,242,.35);
+    color: var(--blue-light);
   }
 
   /* Checkbox de seleção */
@@ -688,6 +688,7 @@ $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
   .status-sel.is-urgente { border-color: rgba(239,68,68,.5); color: var(--red); }
 
   /* Linha de detalhe */
+  .yz-detail-saida { margin-bottom: 8px; font-size: 12px; color: var(--text-muted); }
   .yz-detail-row { display: none; }
   .yz-detail-row.open { display: table-row; }
   .yz-detail-cell {
@@ -729,9 +730,9 @@ $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
 
   /* Categoria chip */
   .cat-chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
-  .cat-bag-si   { background: rgba(45,106,255,.1);  color: #7db3ff; }
+  .cat-bag-si   { background: rgba(12,183,242,.1);  color: var(--blue-light); }
   .cat-bag-ci   { background: rgba(167,139,250,.1); color: #a78bfa; }
-  .cat-bag-tsi  { background: rgba(56,189,248,.1);  color: #38bdf8; }
+  .cat-bag-tsi  { background: rgba(12,183,242,.1);  color: #0cb7f2; }
   .cat-bag-tci  { background: rgba(251,191,36,.1);  color: #fbbf24; }
   .cat-sac-si   { background: rgba(0,201,167,.1);   color: var(--teal); }
   .cat-sac-ci   { background: rgba(239,68,68,.1);   color: var(--red); }
@@ -868,11 +869,11 @@ $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
               <input type="date" id="emissao_fim" name="emissao_fim" value="<?= yzEscape($filters['emissao_fim']) ?>">
             </div>
             <div class="filter-field">
-              <label for="fatura_ini">Faturamento inicial</label>
+              <label for="fatura_ini">Saída/Faturamento inicial</label>
               <input type="date" id="fatura_ini" name="fatura_ini" value="<?= yzEscape($filters['fatura_ini']) ?>">
             </div>
             <div class="filter-field">
-              <label for="fatura_fim">Faturamento final</label>
+              <label for="fatura_fim">Saída/Faturamento final</label>
               <input type="date" id="fatura_fim" name="fatura_fim" value="<?= yzEscape($filters['fatura_fim']) ?>">
             </div>
             <div class="filter-field">
@@ -938,7 +939,7 @@ $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
                 <th>Pedido</th>
                 <th>Cliente</th>
                 <th>Emissão</th>
-                <th>Faturamento</th>
+                <th>Saída/Faturamento</th>
                 <th>Representante</th>
                 <th class="yz-right">Itens</th>
                 <th>Tipo</th>
@@ -982,6 +983,7 @@ $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
                         data-detail-id="<?= yzEscape($detailId) ?>"
                         data-cliente="<?= yzEscape($row['cliente'] ?? '—') ?>"
                         data-rep="<?= yzEscape($row['representante'] ?? '—') ?>"
+                        data-saida="<?= yzEscape(yzFmtDate($row['datafatura'] ?? '')) ?>"
                         aria-expanded="false"
                         title="Ver itens"
                       >+</button>
@@ -1162,7 +1164,7 @@ $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
       });
       const data = await res.json();
       if (!data.ok) throw new Error(data.msg || 'Falha ao carregar os itens.');
-      container.innerHTML  = buildItemsTable(data.itens);
+      container.innerHTML  = `<div class="yz-detail-saida">Saída/Faturamento: <strong>${escHtml(button.dataset.saida)}</strong></div>` + buildItemsTable(data.itens);
       container.dataset.loaded = '1';
     } catch (err) {
       container.innerHTML = `<div class="yz-detail-error">${escHtml(err.message)}</div>`;

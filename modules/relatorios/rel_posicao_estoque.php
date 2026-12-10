@@ -229,22 +229,22 @@ $temFiltro = $filtro_codigo || $filtro_produto || $filtro_local || $filtro_bloqu
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Posição de Estoque | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
-<link rel="icon" href="/public/css/icone.ico" type="image/png">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
+<?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
 .content{overflow:hidden;}
 
 /* ── Topbar do relatório ── */
 .rel-topbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0;flex-shrink:0;}
 .rel-topbar input,.rel-topbar select{background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:0 10px;height:36px;font-family:inherit;font-size:12.5px;color:var(--text-primary);outline:none;transition:border-color .15s;}
-.rel-topbar input:focus,.rel-topbar select:focus{border-color:rgba(45,106,255,.5);}
+.rel-topbar input:focus,.rel-topbar select:focus{border-color:rgba(12,183,242,.5);}
 .rel-topbar input[type=number]{-moz-appearance:textfield;}
 .rel-topbar input[type=number]::-webkit-outer-spin-button,
 .rel-topbar input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
 .filter-group{display:flex;align-items:center;gap:5px;}
 .filter-group label{font-size:11px;color:var(--text-muted);white-space:nowrap;}
 .btn-filtrar{height:36px;padding:0 16px;background:var(--blue-accent);border:none;border-radius:8px;color:#fff;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
-.btn-filtrar:hover{background:var(--blue-light);}
+.btn-filtrar:hover{background:var(--blue-accent-hover);}
 .btn-limpar{height:36px;padding:0 12px;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--text-muted);font-family:inherit;font-size:12.5px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;}
 .btn-limpar:hover{background:var(--card-hover);}
 .btn-secondary{height:36px;padding:0 14px;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--text-muted);font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s;}
@@ -286,7 +286,7 @@ tr.bloqueado td{opacity:.45;}
 .badge-neg{display:inline-flex;align-items:center;padding:2px 8px;border-radius:10px;font-size:10.5px;font-weight:700;background:rgba(239,68,68,.12);color:var(--red);}
 .badge-amb{display:inline-flex;align-items:center;padding:2px 8px;border-radius:10px;font-size:10.5px;font-weight:700;background:rgba(245,158,11,.12);color:var(--amber);}
 .badge-blq{display:inline-flex;align-items:center;padding:2px 8px;border-radius:10px;font-size:10.5px;font-weight:700;background:rgba(239,68,68,.08);color:var(--text-muted);}
-.local-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:10px;font-size:10.5px;font-weight:700;background:rgba(45,106,255,.1);color:#7db3ff;}
+.local-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:10px;font-size:10.5px;font-weight:700;background:rgba(12,183,242,.1);color:var(--blue-light);}
 </style>
 </head>
 <body>
@@ -453,7 +453,7 @@ tr.bloqueado td{opacity:.45;}
                 $codNorm  = mb_strtolower((string)($r['pro_codigo']    ?? ''));
             ?>
             <tr class="<?= $trClass ?>" data-nome="<?= esc($nomeNorm) ?>" data-cod="<?= esc($codNorm) ?>">
-              <td style="font-weight:700;color:#7db3ff;"><?= esc($r['pro_codigo']) ?></td>
+              <td style="font-weight:700;color:var(--blue-light);"><?= esc($r['pro_codigo']) ?></td>
               <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;" title="<?= esc($r['pro_descricao']) ?>">
                 <?= esc(mb_substr($r['pro_descricao'], 0, 50)) ?><?= mb_strlen($r['pro_descricao']) > 50 ? '…' : '' ?>
               </td>

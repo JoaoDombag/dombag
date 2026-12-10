@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/pcp/producao_tipo.php';
 
 // ══════════════════════════════════════════════════════════════
 //  DOMBAG — Painel de OPs (Ordens de Produção)
@@ -143,13 +144,31 @@ function popBuildBaseCte(array $filters): array
            SELECT V.COD_PRODUCAO, V.COD_PRODUTO, V.DATA_EMISSAO, V.DATA_ENTREGA, V.DATA_FINALIZA
                  ,V.COD_CLIENTE, V.CLIENTE, V.PRODUTO, V.UNIDADE, V.TAMANHO, V.VENDA_REF
                  ,V.QTD_PEDIDO, V.VALOR_UNIT, V.TOTAL_PRODUTOS
-                 ,COALESCE((
-                     SELECT SUM(A.OIAP_QTD_PRODUZIDA)
-                       FROM OP_ITENS_ATIVIDADES_APONTADAS A
-                      WHERE A.PROD_CODIGO = V.COD_PRODUCAO
-                        AND A.PRO_CODIGO  = V.COD_PRODUTO
-                        AND NOT A.OIAP_EXCLUIDO
-                  ), 0)                                                        AS QTD_PRODUZIDA_REAL
+                 -- Prontos = etapa final do tipo (producao_tipo.php). Sacaria
+                 -- sem Corte apontado segue pelo fechamento confirmado da OP.
+                 ,CASE WHEN NOT EXISTS (
+                           SELECT 1 FROM OP_ITENS_ATIVIDADES_APONTADAS C
+                            WHERE C.PROD_CODIGO = V.COD_PRODUCAO AND C.PRO_CODIGO = V.COD_PRODUTO
+                              AND C.ATP_CODIGO = " . PROD_ATP_SACARIA_PRONTA . "
+                              AND NOT C.OIAP_EXCLUIDO AND TRIM(C.OIAP_STATUS) <> 'C')
+                         AND (SELECT P.GRP_CODIGO FROM PRODUTO P WHERE P.PRO_CODIGO = V.COD_PRODUTO) = " . PROD_GRP_SACARIA . "
+                       THEN COALESCE((
+                           SELECT SUM(I.OIP_QTD) FROM OP_ITENS_PRODUZIDOS I
+                            WHERE I.PROD_CODIGO = V.COD_PRODUCAO AND I.PRO_CODIGO = V.COD_PRODUTO
+                              AND TRIM(I.OIP_STATUS) = 'F'), 0)
+                       ELSE COALESCE((
+                           SELECT SUM(A.OIAP_QTD_PRODUZIDA)
+                             FROM OP_ITENS_ATIVIDADES_APONTADAS A
+                            WHERE A.PROD_CODIGO = V.COD_PRODUCAO
+                              AND A.PRO_CODIGO  = V.COD_PRODUTO
+                              AND " . prodProntoSql('A') . "
+                              AND NOT A.OIAP_EXCLUIDO
+                              AND TRIM(A.OIAP_STATUS) <> 'C'), 0)
+                  END                                                          AS QTD_PRODUZIDA_REAL
+                 ,(SELECT COUNT(*) FROM OP_ITENS_ATIVIDADES_APONTADAS A
+                    WHERE A.PROD_CODIGO = V.COD_PRODUCAO AND A.PRO_CODIGO = V.COD_PRODUTO
+                      AND NOT A.OIAP_EXCLUIDO AND TRIM(A.OIAP_STATUS) <> 'C') AS QTD_APONTAMENTOS
+                 ,(SELECT P.GRP_CODIGO FROM PRODUTO P WHERE P.PRO_CODIGO = V.COD_PRODUTO) AS GRP_CODIGO
              FROM VW_ORDEM_PRODUCAO V
              {$where}
         ),
@@ -161,7 +180,7 @@ function popBuildBaseCte(array $filters): array
                  ,CASE
                     WHEN B.DATA_FINALIZA IS NOT NULL THEN 'FINALIZADA'
                     WHEN COALESCE(AT.QTD_ATIVOS, 0) > 0 THEN 'EM_PRODUCAO'
-                    WHEN B.QTD_PRODUZIDA_REAL > 0 THEN 'EM_PRODUCAO'
+                    WHEN B.QTD_PRODUZIDA_REAL > 0 OR B.QTD_APONTAMENTOS > 0 THEN 'EM_PRODUCAO'
                     WHEN B.DATA_ENTREGA IS NOT NULL AND B.DATA_ENTREGA < CURRENT_DATE THEN 'ATRASADA'
                     ELSE 'PENDENTE'
                   END                                                          AS STATUS_CALC
@@ -190,9 +209,11 @@ function popFetchApontamentosOP($pg, int $codProducao, int $codProduto): array
     $sql = "
         SELECT IAA.OIAP_CODIGO, IAA.OIAP_STATUS, IAA.OIAP_DATA_HORA_INICIO, IAA.OIAP_DATA_HORA_FIM
               ,IAA.OIAP_QTD_PRODUZIDA, F.FU_CODIGO, F.FU_NOME, CT.CT_CODIGO, CT.CT_DESCRICAO
+              ,TRIM(ATP.ATP_DESCRICAO) AS ETAPA
           FROM OP_ITENS_ATIVIDADES_APONTADAS IAA
          INNER JOIN FUNCIONARIO     F  ON F.FU_CODIGO  = IAA.FU_CODIGO
          INNER JOIN CENTRO_TRABALHO CT ON CT.CT_CODIGO = IAA.CT_CODIGO
+          LEFT JOIN ATIVIDADE_PRODUCAO ATP ON ATP.ATP_CODIGO = IAA.ATP_CODIGO
          WHERE IAA.PROD_CODIGO = $1
            AND IAA.PRO_CODIGO  = $2
            AND NOT IAA.OIAP_EXCLUIDO
@@ -204,6 +225,10 @@ function popFetchApontamentosOP($pg, int $codProducao, int $codProduto): array
     }
     $rows = pg_fetch_all($res) ?: [];
     pg_free_result($res);
+    foreach ($rows as &$r) {
+        $r['etapa'] = prodEtapaNome($r['etapa'] ?? '');
+    }
+    unset($r);
     return $rows;
 }
 
@@ -263,8 +288,8 @@ $totalOPs = array_sum($contagens);
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Painel de OPs | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
-<link rel="icon" href="/public/css/icone.ico" type="image/png">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
+<?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   .kpi-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
   @media (max-width: 900px) { .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); } }
@@ -272,7 +297,7 @@ $totalOPs = array_sum($contagens);
   .filter-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; }
   .filter-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; user-select: none; }
   .filter-card-head h2 { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-  .filter-count-badge { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 20px; background: rgba(45,106,255,.12); color: #7db3ff; }
+  .filter-count-badge { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 20px; background: rgba(12,183,242,.12); color: var(--blue-light); }
   .filter-toggle-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .15s, color .15s, transform .2s; flex-shrink: 0; }
   .filter-toggle-btn:hover { background: var(--card-hover); color: var(--text-primary); }
   .filter-toggle-btn svg { transition: transform .2s ease; }
@@ -282,7 +307,7 @@ $totalOPs = array_sum($contagens);
   .filter-grid { display: grid; grid-template-columns: 150px 150px 150px minmax(200px,1fr) minmax(220px,1fr) minmax(200px,1fr); gap: 16px; align-items: end; }
   .filter-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .filter-field label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
-  .filter-field input, .filter-field select { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Segoe UI', sans-serif; width: 100%; min-width: 0; }
+  .filter-field input, .filter-field select { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Encode Sans', 'Segoe UI', sans-serif; width: 100%; min-width: 0; }
   .filter-field select option { background: var(--blue-mid); }
   .filter-actions { margin-top: 16px; display: flex; gap: 12px; }
   @media (max-width: 1300px) { .filter-grid { grid-template-columns: repeat(3, 1fr); } }
@@ -303,7 +328,7 @@ $totalOPs = array_sum($contagens);
   /* ── Painel lateral (drawer) ─────────────────────────────────────────────── */
   .pop-drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .2s ease; z-index: 300; }
   .pop-drawer-overlay.open { opacity: 1; pointer-events: all; }
-  .pop-drawer { position: fixed; top: 0; right: 0; height: 100vh; width: 400px; max-width: calc(100vw - 24px); background: #0d1e3a; border-left: 1px solid var(--border); box-shadow: -12px 0 40px rgba(0,0,0,.45); transform: translateX(100%); transition: transform .25s ease; z-index: 301; display: flex; flex-direction: column; }
+  .pop-drawer { position: fixed; top: 0; right: 0; height: 100vh; width: 400px; max-width: calc(100vw - 24px); background: var(--modal-bg); border-left: 1px solid var(--border); box-shadow: -12px 0 40px rgba(0,0,0,.45); transform: translateX(100%); transition: transform .25s ease; z-index: 301; display: flex; flex-direction: column; }
   .pop-drawer.open { transform: translateX(0); }
   .pop-drawer-head { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-shrink: 0; }
   .pop-drawer-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
@@ -539,6 +564,7 @@ const STATUS_MAP = {
 };
 const AT_STATUS_MAP = {
   A:  ['Em Andamento', 'info'],
+  S:  ['Setup', 'warn'],   // preparando a máquina (impressão, corte)
   EP: ['Em Produção', 'ok'],
   P:  ['Pausado', 'warn'],
   F:  ['Finalizado', 'info'],
@@ -579,6 +605,7 @@ function abrirDetalheOP(op) {
   const pedido = Number(op.qtd_pedido || 0);
   const pct = pedido > 0 ? Math.round((produzida / pedido) * 100) : 0;
   const over = pct > 100;
+  const sacaria = Number(op.grp_codigo) === <?= PROD_GRP_SACARIA ?>;
 
   document.getElementById('popDrawerBody').innerHTML = `
     <div class="pop-progress${over ? ' over' : ''}">
@@ -587,7 +614,8 @@ function abrirDetalheOP(op) {
         <span class="pop-progress-pct">${pedido > 0 ? pct + '%' : '—'}</span>
       </div>
       <div class="pop-bar-bg" style="height:8px;"><div class="pop-bar-fill${over ? ' over' : ''}" style="width:${Math.min(100, pct)}%"></div></div>
-      <div class="pop-progress-nums">Produzido: <strong>${produzida.toLocaleString('pt-BR')}</strong> / Pedido: <strong>${pedido.toLocaleString('pt-BR')}</strong></div>
+      <div class="pop-progress-nums">${sacaria ? 'Sacarias prontas' : 'Bags prontos'}: <strong>${produzida.toLocaleString('pt-BR')}</strong> / Pedido: <strong>${pedido.toLocaleString('pt-BR')}</strong></div>
+      <div class="pop-progress-nums td-muted">${sacaria ? 'Conta o Corte; sem Corte apontado, o fechamento da OP no ERP.' : 'Conta a Análise, última etapa do bag.'}</div>
     </div>
 
     <div class="pop-field-group">
@@ -629,11 +657,12 @@ function abrirDetalheOP(op) {
       el.innerHTML = `
         <div style="overflow-x:auto;">
           <table class="pop-apont-table">
-            <thead><tr><th>Operador</th><th>Centro de Trabalho</th><th>Status</th><th class="td-right">Qtd.</th><th>Início</th><th>Fim</th></tr></thead>
+            <thead><tr><th>Operador</th><th>Etapa</th><th>Centro de Trabalho</th><th>Status</th><th class="td-right">${sacaria ? 'Sacarias' : 'Bags'}</th><th>Início</th><th>Fim</th></tr></thead>
             <tbody>
               ${lista.map(a => `
                 <tr>
                   <td>${popEsc(a.fu_nome)}</td>
+                  <td>${popEsc(a.etapa || '—')}</td>
                   <td class="td-muted">${popEsc(a.ct_descricao)}</td>
                   <td>${popAtStatusPill(a.oiap_status)}</td>
                   <td class="td-right">${Number(a.oiap_qtd_produzida || 0).toLocaleString('pt-BR')}</td>

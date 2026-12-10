@@ -76,19 +76,19 @@ $total_usuarios  = array_sum(array_column($grupos_db, 'QTD_USUARIOS'));
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Grupos de Usuários | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
-<link rel="icon" href="/public/css/icone.ico" type="image/png">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
+<?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
 .td-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
 .btn-sm{padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:600;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:all .15s;border:1px solid transparent;text-decoration:none;}
-.btn-sm-edit{background:rgba(45,106,255,.1);border-color:rgba(45,106,255,.2);color:#7db3ff;}
-.btn-sm-edit:hover{background:rgba(45,106,255,.2);}
+.btn-sm-edit{background:rgba(12,183,242,.1);border-color:rgba(12,183,242,.2);color:var(--blue-light);}
+.btn-sm-edit:hover{background:rgba(12,183,242,.2);}
 .btn-sm-perm{background:rgba(0,201,167,.08);border-color:rgba(0,201,167,.2);color:var(--teal);}
 .btn-sm-perm:hover{background:rgba(0,201,167,.16);}
 .btn-sm-danger{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.2);color:var(--red);}
 .btn-sm-danger:hover{background:rgba(239,68,68,.2);}
 
-.count-users{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(45,106,255,.1);color:#7db3ff;}
+.count-users{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(12,183,242,.1);color:var(--blue-light);}
 
 .table-panel{background:var(--panel-bg);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
 .table-panel .panel-header{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border);}

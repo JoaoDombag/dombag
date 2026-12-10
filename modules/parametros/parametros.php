@@ -1,9 +1,17 @@
 <?php
 require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/dashboard/dashboard_widgets.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/whatsapp.php';
 
 // ══════════════════════════════════════════════════════════════════════════════
 //  DOMBAG — Parâmetros do Sistema
+//  Tela aberta a todos. A aba Aplicativo (ícone do app, por usuário) é de
+//  qualquer um; Integrações, Aparência (tema global), Assistente IA e WhatsApp têm
+//  credenciais ou afetam todos, por isso ficam só para administradores.
+//  Avisos: cada um liga ou desliga o próprio aviso de defeitos do Dashboard
+//  (quem tem acesso ao Relatório de Defeitos); o admin define a regra de todos.
 // ══════════════════════════════════════════════════════════════════════════════
 
 $pdo = dbPDO();
@@ -35,10 +43,15 @@ function setParam(PDO $pdo, string $chave, string $valor): void
     ')->execute([':k' => $chave, ':v' => $valor, ':v2' => $valor]);
 }
 
-// ── Assistente IA: só administradores ────────────────────────────────────────
+// ── Quem é administrador ─────────────────────────────────────────────────────
 $st = $pdo->prepare('SELECT USU_ADMIN FROM USUARIOS WHERE USU_CODIGO = ?');
 $st->execute([usuCodigo()]);
 $ehAdmin = !empty($st->fetchColumn());
+// Aviso de defeitos do próprio usuário (mesma escolha da tela Widgets)
+$avMeuPermitido = dashAvisoDefeitosPermitido(usuCodigo());
+$avMinhaRegra   = dashAvisoRegra(usuCodigo());
+$abasPermitidas = $ehAdmin ? ['integracoes', 'aparencia', 'ia', 'whatsapp', 'avisos', 'aplicativo']
+                           : array_merge($avMeuPermitido ? ['avisos'] : [], ['aplicativo']);
 if (empty($_SESSION['par_csrf'])) {
     $_SESSION['par_csrf'] = bin2hex(random_bytes(32));
 }
@@ -53,6 +66,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aba'] ?? '') === 'ia_testa
         exit;
     }
     echo json_encode(iaTestarConexao(), JSON_UNESCAPED_UNICODE);
+    exit;
+}
+// Teste da WhatsApp Cloud API com a configuração salva (AJAX, só admin)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aba'] ?? '') === 'wa_testar') {
+    header('Content-Type: application/json; charset=utf-8');
+    if (!$ehAdmin || !hash_equals($_SESSION['par_csrf'], (string) ($_POST['csrf'] ?? ''))) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'msg' => 'Sem permissão.']);
+        exit;
+    }
+    echo json_encode(waTestarConexao(), JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -92,16 +116,26 @@ function iaTestarConexao(): array
 //  Todas as abas exigem o token CSRF. Sucesso → redireciona (PRG), pra que
 //  atualizar a página (F5) não reenvie o formulário. Erro → mostra na hora.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $aba = (string) ($_POST['aba'] ?? 'integracoes');
+    $aba = (string) ($_POST['aba'] ?? 'aplicativo');
 
     if (!hash_equals($_SESSION['par_csrf'], (string) ($_POST['csrf'] ?? ''))) {
         $ia_erros[] = 'Sua sessão expirou. Recarregue a página e tente de novo.';
-    } elseif ($aba === 'ia' && !$ehAdmin) {
+    } elseif (!in_array($aba, $abasPermitidas, true)) {
         http_response_code(403);
         exit('Sem permissão.');
     } else {
         try {
-            if ($aba === 'ia') {
+            if ($aba === 'aplicativo') {
+                $icone = (string) ($_POST['icone'] ?? '');
+                if (!isset(APP_ICONES[$icone])) {
+                    $ia_erros[] = 'Ícone inválido.';
+                } else {
+                    $pdo->prepare('UPDATE USUARIOS SET USU_ICONE_APP = :i WHERE USU_CODIGO = :c')
+                        ->execute([':i' => $icone, ':c' => usuCodigo()]);
+                    $_SESSION['app_icone'] = $icone;
+                    appIconeCookie($icone);
+                }
+            } elseif ($aba === 'ia') {
                 // Valida tudo antes de gravar qualquer coisa.
                 $novos = [];
                 foreach (DOMBAG_CONFIG_IA as $k => $d) {
@@ -144,6 +178,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
                 setParam($pdo, 'trello_default_board', trim((string) ($_POST['trello_default_board'] ?? '')));
+            } elseif ($aba === 'whatsapp') {
+                // Token: em branco mantém, "remover" apaga. IDs: em branco usa o arquivo.
+                $tokenNovo = preg_replace('/\s+/', '', (string) ($_POST['wa_token'] ?? '')) ?? '';
+                $ids = [];
+                foreach (['wa_phone_number_id' => 'wa.phone_number_id', 'wa_waba_id' => 'wa.waba_id'] as $campo => $chave) {
+                    $v = trim((string) ($_POST[$campo] ?? ''));
+                    if ($v !== '' && !preg_match('/^\d{5,25}$/', $v)) {
+                        $ia_erros[] = 'O ' . ($campo === 'wa_waba_id' ? 'ID da conta do WhatsApp Business' : 'ID do número de telefone') . ' tem só números.';
+                    }
+                    $ids[$chave] = $v;
+                }
+                if ($tokenNovo !== '' && !preg_match('/^[A-Za-z0-9_\-.|]{40,1000}$/', $tokenNovo)) {
+                    $ia_erros[] = 'O token não parece um token da Meta (começa com EAA e tem mais de 100 caracteres).';
+                }
+                if (!$ia_erros) {
+                    foreach ($ids as $chave => $v) {
+                        setParam($pdo, $chave, $v);
+                    }
+                    if (!empty($_POST['wa_limpar_token'])) {
+                        setParam($pdo, 'wa.token', '');
+                    }
+                    if ($tokenNovo !== '') {
+                        setParam($pdo, 'wa.token', dombagCifrar($tokenNovo));
+                        if ((waConfigTela()['WA_TOKEN'] ?? null) !== $tokenNovo) {
+                            $ia_erros[] = 'O token foi gravado, mas não pôde ser lido de volta.';
+                        }
+                    }
+                }
+            } elseif ($aba === 'avisos') {
+                // O próprio aviso: só quando a regra deixa a pessoa escolher
+                if (!empty($_POST['aviso_meu_form']) && $avMeuPermitido && $avMinhaRegra === 'escolhe') {
+                    dashSalvarAvisoPreferencia(usuCodigo(), ($_POST['aviso_meu'] ?? '') === '1');
+                }
+            }
+            if ($aba === 'avisos' && $ehAdmin) {
+                // Regra do aviso de defeitos por usuário (escolhe / sempre / nunca)
+                $validos = array_map('intval', $pdo->query('SELECT USU_CODIGO FROM USUARIOS')->fetchAll(PDO::FETCH_COLUMN));
+                foreach ((array) ($_POST['aviso_regra'] ?? []) as $cod => $regra) {
+                    if (in_array((int) $cod, $validos, true) && isset(DASH_AVISO_REGRAS[$regra])) {
+                        dashSalvarAvisoRegra((int) $cod, (string) $regra);
+                    }
+                }
             } elseif ($aba === 'aparencia') {
                 $tema = in_array($_POST['tema'] ?? '', ['claro', 'escuro'], true) ? $_POST['tema'] : 'escuro';
                 setParam($pdo, 'tema_sistema', $tema);
@@ -168,14 +244,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // ── Leitura atual ─────────────────────────────────────────────────────────────
-$trello_key           = getParam($pdo, 'trello_api_key');
-$trello_token         = getParam($pdo, 'trello_token');
-$trello_default_board = getParam($pdo, 'trello_default_board');
+// Credenciais só são lidas para administrador (nunca chegam ao HTML de outros).
+$trello_key           = $ehAdmin ? getParam($pdo, 'trello_api_key') : '';
+$trello_token         = $ehAdmin ? getParam($pdo, 'trello_token') : '';
+$trello_default_board = $ehAdmin ? getParam($pdo, 'trello_default_board') : '';
 // Mesmo padrão do resto do sistema (dombagTema): sem parâmetro salvo = escuro
-$tema                 = getParam($pdo, 'tema_sistema', dombagTema());
+$tema                 = getParam($pdo, 'tema_sistema', 'escuro');
+$icone_atual          = appIconeAtual();
+appIconeCookie($icone_atual);
 
-$aba_ativa  = $_POST['aba'] ?? ($_GET['aba'] ?? 'integracoes');
-if (!in_array($aba_ativa, $ehAdmin ? ['integracoes', 'aparencia', 'ia'] : ['integracoes', 'aparencia'])) $aba_ativa = 'integracoes';
+// Aba Avisos: usuários ativos com a regra atual e se têm acesso ao Relatório de Defeitos
+$avisoUsuarios = [];
+if ($ehAdmin) {
+    try {
+        $avisoUsuarios = $pdo->query("
+            SELECT U.USU_CODIGO, U.USU_NOME, U.USU_LOGIN, COALESCE(G.GRU_DESCRICAO, G.GRU_NOME) AS GRUPO
+              FROM USUARIOS U
+              LEFT JOIN GRUPO_USUARIO G ON G.GRU_CODIGO = U.GRU_CODIGO
+             WHERE COALESCE(U.USU_ATIVO, 1) = 1
+             ORDER BY U.USU_NOME
+        ")->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable) {}
+}
+
+$aba_ativa  = $_POST['aba'] ?? ($_GET['aba'] ?? $abasPermitidas[0]);
+if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0];
 ?>
 <!DOCTYPE html>
 <html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
@@ -183,9 +276,14 @@ if (!in_array($aba_ativa, $ehAdmin ? ['integracoes', 'aparencia', 'ia'] : ['inte
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Parâmetros | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
-<link rel="icon" href="/public/css/icone.ico" type="image/png">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
+<?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
+/* O .content geral não rola (feito para telas com tabela de rolagem própria);
+   aqui as abas podem passar da altura da tela (ex.: lista de usuários em Avisos). */
+.content { overflow-y: auto; }
+.content > * { flex-shrink: 0; }
+
 /* ── Abas ─────────────────────────────────────────────────────────────────── */
 .tabs-bar {
   display: flex;
@@ -211,8 +309,8 @@ if (!in_array($aba_ativa, $ehAdmin ? ['integracoes', 'aparencia', 'ia'] : ['inte
 }
 .tab-btn:hover { color: var(--text-primary); }
 .tab-btn.active {
-  color: #7db3ff;
-  border-bottom-color: #4f7bff;
+  color: var(--blue-light);
+  border-bottom-color: #0cb7f2;
 }
 .tab-pane { display: none; }
 .tab-pane.active { display: block; }
@@ -263,11 +361,11 @@ if (!in_array($aba_ativa, $ehAdmin ? ['integracoes', 'aparencia', 'ia'] : ['inte
   background: transparent;
 }
 .theme-opt:has(input:checked) {
-  border-color: #4f7bff;
-  background: rgba(79,123,255,.08);
+  border-color: #0cb7f2;
+  background: rgba(12,183,242,.08);
 }
 .theme-opt input[type=radio] {
-  accent-color: #4f7bff;
+  accent-color: #0cb7f2;
   width: 16px;
   height: 16px;
   flex-shrink: 0;
@@ -294,9 +392,44 @@ if (!in_array($aba_ativa, $ehAdmin ? ['integracoes', 'aparencia', 'ia'] : ['inte
   .tab-btn { font-size: 11px; padding: 7px 10px; gap: 5px; }
   .tab-btn svg { width: 14px; height: 14px; }
 }
+/* ── Aba Avisos ── */
+.av-intro { font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px; max-width: 820px; line-height: 1.6; }
+.av-intro b { color: var(--text-primary); }
+.av-todos { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; font-size: 12.5px; color: var(--text-muted); }
+.av-todos select { width: auto; min-width: 190px; }
+.av-tabela { width: 100%; max-width: 900px; border-collapse: collapse; font-size: 13px; }
+.av-tabela th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); font-weight: 700; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.av-tabela td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.av-tabela td select { width: 100%; min-width: 170px; }
+.av-nome { font-weight: 600; color: var(--text-primary); }
+.av-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+.av-sem { font-size: 11px; color: var(--amber); }
+.av-ok { font-size: 11px; color: var(--teal); }
+.field .av-meu { position: relative; display: flex; align-items: center; gap: 14px; max-width: 640px; padding: 14px 16px; margin-bottom: 22px;
+          border: 1px solid var(--border); border-radius: 10px; background: var(--card-bg); cursor: pointer;
+          text-transform: none; letter-spacing: 0; font-weight: 400; }
+.av-meu-t { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.av-meu-s { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.45; }
+.av-meu > div { flex: 1; min-width: 0; }
+.av-meu input { position: absolute; opacity: 0; width: 0; height: 0; }
+.av-trilho { width: 40px; height: 22px; border-radius: 999px; background: rgba(127,140,160,.25); border: 1px solid var(--border);
+             display: flex; align-items: center; padding: 2px; flex-shrink: 0; transition: background .2s; }
+.av-trilho::after { content: ''; width: 16px; height: 16px; border-radius: 50%; background: var(--text-muted); transition: transform .2s, background .2s; }
+.av-meu input:checked + .av-trilho { background: rgba(12,183,242,.3); border-color: rgba(12,183,242,.55); }
+.av-meu input:checked + .av-trilho::after { transform: translateX(18px); background: #0cb7f2; }
+.av-meu input:focus-visible + .av-trilho { outline: 2px solid var(--blue-light); outline-offset: 2px; }
+.av-meu.travado { cursor: default; opacity: .8; }
+.av-trava { font-size: 11px; font-weight: 600; color: var(--text-muted); text-align: right; flex-shrink: 0; }
+@media (max-width: 768px) {
+  .av-tabela thead { display: none; }
+  .av-tabela, .av-tabela tbody, .av-tabela tr, .av-tabela td { display: block; width: 100%; }
+  .av-tabela tr { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+  .av-tabela td { border: 0; padding: 3px 0; }
+  .av-tabela td select { min-height: 44px; }
+}
 /* ── Aba Assistente IA ── */
 .ia-intro { font-size: 12.5px; color: var(--text-muted); margin-bottom: 18px; max-width: 820px; line-height: 1.6; }
-.ia-intro a { color: #7db3ff; }
+.ia-intro a { color: var(--blue-light); }
 .ia-grupo { padding: 16px 0; border-top: 1px solid var(--border); }
 .ia-grupo:first-of-type { border-top: 0; padding-top: 0; }
 .ia-grupo-t { font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 12px; }
@@ -304,7 +437,7 @@ if (!in_array($aba_ativa, $ehAdmin ? ['integracoes', 'aparencia', 'ia'] : ['inte
 .ia-meta { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--text-muted); margin-top: 5px; }
 .ia-origem { font-weight: 600; }
 .ia-origem.ok  { color: var(--teal); }
-.ia-origem.arq { color: #7db3ff; }
+.ia-origem.arq { color: var(--blue-light); }
 .ia-origem.amb { color: var(--amber); }
 .ia-limpar { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-muted); margin-top: 6px; font-weight: 400; }
 .ia-aviso { margin-top: 8px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card-bg);
@@ -317,6 +450,19 @@ if (!in_array($aba_ativa, $ehAdmin ? ['integracoes', 'aparencia', 'ia'] : ['inte
 .trello-status.err { color: var(--red); }
 .ia-teste.ok  { color: var(--teal); }
 .ia-teste.err { color: var(--red); }
+/* ── Aba Aplicativo ── */
+.icone-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 12px; max-width: 640px; }
+.icone-opcao { position: relative; cursor: pointer; }
+.icone-opcao input { position: absolute; opacity: 0; pointer-events: none; }
+.icone-caixa { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 8px 10px;
+               border: 2px solid var(--border); border-radius: 12px; transition: border-color .15s, background .15s; }
+.icone-caixa img { width: 84px; height: 84px; border-radius: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+.icone-caixa span { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+.icone-opcao:hover .icone-caixa { background: var(--card-hover); }
+.icone-opcao input:checked + .icone-caixa { border-color: var(--blue-accent); background: var(--card-hover); }
+.icone-opcao input:focus-visible + .icone-caixa { outline: 2px solid var(--blue-accent); outline-offset: 2px; }
+.icone-nota { font-size: 12px; color: var(--text-muted); line-height: 1.6; margin-top: 12px; max-width: 640px; }
+.icone-nota b { color: var(--text-primary); }
 </style>
 </head>
 <body>
@@ -328,7 +474,7 @@ if (!in_array($aba_ativa, $ehAdmin ? ['integracoes', 'aparencia', 'ia'] : ['inte
       <div class="topbar-left">
         <div class="page-title">
           <h1>Parâmetros do Sistema</h1>
-          <p>Configure integrações e preferências globais do sistema</p>
+          <p><?= $ehAdmin ? 'Configure integrações, preferências do sistema e o seu aplicativo' : 'Configure o seu aplicativo' ?></p>
         </div>
       </div>
       <div class="topbar-actions">
@@ -361,6 +507,7 @@ if (!in_array($aba_ativa, $ehAdmin ? ['integracoes', 'aparencia', 'ia'] : ['inte
 
         <!-- ── Abas ─────────────────────────────────────────────────────── -->
         <div class="tabs-bar">
+          <?php if ($ehAdmin): ?>
           <button class="tab-btn <?= $aba_ativa === 'integracoes' ? 'active' : '' ?>"
                   data-aba="integracoes" onclick="trocarAba('integracoes')" type="button">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -384,7 +531,6 @@ if (!in_array($aba_ativa, $ehAdmin ? ['integracoes', 'aparencia', 'ia'] : ['inte
             </svg>
             Aparência
           </button>
-          <?php if ($ehAdmin): ?>
           <button class="tab-btn <?= $aba_ativa === 'ia' ? 'active' : '' ?>"
                   data-aba="ia" onclick="trocarAba('ia')" type="button">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -392,10 +538,74 @@ if (!in_array($aba_ativa, $ehAdmin ? ['integracoes', 'aparencia', 'ia'] : ['inte
             </svg>
             Assistente IA
           </button>
+          <button class="tab-btn <?= $aba_ativa === 'whatsapp' ? 'active' : '' ?>"
+                  data-aba="whatsapp" onclick="trocarAba('whatsapp')" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>
+            WhatsApp
+          </button>
+          <button class="tab-btn <?= $aba_ativa === 'avisos' ? 'active' : '' ?>"
+                  data-aba="avisos" onclick="trocarAba('avisos')" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            Avisos
+          </button>
           <?php endif; ?>
+          <?php if (!$ehAdmin && $avMeuPermitido): ?>
+          <button class="tab-btn <?= $aba_ativa === 'avisos' ? 'active' : '' ?>"
+                  data-aba="avisos" onclick="trocarAba('avisos')" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            Avisos
+          </button>
+          <?php endif; ?>
+          <button class="tab-btn <?= $aba_ativa === 'aplicativo' ? 'active' : '' ?>"
+                  data-aba="aplicativo" onclick="trocarAba('aplicativo')" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>
+            </svg>
+            Aplicativo
+          </button>
         </div>
 
-        <!-- ── Aba: Integrações ──────────────────────────────────────────── -->
+        <!-- ── Aba: Aplicativo (todos; ícone é por usuário) ──────────────── -->
+        <div class="tab-pane <?= $aba_ativa === 'aplicativo' ? 'active' : '' ?>" id="pane-aplicativo">
+          <form method="POST" class="par-form">
+            <input type="hidden" name="aba" value="aplicativo">
+            <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['par_csrf']) ?>">
+            <div class="form-body">
+              <div class="field">
+                <label>Ícone do aplicativo</label>
+                <div class="icone-grade">
+                  <?php foreach (APP_ICONES as $nomeIcone => [$rotuloIcone]): ?>
+                  <label class="icone-opcao">
+                    <input type="radio" name="icone" value="<?= $nomeIcone ?>" <?= $nomeIcone === $icone_atual ? 'checked' : '' ?>>
+                    <span class="icone-caixa">
+                      <img src="/public/img/app/<?= $nomeIcone ?>-192.png" alt="" width="84" height="84">
+                      <span><?= htmlspecialchars($rotuloIcone) ?></span>
+                    </span>
+                  </label>
+                  <?php endforeach; ?>
+                </div>
+                <p class="icone-nota">
+                  A escolha é só sua e vale em qualquer aparelho em que você entrar. O ícone da aba do navegador muda na hora.
+                  No <b>aplicativo já instalado</b>, o navegador troca o ícone sozinho na próxima vez que abrir o app, o que pode levar até um dia,
+                  e o Chrome pode pedir para confirmar. Se não mudar, desinstale o app e instale de novo.
+                </p>
+              </div>
+              <div class="field" id="campoInstalar" hidden>
+                <label>Instalar</label>
+                <div><button type="button" class="btn-secondary" id="btnInstalar">Instalar aplicativo neste aparelho</button></div>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <?php if ($ehAdmin): ?>
+        <!-- ── Aba: Integrações (só admin) ───────────────────────────────── -->
         <div class="tab-pane <?= $aba_ativa === 'integracoes' ? 'active' : '' ?>" id="pane-integracoes">
           <form method="POST" class="par-form">
             <input type="hidden" name="aba" value="integracoes">
@@ -404,12 +614,12 @@ if (!in_array($aba_ativa, $ehAdmin ? ['integracoes', 'aparencia', 'ia'] : ['inte
               <!-- Trello (usado pelo Dashboard e pela tela Pedidos/Trello) -->
               <div>
                 <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:#7db3ff;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--blue-light);">
                     <rect x="3" y="3" width="7" height="18" rx="2"/>
                     <rect x="14" y="3" width="7" height="11" rx="2"/>
                   </svg>
                   <span style="font-size:13px;font-weight:700;color:var(--text-primary);">Trello</span>
-                  <span style="font-size:11px;color:var(--text-muted);">— <a href="https://trello.com/app-key" target="_blank" style="color:#7db3ff;">Obter credenciais</a></span>
+                  <span style="font-size:11px;color:var(--text-muted);">— <a href="https://trello.com/app-key" target="_blank" style="color:var(--blue-light);">Obter credenciais</a></span>
                 </div>
                 <div class="field" style="max-width:480px;margin-bottom:14px;">
                   <label>API Key</label>
@@ -494,7 +704,7 @@ if (!in_array($aba_ativa, $ehAdmin ? ['integracoes', 'aparencia', 'ia'] : ['inte
             <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['par_csrf']) ?>">
             <div class="form-body">
               <div class="field">
-                <label>Tema do Sistema</label>
+                <label>Tema padrão do sistema</label>
                 <div class="theme-toggle">
                   <label class="theme-opt">
                     <input type="radio" name="tema" value="claro" <?= $tema === 'claro' ? 'checked' : '' ?>>
@@ -529,10 +739,91 @@ if (!in_array($aba_ativa, $ehAdmin ? ['integracoes', 'aparencia', 'ia'] : ['inte
                     </div>
                   </label>
                 </div>
+                <p style="font-size:11px;color:var(--text-muted);margin-top:6px;">Vale para quem ainda não escolheu. Cada pessoa pode trocar no botão <strong>Modo claro</strong> da barra lateral; a escolha fica guardada naquele navegador.</p>
               </div>
             </div>
           </form>
         </div>
+        <?php endif; ?>
+
+        <?php if ($ehAdmin || $avMeuPermitido): ?>
+        <!-- ── Aba: Avisos (o próprio aviso; o admin também define a regra de todos) ── -->
+        <div class="tab-pane <?= $aba_ativa === 'avisos' ? 'active' : '' ?>" id="pane-avisos">
+          <form method="POST" class="par-form">
+            <input type="hidden" name="aba" value="avisos">
+            <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['par_csrf']) ?>">
+            <div class="form-body">
+              <?php if ($avMeuPermitido):
+                  $avMeuEscolhe = $avMinhaRegra === 'escolhe';
+                  $avMeuOn = $avMeuEscolhe ? dashAvisoPreferencia(usuCodigo()) : $avMinhaRegra === 'sempre'; ?>
+              <div class="field">
+                <label>Meu Dashboard</label>
+                <input type="hidden" name="aviso_meu_form" value="1">
+                <label class="av-meu<?= $avMeuEscolhe ? '' : ' travado' ?>">
+                  <div>
+                    <div class="av-meu-t">Mostrar aviso de defeitos aguardando correção</div>
+                    <div class="av-meu-s">Aviso no topo do Dashboard quando há bags com defeito sem correção finalizada, com as O.Ps e link para o Relatório de Defeitos. Vem desligado.</div>
+                  </div>
+                  <?php if ($avMeuEscolhe): ?>
+                    <input type="checkbox" name="aviso_meu" value="1" <?= $avMeuOn ? 'checked' : '' ?>>
+                    <span class="av-trilho" aria-hidden="true"></span>
+                  <?php else: ?>
+                    <span class="av-trava"><?= $avMeuOn ? 'Sempre ligado' : 'Desligado' ?><br>pelo administrador</span>
+                  <?php endif; ?>
+                </label>
+              </div>
+              <?php endif; ?>
+              <?php if ($ehAdmin): ?>
+              <div class="field">
+                <label>Regra de cada usuário</label>
+                <p class="av-intro">
+                  Aviso no topo do Dashboard quando há bags com defeito sem correção finalizada.
+                  Com <b>O usuário escolhe</b>, a pessoa liga ou desliga aqui em Parâmetros (aba Avisos) ou em Widgets do Dashboard; vem desligado.
+                  Com <b>Sempre vê</b> ou <b>Nunca vê</b>, a escolha fica travada.
+                  Só aparece para quem tem acesso ao Relatório de Defeitos.
+                </p>
+                <?php if (!$avisoUsuarios): ?>
+                  <p class="av-intro">Nenhum usuário ativo.</p>
+                <?php else: ?>
+                <div class="av-todos">
+                  <span>Mudar todos para</span>
+                  <select id="avTodos" aria-label="Mudar a regra de todos os usuários">
+                    <option value="">—</option>
+                    <?php foreach (DASH_AVISO_REGRAS as $k => $rotulo): ?>
+                    <option value="<?= $k ?>"><?= htmlspecialchars($rotulo) ?></option>
+                    <?php endforeach; ?>
+                  </select>
+                </div>
+                <table class="av-tabela">
+                  <thead><tr><th>Usuário</th><th>Relatório de Defeitos</th><th>Aviso</th></tr></thead>
+                  <tbody>
+                  <?php foreach ($avisoUsuarios as $u):
+                      $uc = (int) $u['USU_CODIGO'];
+                      $regraU = dashAvisoRegra($uc); ?>
+                    <tr>
+                      <td>
+                        <div class="av-nome"><?= htmlspecialchars((string) $u['USU_NOME']) ?></div>
+                        <div class="av-sub"><?= htmlspecialchars((string) $u['USU_LOGIN']) ?><?= $u['GRUPO'] ? ' · ' . htmlspecialchars((string) $u['GRUPO']) : '' ?></div>
+                      </td>
+                      <td><?= dashAvisoDefeitosPermitido($uc) ? '<span class="av-ok">Tem acesso</span>' : '<span class="av-sem">Sem acesso: não vê o aviso</span>' ?></td>
+                      <td>
+                        <select name="aviso_regra[<?= $uc ?>]" class="av-regra" aria-label="Aviso de defeitos para <?= htmlspecialchars((string) $u['USU_NOME']) ?>">
+                          <?php foreach (DASH_AVISO_REGRAS as $k => $rotulo): ?>
+                          <option value="<?= $k ?>" <?= $regraU === $k ? 'selected' : '' ?>><?= htmlspecialchars($rotulo) ?></option>
+                          <?php endforeach; ?>
+                        </select>
+                      </td>
+                    </tr>
+                  <?php endforeach; ?>
+                  </tbody>
+                </table>
+                <?php endif; ?>
+              </div>
+              <?php endif; ?>
+            </div>
+          </form>
+        </div>
+        <?php endif; ?>
 
         <?php if ($ehAdmin):
             $origemTxt = [
@@ -625,6 +916,73 @@ if (!in_array($aba_ativa, $ehAdmin ? ['integracoes', 'aparencia', 'ia'] : ['inte
         </div>
         <?php endif; ?>
 
+        <?php if ($ehAdmin):
+            $waTela    = waConfigTela();
+            $waCfg     = waConfig();
+            $waOrigens = waConfigOrigens();
+            $waOrigTxt = [
+                'tela'     => ['Salvo nesta tela', 'ok'],
+                'arquivo'  => ['Vindo do arquivo config/whatsapp.local.php', 'arq'],
+                'ambiente' => ['Vindo do dombag.env.php ou do ambiente do servidor', 'amb'],
+                ''         => ['Não configurado', 'pad'],
+            ];
+        ?>
+        <!-- ── Aba: WhatsApp (só admin) ──────────────────────────────────── -->
+        <div class="tab-pane <?= $aba_ativa === 'whatsapp' ? 'active' : '' ?>" id="pane-whatsapp">
+          <form method="POST" class="par-form" autocomplete="off">
+            <input type="hidden" name="aba" value="whatsapp">
+            <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['par_csrf']) ?>">
+            <div class="form-body">
+              <p class="ia-intro">
+                Credenciais da WhatsApp Cloud API (Meta), usadas pelos avisos automáticos, como a queda de um
+                <a href="/rede/access-points">access point</a>, e pela tela <a href="/whatsapp-teste">Teste WhatsApp API</a>.
+                O token fica guardado criptografado e nunca é exibido inteiro. Campos em branco usam o arquivo
+                <code>config/whatsapp.local.php</code>, se existir.
+              </p>
+              <div class="ia-campos">
+                <div class="field">
+                  <label for="wa_token">Token de acesso</label>
+                  <div class="api-key-wrap">
+                    <input type="password" name="wa_token" id="wa_token" value="" maxlength="1000" autocomplete="new-password"
+                           placeholder="<?= $waCfg['WA_TOKEN'] !== '' ? 'Atual: ' . htmlspecialchars(dombagMascarar($waCfg['WA_TOKEN'])) . ' — em branco mantém' : 'Cole o token aqui (começa com EAA)' ?>">
+                  </div>
+                  <?php if ($waTela['WA_TOKEN'] === null): ?>
+                    <div class="ia-ilegivel">Há um token salvo, mas este servidor não consegue lê-lo (foi salvo com outra chave de criptografia, ex.: em outro computador). Cole o token de novo e salve.</div>
+                  <?php endif; ?>
+                  <?php if ($waTela['WA_TOKEN'] !== ''): ?>
+                    <label class="ia-limpar"><input type="checkbox" name="wa_limpar_token" value="1"> Remover o token salvo nesta tela</label>
+                  <?php endif; ?>
+                  <div class="ia-meta">
+                    <span class="ia-origem <?= $waOrigTxt[$waOrigens['WA_TOKEN']][1] ?>"><?= $waOrigTxt[$waOrigens['WA_TOKEN']][0] ?></span>
+                    <span>Use o token permanente de um usuário do sistema (Gerenciador de Negócios → Usuários do sistema → Gerar token, validade Nunca, permissões whatsapp_business_messaging e whatsapp_business_management). O token temporário do painel vence em 24 h.</span>
+                  </div>
+                </div>
+                <?php foreach (['WA_PHONE_NUMBER_ID' => ['wa_phone_number_id', 'ID do número de telefone'], 'WA_WABA_ID' => ['wa_waba_id', 'ID da conta do WhatsApp Business']] as $k => [$campo, $rotulo]): ?>
+                <div class="field">
+                  <label for="<?= $campo ?>"><?= $rotulo ?></label>
+                  <input type="text" name="<?= $campo ?>" id="<?= $campo ?>" inputmode="numeric" maxlength="25"
+                         value="<?= htmlspecialchars((string) $waTela[$k]) ?>"
+                         placeholder="<?= $waOrigens[$k] !== 'tela' && $waCfg[$k] !== '' ? 'Atual: ' . htmlspecialchars($waCfg[$k]) : '' ?>">
+                  <div class="ia-meta">
+                    <span class="ia-origem <?= $waOrigTxt[$waOrigens[$k]][1] ?>"><?= $waOrigTxt[$waOrigens[$k]][0] ?></span>
+                    <span>No painel de desenvolvedor da Meta: WhatsApp → Configuração da API.</span>
+                  </div>
+                </div>
+                <?php endforeach; ?>
+              </div>
+              <div class="ia-aviso">
+                <b>Mais de um servidor no mesmo banco</b> (ex.: XAMPP local e produção): o token salvo num deles só é
+                lido pelo outro se os dois usarem a mesma chave de criptografia. Na dúvida, salve pela tela do servidor de produção.
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn-secondary" id="btnTestarWA" onclick="testarWA()">Testar conexão</button>
+              <span id="testeWA" class="ia-teste"></span>
+            </div>
+          </form>
+        </div>
+        <?php endif; ?>
+
       </div><!-- /panel -->
     </div><!-- /content -->
   </div>
@@ -647,8 +1005,31 @@ function testarIA() {
     .finally(() => { btn.disabled = false; });
 }
 
+// Testa o token e o número salvos (só leitura na Meta, não envia mensagem).
+function testarWA() {
+  const btn = document.getElementById('btnTestarWA'), out = document.getElementById('testeWA');
+  const csrf = document.querySelector('#pane-whatsapp input[name="csrf"]').value;
+  btn.disabled = true; out.className = 'ia-teste'; out.textContent = 'Testando a configuração salva…';
+  fetch(location.pathname, {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ aba: 'wa_testar', csrf })
+  }).then(r => r.json()).then(j => {
+    out.className = 'ia-teste ' + (j.ok ? 'ok' : 'err');
+    out.textContent = (j.ok ? '✓ ' : '✕ ') + j.msg;
+  }).catch(() => { out.className = 'ia-teste err'; out.textContent = '✕ Falha ao testar.'; })
+    .finally(() => { btn.disabled = false; });
+}
+
 // Pelo data-aba (antes procurava 'ia' dentro do onclick e acendia a aba
 // "Aparência", que também contém "ia"). Guarda a aba na URL pra um F5 voltar nela.
+// Aba Avisos: "Mudar todos para" aplica a regra em todas as linhas (grava no Salvar)
+const avTodos = document.getElementById('avTodos');
+if (avTodos) avTodos.addEventListener('change', () => {
+  if (!avTodos.value) return;
+  document.querySelectorAll('.av-regra').forEach(s => { s.value = avTodos.value; });
+});
+
 function trocarAba(id) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.aba === id));
   document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + id));
@@ -748,6 +1129,22 @@ function carregarBoards(silencioso) {
 <?php if ($trello_key && $trello_token): ?>
 document.addEventListener('DOMContentLoaded', () => carregarBoards(true));
 <?php endif; ?>
+
+// Instalar o app: o navegador só libera o pedido quando o site é instalável
+let pedidoInstalar = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  pedidoInstalar = e;
+  document.getElementById('campoInstalar').hidden = false;
+});
+document.getElementById('btnInstalar').addEventListener('click', () => {
+  if (!pedidoInstalar) return;
+  pedidoInstalar.prompt();
+  pedidoInstalar.userChoice.finally(() => {
+    pedidoInstalar = null;
+    document.getElementById('campoInstalar').hidden = true;
+  });
+});
 
 const alertEl = document.getElementById('alertMsg');
 if (alertEl) setTimeout(() => {

@@ -67,8 +67,8 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agendamento de Produção | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
-<link rel="icon" href="/public/css/icone.ico" type="image/png">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
+<?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   .tipo-BAG     { --tipo: 34,197,94;   --tipo-txt: #4ade80; }
   .tipo-SACARIA { --tipo: 168,85,247;  --tipo-txt: #c084fc; }
@@ -84,7 +84,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
   .ag-mes button {
     height: 32px; min-width: 32px; padding: 0 10px; border-radius: 8px; cursor: pointer;
     border: 1px solid var(--border); background: var(--card-bg); color: var(--text-primary);
-    font: 600 12.5px 'Segoe UI', sans-serif;
+    font: 600 12.5px 'Encode Sans', 'Segoe UI', sans-serif;
   }
   .ag-mes button:hover { background: var(--card-hover); }
   .ag-filtros { display: flex; align-items: center; gap: 12px; margin-left: auto; flex-wrap: wrap; }
@@ -96,15 +96,16 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
   .ag-tipo-btn {
     display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 8px; cursor: pointer;
     border: 1px solid rgba(var(--tipo), .45); background: rgba(var(--tipo), .16);
-    color: var(--text-primary); font: 600 12.5px 'Segoe UI', sans-serif;
+    color: var(--text-primary); font: 600 12.5px 'Encode Sans', 'Segoe UI', sans-serif;
   }
   .ag-tipo-btn::before { content: ''; width: 11px; height: 11px; border-radius: 3px; background: rgb(var(--tipo)); }
   .ag-tipo-btn[aria-pressed="false"] { background: none; border-color: var(--border); color: var(--text-muted); text-decoration: line-through; }
   .ag-tipo-btn[aria-pressed="false"]::before { opacity: .3; }
+  .ag-leg-grupo { font-weight: 700; color: var(--text-primary); }
   .ag-amostra { display: inline-flex; align-items: center; gap: 6px; }
-  .ag-amostra i { width: 26px; height: 13px; border-radius: 3px; display: block; background: var(--card-bg); }
+  .ag-amostra i { width: 34px; height: 14px; border-radius: 3px; display: block; background: var(--card-bg); }
   .ag-amostra .s-agendado { border: 1px dashed var(--text-muted); }
-  .ag-amostra .s-parcial  { border: 1px solid var(--text-muted); background: linear-gradient(90deg, var(--text-muted) 55%, transparent 55%); }
+  .ag-amostra .s-parcial  { border: 1px dashed var(--text-muted); background: linear-gradient(90deg, var(--text-muted) 45%, transparent 45%); }
   .ag-amostra .s-produzido { background: var(--text-muted); }
   .ag-amostra .s-abaixo { border: 1px solid var(--red); }
   .ag-amostra .s-inicio { background: #a3e635; }
@@ -133,7 +134,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
   .ag-fila header p { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; line-height: 1.4; }
   .ag-fila-lista { padding: 9px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; min-height: 90px; }
   .ag-fila-vazia { padding: 18px 10px; text-align: center; font-size: 12px; color: var(--text-muted); line-height: 1.5; }
-  .ag-fila-vazia a { color: #7db3ff; }
+  .ag-fila-vazia a { color: var(--blue-light); }
   .ag-contador { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 20px; background: var(--card-hover); color: var(--text-muted); }
 
   .ag-pend {
@@ -158,7 +159,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
   .ag-dia.outro-mes > * { opacity: .55; }
   .ag-dia.fds { background: rgba(127,127,127,.05); }
   .ag-dia.hoje { box-shadow: inset 0 0 0 2px var(--blue-light); }
-  .ag-dia.alvo { background: rgba(45,106,255,.16); }
+  .ag-dia.alvo { background: rgba(12,183,242,.16); }
   .ag-arrastando .ag-dia.passado { opacity: .35; }
   .ag-arrastando .ag-card { pointer-events: none; }
   .ag-dia-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 0 3px; min-height: 18px; }
@@ -178,12 +179,17 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .ag-marco.inicio { background: rgba(163,230,53,.16); border-left: 3px solid #a3e635; }
+  .ag-marco.BAG { border-left-color: #22c55e; }
+  .ag-marco.SACARIA { border-left-color: #a855f7; }
+  .ag-marco-sub { display: block; font-size: 10px; font-weight: 500; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; }
+  .ag-marco-sub.pendente { color: var(--amber); }
+  :root[data-theme="claro"] .ag-marco-sub.pendente { color: #a16207; }
 
   /* O card é um medidor: a cor enche conforme o produzido alcança o previsto */
   .ag-card {
     position: relative; overflow: hidden; display: block; width: 100%; padding: 4px 6px 4px 8px;
     border-radius: 6px; background: var(--card-bg); color: var(--text-primary); text-align: left;
-    border: 1px solid rgba(var(--tipo), .6); cursor: pointer; font-family: 'Segoe UI', sans-serif;
+    border: 1px solid rgba(var(--tipo), .6); cursor: pointer; font-family: 'Encode Sans', 'Segoe UI', sans-serif;
   }
   .ag-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: rgb(var(--tipo)); }
   .ag-card .ag-enche { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(var(--tipo), .3); }
@@ -224,7 +230,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
 
   .ag-toast {
     position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 16px); z-index: 600; max-width: calc(100vw - 32px);
-    padding: 9px 16px; border-radius: 9px; background: var(--modal-bg, #152845); border: 1px solid var(--border); box-shadow: var(--shadow);
+    padding: 9px 16px; border-radius: 9px; background: var(--modal-bg, #22365d); border: 1px solid var(--border); box-shadow: var(--shadow);
     font-size: 12.5px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s;
   }
   .ag-toast.visivel { opacity: 1; transform: translate(-50%, 0); }
@@ -236,7 +242,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
   .ag-btn-cheia {
     height: 32px; padding: 0 12px; border-radius: 8px; cursor: pointer; white-space: nowrap;
     border: 1px solid var(--border); background: var(--card-bg); color: var(--text-primary);
-    font: 600 12.5px 'Segoe UI', sans-serif;
+    font: 600 12.5px 'Encode Sans', 'Segoe UI', sans-serif;
   }
   .ag-btn-cheia:hover { background: var(--card-hover); }
   .ag-btn-cheia:focus-visible { outline: 2px solid var(--blue-light); outline-offset: 1px; }
@@ -279,7 +285,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
       --text-primary: #111; --text-muted: #555; --border: #bbb; --card-bg: #fff; --card-hover: #f1f1f1;
     }
     html, body { background: #fff; color: #111; overflow: visible; height: auto; }
-    .tipo-BAG { --tipo-txt: #1e4fc9; } .tipo-SACARIA { --tipo-txt: #a16207; }
+    .tipo-BAG { --tipo-txt: #007aa0; } .tipo-SACARIA { --tipo-txt: #a16207; }
     .app-wrapper, .main { display: block; height: auto; overflow: visible; }
     .sidebar, .topbar, .ag-fila, .ag-filtros, .ag-mes button, .ag-toast, .alert-error, .mobile-topbar { display: none !important; }
     .content.ag-content { overflow: visible; padding: 0; }
@@ -334,10 +340,12 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
       <div class="ag-legenda">
         <button type="button" class="ag-tipo-btn tipo-BAG" data-tipo="BAG" aria-pressed="true">Big Bag</button>
         <button type="button" class="ag-tipo-btn tipo-SACARIA" data-tipo="SACARIA" aria-pressed="true">Sacaria</button>
-        <span class="ag-amostra"><i class="s-agendado"></i> Agendado</span>
-        <span class="ag-amostra"><i class="s-parcial"></i> Em produção</span>
-        <span class="ag-amostra"><i class="s-produzido"></i> Produzido</span>
+        <span class="ag-leg-grupo">Produção do dia:</span>
+        <span class="ag-amostra"><i class="s-agendado"></i> Ainda não produzido</span>
+        <span class="ag-amostra"><i class="s-parcial"></i> Parte produzida</span>
+        <span class="ag-amostra"><i class="s-produzido"></i> Tudo produzido</span>
         <span class="ag-amostra"><i class="s-abaixo"></i> Abaixo do previsto</span>
+        <span class="ag-leg-grupo">Pedido:</span>
         <span class="ag-amostra"><i class="s-inicio"></i> Início da produção</span>
       </div>
 
@@ -578,7 +586,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
       const dt = new Date(dia + 'T12:00:00');
       const itens = (porDia[dia] || []).sort(([a], [b]) => a.tipo.localeCompare(b.tipo) || (b.real + b.plan) - (a.real + a.plan));
       const entregas = (soAgendado ? [] : dados.entregas[dia] || []).filter(e => e.planejado).filter(e => filtro.busca === '' || `${e.pedido} ${e.op} ${e.cliente}`.toLowerCase().includes(filtro.busca));
-      const marcos = (dados.marcos[dia] || []).filter(m => m.planejado).filter(m => filtro.busca === '' || `${m.pedido} ${m.op} ${m.cliente}`.toLowerCase().includes(filtro.busca));
+      const marcos = (dados.marcos[dia] || []).filter(m => m.planejado && (!m.tipo || filtro[m.tipo])).filter(m => filtro.busca === '' || `${m.pedido} ${m.op} ${m.cliente}`.toLowerCase().includes(filtro.busca));
       const classes = ['ag-dia'];
       if (!dia.startsWith(dados.mes)) classes.push('outro-mes');
       if (dia < dados.hoje) classes.push('passado');
@@ -598,7 +606,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
           <span class="ag-num">${dt.getDate()}<span class="ag-rotulo-dia"> ${esc(rotulo)}</span></span>
           <span class="ag-dia-soma">${somaHtml}</span>
         </div>
-        ${marcos.map(m => `<div class="ag-marco ${m.marco}" title="${marcoNome[m.marco]}: ${esc(m.cliente)}">${marcoNome[m.marco]} ${esc(m.pedido || 'OP ' + m.op)} ${esc(m.cliente)}</div>`).join('')}
+        ${marcos.map(m => `<div class="ag-marco ${m.marco} ${m.tipo || ''}" title="${marcoNome[m.marco]}: ${esc(m.cliente)}${m.detalhe ? ' (' + esc(m.detalhe) + ')' : ''}">${marcoNome[m.marco]} ${esc(m.pedido || 'OP ' + m.op)} ${esc(m.cliente)}${m.detalhe ? `<span class="ag-marco-sub${m.iniciada ? '' : ' pendente'}">${esc(m.detalhe)}</span>` : ''}</div>`).join('')}
         ${entregas.map(e => `<div class="ag-entrega" title="Entrega esperada: ${esc(e.cliente)}">Entrega ${esc(e.pedido || 'OP ' + e.op)} ${esc(e.cliente)}</div>`).join('')}
         ${itens.map(([c, i]) => htmlCard(c, i)).join('')}
       </div>`;

@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 config/db.local.php
+config/whatsapp.local.php
 dombag.env.php
 dombag.chave
 _fake_anthropic.php
@@ -31,3 +32,9 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# Modo manutenção (criado só no servidor durante o deploy)
+.manutencao
+
+# Versão publicada (gravada pelo deploy no servidor)
+config/versao.txt

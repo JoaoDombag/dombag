@@ -28,6 +28,11 @@ if (ini_get('session.use_cookies')) {
 
 session_destroy();
 
+// Cookie do aparelho da TV (modules/login/tv_acesso.php): sair desliga o auto-login
+if (isset($_COOKIE['dombag_tv'])) {
+    setcookie('dombag_tv', '', ['expires' => time() - 3600, 'path' => '/', 'secure' => APP_ENV === 'production', 'httponly' => true, 'samesite' => 'Lax']);
+}
+
 // Redireciona para o login
 header('Location: /login?saiu=1');
 exit;

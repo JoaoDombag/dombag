@@ -21,11 +21,11 @@ $vendedores = crmVendedoresRepresentantes();
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Contatos do WhatsApp | DOMBAG</title>
-  <link rel="stylesheet" href="/public/css/unified_admin.css">
-  <link rel="icon" href="/public/css/icone.ico" type="image/png">
+  <link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
+  <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
   <style>
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--blue-deep); color: var(--text-primary); overflow: hidden; height: 100vh; }
+    body { font-family: 'Encode Sans', 'Segoe UI', system-ui, sans-serif; background: var(--blue-deep); color: var(--text-primary); overflow: hidden; height: 100vh; }
     .app-wrapper { display: flex; height: 100vh; overflow: hidden; }
     .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
 
@@ -34,6 +34,8 @@ $vendedores = crmVendedoresRepresentantes();
     .page-title p  { font-size: 11.5px; color: var(--text-muted); margin-top: 1px; }
 
     .content { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+    /* celular: .content vira display:block (unified_admin.css) e o gap some */
+    @media(max-width:768px){ .content > * + * { margin-top:20px; } }
 
     .conn-hint { font-size: 11px; color: var(--text-muted); }
     .conn-hint a { color: inherit; text-decoration: underline; }
@@ -48,14 +50,14 @@ $vendedores = crmVendedoresRepresentantes();
 
     .btn { font-size: 12px; font-weight: 600; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--text-primary); cursor: pointer; transition: background .12s; white-space: nowrap; }
     .btn:hover { background: rgba(255,255,255,.06); }
-    .btn.primary { background: #2d6aff; border-color: #2d6aff; color: #fff; }
-    .btn.primary:hover { background: #255ae0; }
+    .btn.primary { background: var(--blue-accent); border-color: var(--blue-accent); color: #fff; }
+    .btn.primary:hover { background: #0090bd; }
     .btn:disabled { opacity: .5; cursor: not-allowed; }
 
     .panel { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; flex: 1; min-height: 0; }
     .panel-head { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
     .panel-head h2 { font-size: 14px; font-weight: 600; }
-    .count-badge { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; background: rgba(45,106,255,.12); color: #7db3ff; }
+    .count-badge { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; background: rgba(12,183,242,.12); color: var(--blue-light); }
 
     .filtro-bar { padding: 12px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .filtro-bar input[type=text] { flex: 1; min-width: 200px; }
@@ -66,7 +68,7 @@ $vendedores = crmVendedoresRepresentantes();
     .contatos-table th:hover { color: var(--text-primary); }
     .contatos-table td { padding: 10px 16px; font-size: 13px; border-bottom: 1px solid var(--border); }
     .contatos-table tr:last-child td { border-bottom: none; }
-    .tag-negocio { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; background: rgba(45,106,255,.12); color: #7db3ff; }
+    .tag-negocio { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; background: rgba(12,183,242,.12); color: var(--blue-light); }
     .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 13px; }
   </style>
 </head>

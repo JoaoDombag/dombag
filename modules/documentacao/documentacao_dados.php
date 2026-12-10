@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+// Histórico das atualizações: seção Novidades e texto do Assistente
+require_once __DIR__ . '/../../config/novidades.php';
+
 // ══════════════════════════════════════════════════════════════
 //  DOMBAG — Conteúdo da Documentação (/documentacao)
 //  Ao criar uma tela em config/pages.php, descreva-a em DOC_TELAS.
@@ -16,7 +19,7 @@ const DOC_AREAS = [
     'produzir'  => ['Produção', 'O que está acontecendo na fábrica agora.'],
     'conferir'  => ['Conferência', 'Defeitos, rastreio e fechamento da produção.'],
     'saida'     => ['Saída e estoque', 'O que saiu da fábrica e o que há em estoque.'],
-    'cadastros' => ['Cadastros e CRM', 'Produtos, máquinas, Trello e WhatsApp dos vendedores.'],
+    'cadastros' => ['Cadastros e CRM', 'Produtos, máquinas e WhatsApp dos vendedores.'],
     'conta'     => ['Conta e acesso', 'Sua senha, usuários e grupos.'],
     'admin'     => ['Administração', 'Telas exclusivas de quem administra o sistema.'],
 ];
@@ -26,43 +29,44 @@ const DOC_CAMINHO = [
     ['Pedido', 'Entra pelo ERP', 'vendas'],
     ['Reunião', 'Vai para a programação', 'planejar'],
     ['Agendamento', 'Ganha dia na agenda', 'planejar'],
-    ['Produção', 'Os bags são apontados', 'produzir'],
+    ['Produção', 'Cada etapa é apontada', 'produzir'],
     ['Conferência', 'Defeitos e rastreio', 'conferir'],
     ['Saída', 'O pedido é finalizado', 'saida'],
 ];
 
 // href => [área, o que a tela faz, tela cuja permissão vale aqui (opcional)]
 const DOC_TELAS = [
-    '/dashboard'         => ['inicio', 'Resumo do dia: bags produzidos, pedidos finalizados e OPs em andamento.'],
+    '/dashboard'         => ['inicio', 'Resumo do dia: bags produzidos (analisados), pedidos finalizados e OPs em andamento. Quando há bags com defeito aguardando correção, um aviso aparece no topo (defeitos de pedidos já expedidos ficam de fora, porque o bag já saiu da fábrica) para quem tem acesso ao Relatório de Defeitos. O aviso vem desligado: cada pessoa liga em Parâmetros do Sistema, aba Avisos, ou em Widgets, a menos que o administrador tenha definido "Sempre vê" ou "Nunca vê".'],
     '/assistente'        => ['inicio', 'Tire dúvidas sobre como usar o sistema. Administradores e representantes também consultam dados e pedem relatórios em PDF ou Excel.'],
-    '/dashboard/widgets' => ['inicio', 'Escolha o que aparece no seu Dashboard. Vale só para você.'],
+    '/dashboard/widgets' => ['inicio', 'Escolha o que aparece no seu Dashboard. Vale só para você. Em Avisos, ligue ou desligue o aviso de defeitos aguardando correção (vem desligado). É a mesma escolha da aba Avisos de Parâmetros do Sistema. Se aparecer "pelo administrador", a escolha foi travada.'],
 
     '/vendas'            => ['vendas', 'Pedidos já importados do ERP, com a data de Saída/Faturamento da venda atacado. Clique no + de um pedido para ver a data e os itens.'],
-    '/yzidro/pedidos'    => ['vendas', 'No menu Yzidro: compara os pedidos aprovados no ERP com os do sistema e importa os selecionados. Mostra a Saída/Faturamento na lista e no + de cada pedido.'],
-    '/yzidro/consulta'   => ['vendas', 'Pedidos aprovados no ERP que ainda não foram finalizados.'],
+    '/yzidro/pedidos'    => ['vendas', 'Importar Pedidos do ERP, no menu Vendas: compara os pedidos aprovados no ERP com os do sistema e importa os selecionados. Mostra a Saída/Faturamento na lista e no + de cada pedido.'],
+    '/yzidro/consulta'   => ['vendas', 'Pedidos em Aberto no ERP: pedidos aprovados no ERP que ainda não foram finalizados.'],
     '/vendas/simulacao'  => ['vendas', 'Mostra a ocupação de cada máquina e a capacidade livre para novos pedidos.'],
 
-    '/pcp/reuniao'       => ['planejar', 'Programação dos pedidos. Na linha de cada um você altera entrega esperada, início da produção e etapa, e vê o andamento com o link para o calendário.'],
+    '/pcp/reuniao'       => ['planejar', 'Programação dos pedidos, na ordem da entrega esperada: quem entrega antes fica em cima, e pedido sem data vai para o fim. A faixa à esquerda de cada linha mostra o tipo: verde é Big Bag e roxo é Sacaria (meio a meio quando a OP tem os dois). Os botões Big Bag e Sacaria mostram ou escondem cada tipo. Os filtros acima da lista separam por mês da entrega esperada, etapa, situação (entrega atrasada, entrega nos próximos 7 dias, falta agendar, sem início da produção, produção concluída) e busca por OP, cliente ou pedido. As escolhas ficam salvas no seu navegador, e o contador mostra quantos pedidos estão na tela. Na linha de cada pedido você altera entrega esperada, início da produção e etapa, e vê o andamento com o link para o calendário. O seletor da etapa tem uma faixa na cor dela.'],
     '/pcp/agendamento'   => ['planejar', 'Calendário do mês com os pedidos planejados. Arraste de "A agendar" para definir o dia, divida a quantidade em vários dias e marque o realizado. Pedido sem dia na agenda fica só em "A agendar". Big Bag aparece em verde e Sacaria em roxo.'],
-    '/pcp/tv'            => ['planejar', 'O calendário do Agendamento para a TV da fábrica, somente leitura. No dia de hoje mostra também o que está em produção sem agendamento.', '/pcp/agendamento'],
-    '/pcp/kanban'        => ['planejar', 'Quadro com os pedidos por etapa. Arraste um card para mudar a etapa. Cada card mostra o andamento e o link para o calendário.'],
+    '/pcp/tv'            => ['planejar', 'O calendário do Agendamento para a TV da fábrica, somente leitura. Fica no menu Planejamento e vale a permissão do Agendamento. Os pedidos do dia de hoje ficam num painel ao lado do calendário, com o que está produzindo agora primeiro, inclusive o que está em produção sem agendamento. Nos que estão produzindo agora e nos sem agendamento, o card mostra o produzido da OP sobre a quantidade a produzir, e a barra acompanha esse andamento; no calendário, o dia de hoje mostra só quantos pedidos estão no painel. Cada card do painel mostra também a etapa: "Agora:" com a etapa apontada neste momento no Yzidro (mais de uma aparecem juntas, na ordem da fábrica) ou, se nada estiver aberto, "Última etapa:" com a do apontamento mais recente. Os pedidos da Reunião que já saíram aparecem como Finalizado, no dia da Saída/Faturamento do Yzidro. Card sem agendamento que só tem o fechamento lançado, sem produção apontada, mostra "Apontamento finalizado".', '/pcp/agendamento'],
+    '/pcp/kanban'        => ['planejar', 'Quadro com os pedidos por etapa, cada coluna com a cor da etapa. Arraste um card para mudar a etapa. Cada card mostra o andamento e o link para o calendário.'],
     '/pcp/planejamento'  => ['planejar', 'Pedidos em produção, marcados no kanban antes da reunião.'],
-    '/pcp/etapas'        => ['planejar', 'Cadastro das etapas usadas na Reunião de Planejamento.', '/pcp/reuniao'],
+    '/pcp/etapas'        => ['planejar', 'Cadastro das etapas usadas na Reunião de Planejamento, cada uma com a sua cor. A cor aparece na Reunião e no topo da coluna do Kanban.', '/pcp/reuniao'],
     '/pcp/status-ops'    => ['planejar', 'Situação das OPs programadas, com o andamento e o link para o calendário. Pedido todo produzido não conta como atrasado.'],
 
-    '/pcp/tempo-real'    => ['produzir', 'Acompanhe os apontamentos abertos, com atualização automática.'],
+    '/pcp/tempo-real'    => ['produzir', 'Acompanhe os apontamentos abertos de todas as etapas, de bag e de sacaria, com atualização automática. Com muitas máquinas, cada quadro rola por dentro.'],
     '/pcp/painel-ops'    => ['produzir', 'Status e produção de cada ordem de produção.'],
     '/pcp/ordens'        => ['produzir', 'Lista de ordens de produção. Clique em uma ordem para ver os detalhes.'],
     '/pcp/monitor'       => ['produzir', 'Acompanhamento da produção de cada máquina em tempo real.'],
     '/pcp/fila'          => ['produzir', 'Fila de trabalho das máquinas.'],
-    '/pcp/painel-funcionarios' => ['produzir', 'Bags produzidos por pessoa no período, com relatório em PDF.'],
-    '/pcp/bi'            => ['produzir', 'Painel para TV com bags do mês, meta, OPs ativas e produção por pessoa.'],
-    '/pcp/bi-individual' => ['produzir', 'Total de bags do dia contra a meta, e a produção de cada pessoa.'],
+    '/pcp/painel-funcionarios' => ['produzir', 'Bags analisados por pessoa no período e, à parte, o que cada uma fez em outras etapas (costuras, impressão, sacaria). Gera PDF.'],
+    '/pcp/bi'            => ['produzir', 'Painel para TV com bags produzidos (analisados) no mês, meta, OPs ativas e bags analisados por pessoa.'],
+    '/pcp/bi-individual' => ['produzir', 'Bags produzidos (analisados) do dia contra a meta. Ao lado, o que cada pessoa fez passa como slides, uma atividade por vez (Costura alça, Análise, Impressão...), trocando a cada 12 segundos. Bag e sacaria são slides separados, pelo produto apontado: a Análise aparece como "Analisar big bag · Bag" e "Analisar big bag · Sacaria". Para fixar uma TV num deles, use ?atividade=7-SACARIA (só ?atividade=7 abre o primeiro da atividade). As bolinhas no topo levam direto a uma atividade e o botão Travar deixa a tela parada nela. A caixa Atividades, no topo, escolhe quais atividades passam nos slides; a escolha fica salva no navegador e vale também no BI de Eficiência. Com só atividades de sacaria marcadas (botão "só sacaria"), o total mostra as sacarias cortadas (o Corte é a etapa final) e, embaixo, quanto saiu em cada etapa da sacaria; a meta do dia continua sendo de bags. Para uma TV sempre na mesma atividade, abra com ?atividade=7 (Análise) ou o código da atividade; para mostrar só algumas, use ?atividades=7,8.'],
+    '/pcp/bi-eficiencia' => ['produzir', 'OEE da produção no período (hoje, ontem, 7 ou 30 dias, este mês ou datas escolhidas), calculado por pessoa: Disponibilidade × Desempenho × Qualidade de cada pessoa em cada atividade. Bag e sacaria são separados pelo grupo do produto apontado (não pela atividade): cada atividade tem uma meta para bag e outra para sacaria, e quem fez os dois aparece uma vez em cada produto. A coluna Produção × meta compara o que cada pessoa produziu com a meta diária × os dias que ela trabalhou na atividade (meta 150 e 3 dias trabalhados dão meta de 450; hoje conta o dia inteiro, então a barra mostra quanto da meta do dia já foi feito). A atividade só agrupa: mostra as pessoas dela e a média delas; o OEE geral é a média das pessoas. Tem o OEE médio por hora ou por dia (no dia, cada apontamento é dividido pelas horas em que estava aberto e as peças são repartidas pelo tempo produzindo; linha de 85%, a referência de classe mundial), o ranking de pessoas e as pausas por motivo. O botão Metas define a meta diária por pessoa de cada atividade (quantas peças uma pessoa deve fazer num dia) e a jornada (padrão 8:48); o ritmo da meta é ela ÷ jornada, e a sugestão vem do ritmo dos últimos 30 dias; atividade sem meta fica fora do OEE e aparece num aviso no topo. A caixa Atividades escolhe o que entra nas contas e vale também no BI Individual. Com o período chegando até hoje, a tela se atualiza a cada minuto.'],
     '/yzidro/producao'   => ['produzir', 'Ordens finalizadas, com os itens separados por setor.'],
 
     '/relatorios/producao'      => ['conferir', 'Produção por máquina e por dia, com bag e sacaria somados. Gera PDF.'],
-    '/relatorios/defeitos'      => ['conferir', 'Bags produzidos, com defeito, corrigidos e descartados no período. Gera PDF.'],
-    '/pcp/rastreabilidade'      => ['conferir', 'Encontre um bag, uma OP, um pedido ou um lote: quem produziu, quando e com qual material.'],
+    '/relatorios/defeitos'      => ['conferir', 'Bags produzidos, com defeito, corrigidos e descartados no período. Clique numa O.P para ver as peças e filtre por situação (Pendentes, Corrigidas ou Descartadas). Gera PDF do período ou da O.P, respeitando o filtro escolhido.'],
+    '/pcp/rastreabilidade'      => ['conferir', 'Encontre um bag, uma OP, um pedido ou um lote: quem produziu, quando e com qual material. O pedido pode ser digitado com ou sem os zeros da frente (4154 ou 004154); a OP de cada pedido vem do vínculo gravado quando a OP é gerada do pedido no Yzidro. O lote de um bag produzido (criado no fechamento da OP) mostra o produto, a OP, o pedido, o cliente, a quantidade, quem produziu e os materiais da OP; o lote de matéria-prima mostra fornecedor, nota de compra e as OPs que o consumiram.'],
     '/relatorios/analise-bag'   => ['conferir', 'Análise dos apontamentos do ERP.'],
 
     '/relatorios/historico-faturamento' => ['saida', 'Pedidos que saíram no período, pela data de finalização. Valores sem IPI. Gera PDF.'],
@@ -72,22 +76,34 @@ const DOC_TELAS = [
 
     '/produtos'          => ['cadastros', 'Lista dos produtos cadastrados.'],
     '/maquinas'          => ['cadastros', 'Consulta das máquinas cadastradas no ERP.'],
-    '/trello'            => ['cadastros', 'Quadro de pedidos do Trello dentro do sistema.'],
+    '/trello'            => ['vendas', 'Pedidos no Trello: o quadro de pedidos do Trello dentro do sistema.'],
     '/modules/crm/whatsapp_sincronizar.php' => ['cadastros', 'Conecta o WhatsApp Web de cada vendedor. Faça isso antes de sincronizar os contatos.'],
     '/modules/crm/whatsapp_contatos.php'    => ['cadastros', 'Agenda dos vendedores em um só lugar, com origem e último contato.'],
 
     '/minha-senha'       => ['conta', 'Altere a sua senha de acesso.'],
     '/usuarios'          => ['conta', 'Gerencie quem acessa o sistema.'],
     '/usuarios/grupos'   => ['conta', 'Organize os usuários em grupos para controlar as permissões.'],
-    '/modules/parametros/parametros.php' => ['conta', 'Integrações e preferências gerais do sistema.'],
+    '/modules/parametros/parametros.php' => ['conta', 'Na aba Aplicativo, cada usuário escolhe o ícone do sistema instalado e pode instalá-lo. Na aba Avisos, quem tem acesso ao Relatório de Defeitos liga ou desliga o aviso de defeitos do Dashboard (vem desligado); o administrador também define, para cada usuário, se o aviso fica a critério dele, sempre ligado ou desligado. Integrações, tema padrão, Assistente IA e WhatsApp aparecem só para administradores (cada pessoa troca o próprio tema no botão Modo claro da barra lateral). Na aba WhatsApp ficam o token (guardado criptografado), o ID do número e o ID da conta da WhatsApp Cloud API, com o botão Testar conexão.'],
 
     '/admin/migrations'  => ['admin', 'Histórico das atualizações do banco de dados.'],
     '/admin/atualiza-bd' => ['admin', 'Executa SQL direto no banco. Use com cuidado: a alteração é imediata.'],
+    '/whatsapp-teste'    => ['admin', 'Testa a WhatsApp Cloud API da Meta: envia o modelo hello_world ou texto livre para um número e cria ou lista modelos de mensagem. Mostra a resposta da Meta na tela. As credenciais ficam em Parâmetros, aba WhatsApp.'],
+    '/rede/access-points' => ['admin', 'Monitora os access points da fábrica pelo GWN.Cloud: quem está online ou offline e há quanto tempo, clientes conectados (tablets, coletores) com sinal e tráfego, uso por dia, disponibilidade e histórico de quedas. Avisa no WhatsApp quando um AP fica offline por alguns minutos e quando volta. Na Configuração ficam o APP ID e a Secret Key do GWN.Cloud e os números que recebem o aviso. Para o aviso chegar mesmo sem conversa aberta nas últimas 24 h, escolha um modelo de mensagem aprovado na lista; o botão Criar modelo de alerta cria o modelo alerta_sistema na Meta, e até ele ser aprovado o aviso sai como texto livre. A leitura roda a cada minuto com a tela aberta e, pelo cron do cPanel, a cada 5 minutos.'],
     '/admin/menus-ativos' => ['admin', 'Define quais telas aparecem no menu para todos os usuários.'],
     '/modules/usuarios/permissoes.php' => ['admin', 'Define quais telas cada grupo pode acessar.'],
 ];
 
 const DOC_GUIAS = [
+    ['Definir a meta de cada atividade (OEE)', [
+        'Abra o BI de Eficiência e clique em Metas, no topo.',
+        'Confira a jornada de um dia (padrão 8:48) e informe quantas peças uma pessoa deve fazer num dia em cada atividade, separado em Bag e Sacaria (a mesma atividade pode ter as duas metas). Ao lado aparece a sugestão pelo ritmo dos últimos 30 dias; clique nela para usar como meta, ou em "Usar a sugestão nas vazias".',
+        'Clique em Salvar metas. Deixe em branco a atividade que não deve entrar no OEE.',
+    ]],
+    ['Escolher as atividades nos BIs', [
+        'Abra o BI de Eficiência ou o BI Individual.',
+        'No topo, clique em Atividades e marque ou desmarque as atividades. Os botões "só bag" e "só sacaria" marcam um grupo de uma vez.',
+        'A escolha fica salva neste navegador e vale nas duas telas. Para uma TV fixa, abra o link com ?atividades=7,8 (códigos das atividades).',
+    ]],
     ['Programar e agendar um pedido', [
         'Abra a Reunião de Planejamento e use "Adicionar Pedido à Programação".',
         'Busque a OP, informe a entrega esperada e, se já souber, o início da produção. Depois adicione.',
@@ -115,6 +131,7 @@ const DOC_GUIAS = [
         'Na Reunião de Planejamento, altere as datas na linha do pedido. Cada data salva ao ser alterada.',
         'No Agendamento, clique no pedido, altere as datas e clique em Salvar datas.',
         'As duas datas aparecem no calendário. O início aparece também na TV, com a cor da legenda.',
+        'O marcador de início mostra Big Bag ou Sacaria e se a produção daquele tipo já foi iniciada. Pedido com os dois tipos tem um marcador para cada.',
         'O início pode ficar vazio. A entrega esperada é obrigatória.',
     ]],
     ['Encontrar um bag, uma OP, um pedido ou um lote', [
@@ -123,14 +140,33 @@ const DOC_GUIAS = [
         'Veja quem produziu, quando e com qual material.',
     ]],
     ['Colocar o Agendamento na TV da fábrica', [
-        'No navegador da TV, abra o endereço do sistema seguido de /pcp/tv.',
-        'Entre com um usuário que tenha acesso ao Agendamento.',
+        'No navegador da TV, abra o endereço de acesso da TV que o administrador do sistema passou (o endereço do sistema com a chave da TV). A TV entra sozinha, sem usuário e senha, e só a partir da rede da empresa.',
+        'Por esse endereço a tela tenta abrir em tela cheia. Se a TV não deixar, aperte OK ou qualquer seta no controle uma vez. Salve o endereço como favorito: ele já guarda a chave.',
+        'Esse acesso só abre o painel da TV e não altera nada. Se a TV ficar desligada por muito tempo e pedir login, abra o mesmo endereço de novo.',
+        'Se abrir o endereço da TV num computador, ele fica preso no painel. Para voltar ao seu usuário, abra /login (ou Sair) e entre de novo.',
+        'Sem esse endereço, entre com um usuário que tenha acesso ao Agendamento e abra /pcp/tv.',
         'A tela atualiza sozinha. O selo no alto mostra se os dados estão ao vivo ou desatualizados.',
     ]],
     ['Gerar um relatório com o Assistente IA (administradores e representantes)', [
         'Abra o Assistente IA ou o chat no canto inferior direito.',
         'Escreva o que quer saber, com o período.',
         'Peça o resultado em PDF ou Excel e baixe pelo link da resposta.',
+    ]],
+    ['Ligar o aviso de defeitos no seu Dashboard', [
+        'Abra Parâmetros do Sistema, aba Avisos.',
+        'Ligue "Mostrar aviso de defeitos aguardando correção" e clique em Salvar.',
+        'A aba só aparece para quem tem acesso ao Relatório de Defeitos. Se a chave mostrar "pelo administrador", peça a mudança a um administrador.',
+    ]],
+    ['Obrigar ou impedir o aviso de defeitos para alguém (administradores)', [
+        'Abra Parâmetros do Sistema, aba Avisos.',
+        'Na linha da pessoa, escolha "Sempre vê", "Nunca vê" ou "O usuário escolhe" e clique em Salvar. Para mudar todos de uma vez, use "Mudar todos para".',
+        'Com "Sempre vê" ou "Nunca vê", a pessoa não consegue mudar em Widgets. O aviso só aparece para quem tem acesso ao Relatório de Defeitos.',
+    ]],
+    ['Trocar entre modo claro e modo escuro', [
+        'Na barra lateral, embaixo, clique em Modo claro. A tela troca na hora; clique de novo para voltar ao escuro.',
+        'No celular, o botão Modo claro fica no fim do menu do topo (role para a direita).',
+        'A escolha fica guardada no navegador e vale só para você. Quem nunca escolheu vê o tema padrão, que o administrador define em Parâmetros do Sistema, aba Aparência.',
+        'Os BIs de Produção e Individual existem só no escuro e não mostram o botão.',
     ]],
     ['Liberar uma tela para alguém', [
         'Em Grupos de Usuários, confira em qual grupo a pessoa está.',
@@ -140,12 +176,18 @@ const DOC_GUIAS = [
 ];
 
 const DOC_NUMEROS = [
-    ['Por que a sacaria não aparece em tempo real?',
-     'Só os bags têm apontamento. A sacaria entra quando a OP é lançada no ERP, geralmente de uma vez, então a data é a do lançamento e não a da fabricação.'],
+    ['Como é calculado o OEE do BI de Eficiência?',
+     'O índice é por pessoa e por produto (bag ou sacaria, pelo grupo do produto apontado): cada pessoa tem o seu OEE em cada atividade de cada produto, e a atividade só agrupa (o OEE dela é a média simples das pessoas que trabalharam nela). O OEE geral é a média das pessoas, cada uma com o seu OEE em todas as atividades com meta; quem teve menos de 1 hora produzindo no período não aparece nas listas nem entra na média. OEE = Disponibilidade × Desempenho × Qualidade. Disponibilidade = tempo produzindo ÷ (produzindo + setup + pausas com motivo). Desempenho = produzido ÷ (horas produzindo × meta diária por pessoa ÷ jornada), então meio dia de trabalho vale meia meta. Qualidade = peças sem defeito ÷ produzido. O defeito é lançado na Análise, mas o ERP guarda a atividade e a pessoa que o geraram, e é nelas que ele pesa; conta por peça, corrigida ou não, pela data do defeito. Numa pessoa que fez mais de uma atividade, cada peça vale o tempo da meta (jornada ÷ meta diária), para juntar bags e sacarias. 85% é a referência de classe mundial; acima de 100% indica meta abaixo do ritmo real.'],
+    ['Por que uma atividade não entra no OEE?',
+     'Porque ainda não tem meta. Clique em Metas no BI de Eficiência e informe quantas peças uma pessoa deve fazer num dia; bag e sacaria têm metas separadas, então a Análise de sacaria precisa da sua própria meta; a janela sugere o ritmo dos últimos 30 dias numa jornada inteira. Pausa sem motivo (intervalo ou fim de turno) não conta como parada, e cada trecho de tempo é cortado na meia-noite, para um apontamento esquecido aberto não virar horas. Quem teve menos de 1 hora produzindo no período não aparece na lista.'],
+    ['O que conta como produzido?',
+     'Só bags analisados. Desde novembro de 2026 a fábrica aponta várias etapas da mesma peça, como impressão, costuras e corte. Somar as etapas contaria o mesmo bag várias vezes, então produção, meta e média por hora usam só a Análise. O que cada pessoa fez nas outras etapas aparece à parte, como "outras etapas", no Painel de Funcionários e no BI Individual.'],
+    ['E a sacaria?',
+     'A sacaria não entra na produção do BI, do Dashboard nem do Painel de Funcionários. No Agendamento e no andamento da OP, ela segue pelo Corte apontado ou, sem Corte, pelo fechamento da OP no ERP, que costuma ser lançado de uma vez.'],
     ['"Pedidos finalizados" é o mesmo que faturamento?',
      'Não. Pedidos finalizados usam o valor do pedido, sem IPI, na data em que ele saiu. Faturamento é o total das NF-e autorizadas. Os dois normalmente não batem.'],
     ['Por que o Relatório de Produção é diferente do BI?',
-     'O Relatório de Produção soma bag e sacaria por máquina. O BI e o Painel de Funcionários contam só bags apontados.'],
+     'O Relatório de Produção soma bag e sacaria por máquina. O BI conta só bags analisados.'],
     ['Por que um pedido não aparece no calendário?',
      'O calendário mostra só pedidos com pelo menos um dia na agenda. Pedido da Reunião sem dia marcado fica em "A agendar". Na tela cheia aparecem apenas os cards dos dias agendados.'],
     ['Por que o "Produzido no mês" do Agendamento é menor que o de outros relatórios?',
@@ -158,19 +200,33 @@ const DOC_NUMEROS = [
      'É a data informada na venda atacado do ERP. Ela pode estar no futuro enquanto o pedido aguarda produção, então não significa que o pedido já saiu.'],
     ['O que muda no ERP quando uso o sistema?',
      'Nada. As consultas ao ERP Yzidro são somente leitura. Reunião, agenda, etapas e datas ficam no sistema DOMBAG.'],
+    ['Onde estão as telas que eram do menu Yzidro, Relatórios, Trello e Máquinas?',
+     'O menu foi organizado pelo caminho do pedido: Planejamento, Produção, Conferência, Vendas, Saída e Estoque e Cadastros. Pedidos do ERP e Trello ficam em Vendas, Painel de OPs em Produção, Rastreabilidade e relatórios de produção e defeitos em Conferência, estoque e histórico de pedidos em Saída e Estoque, e Produtos, Máquinas e WhatsApp em Cadastros. As permissões não mudaram.'],
     ['O que o Assistente IA responde?',
      'Administradores consultam pedidos, faturamento e produção. Representantes consultam só os próprios pedidos. Os demais usuários tiram dúvidas sobre o uso do sistema, com base nesta documentação.'],
+    ['O que conta no aviso de defeitos do Dashboard?',
+     'Bags com defeito que ainda esperam correção, de qualquer data. Cada bag conta uma vez, mesmo com vários defeitos. Bag com defeito "sem correção" é descarte e fica fora. O aviso some quando todas as correções forem finalizadas no ERP. O link abre o Relatório de Defeitos desde o defeito pendente mais antigo, e a coluna Pendentes mostra o mesmo total.'],
     ['O lote mostrado na Rastreabilidade é sempre o físico?',
      'Nem sempre. O lote é gerado por OP no fechamento, não por bag. Em entrega parcial, o lote mostrado para um bag pode não ser o dele.'],
 ];
 
 const DOC_TERMOS = [
+    ['OEE', 'Eficiência global do equipamento: Disponibilidade × Desempenho × Qualidade. No BI de Eficiência é calculado por pessoa; a atividade e o total são médias das pessoas.'],
+    ['Meta da atividade', 'Peças que uma pessoa deve fazer num dia na atividade, definida no botão Metas do BI de Eficiência. Dividida pela jornada vira o ritmo usado no Desempenho.'],
+    ['Produção × meta', 'No BI de Eficiência: produzido ÷ (meta diária × dias em que a pessoa trabalhou na atividade). Ao contrário do Desempenho, que olha só o tempo produzindo, aqui pausas, setup e tempo sem apontamento também pesam.'],
+    ['Jornada', 'Horas de um dia de trabalho (padrão 8:48, 44 horas semanais), usada para transformar a meta diária em ritmo. Muda na janela de metas do BI de Eficiência.'],
     ['OP', 'Ordem de produção. É a unidade de trabalho da fábrica e costuma estar ligada a um pedido.'],
     ['Apontamento', 'Registro no ERP de quem trabalhou em uma OP, com início, fim e quantidade.'],
-    ['Apontamento aberto', 'Trabalho iniciado e ainda sem fim registrado. É o que a TV marca como "Produzindo agora".'],
+    ['Apontamento aberto', 'Trabalho iniciado e ainda sem fim registrado, em qualquer etapa. É o que a TV marca como "Produzindo agora", no bag ou na sacaria.'],
+    ['Setup', 'Status do apontamento enquanto a máquina é preparada, antes de produzir. Acontece em atividades como Impressão e Corte. Aparece em laranja no Tempo Real.'],
+    ['Etapa de produção', 'Atividade apontada no ERP, como Impressão, Costura de alça, Costura de fundo, Corte ou Análise. Cada uma conta na sua unidade.'],
+    ['Produzido', 'Bag analisado, a última etapa do bag. É o que entra na produção, na meta e na média por hora.'],
+    ['Correção pendente', 'Bag com defeito apontado na Análise cuja correção ainda não foi finalizada no ERP. Aparece no aviso do Dashboard e na coluna Pendentes do Relatório de Defeitos.'],
+    ['Outras etapas', 'O que a pessoa fez fora da Análise, como costuras, impressão ou sacaria. Aparece à parte e não conta como produzido.'],
     ['NSU', 'Número que identifica um bag individual e permite rastreá-lo.'],
     ['Lote', 'Identificação do material consumido ou do produto gerado em uma OP.'],
     ['Agendado', 'Quantidade prevista para um dia no Agendamento de Produção.'],
+    ['Produção do dia', 'Legenda dos cards do calendário. A cor preenche o card conforme o produzido alcança o previsto: vazio com borda tracejada é ainda não produzido, parte preenchida é parte produzida e cheio é tudo produzido. Borda vermelha indica dia passado abaixo do previsto.'],
     ['A agendar', 'Saldo do pedido sem dia marcado. Inclui o que faltou produzir em dias passados.'],
     ['Realizado', 'Quantidade marcada à mão como produzida no dia. No card, vale no lugar do número do ERP.'],
     ['Andamento', 'Quanto do pedido já foi produzido e quanto falta agendar, por exemplo "550 de 1.000 bags, 350 a agendar".'],
@@ -210,6 +266,15 @@ function docTextoParaIa(array $paginas, array $desativadas = []): string
     }
     $partes[] = "Perguntas frequentes\n" . implode("\n", array_map(static fn ($p) => "- {$p[0]} {$p[1]}", DOC_NUMEROS));
     $partes[] = "Termos\n" . implode("\n", array_map(static fn ($t) => "- {$t[0]}: {$t[1]}", DOC_TERMOS));
+    // Últimas atualizações, para responder "o que mudou no sistema?"
+    $novidades = array_slice(novidadesTodas(static fn (): bool => true), 0, NOVIDADES_MAX_JANELA);
+    if ($novidades) {
+        $partes[] = "Novidades (atualizações recentes do sistema)\n" . implode("\n", array_map(
+            static fn ($v) => "{$v['data']}" . ($v['titulo'] !== '' ? " - {$v['titulo']}" : '') . "\n"
+                . implode("\n", array_map(static fn ($i) => "- {$i['rotulo']}: {$i['texto']}", $v['itens'])),
+            $novidades
+        ));
+    }
     return implode("\n\n", $partes);
 }
 

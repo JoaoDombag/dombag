@@ -108,7 +108,8 @@ if (isset($_GET['ajax']) && $_GET['ajax'] === 'itens') {
             ORDER BY p.PRO_DESCRICAO
         ');
         $stmt->execute([':id' => $venCod]);
-        $itens = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        // dbPDO devolve as colunas em maiúsculas; a tela e o JS usam minúsculas
+        $itens = array_map(static fn ($i) => array_change_key_case($i, CASE_LOWER), $stmt->fetchAll(PDO::FETCH_ASSOC));
 
         echo json_encode([
             'ok' => true,
@@ -118,6 +119,29 @@ if (isset($_GET['ajax']) && $_GET['ajax'] === 'itens') {
         echo json_encode(['ok' => false, 'msg' => $e->getMessage()]);
     }
     exit;
+}
+
+// A coluna local é copiada na importação; o ERP tem a data atual da venda atacado
+function piSaidasErp($pg, array $pedidos): array
+{
+    $numeros = array_filter(array_map('strval', $pedidos), 'ctype_digit');
+    if (!$pg || !$numeros) {
+        return [];
+    }
+    $res = @pg_query_params($pg, "
+        SELECT VEN_COD_PEDIDO::TEXT AS pedido, TO_CHAR(DATA_FINALIZA, 'YYYY-MM-DD') AS saida
+          FROM VENDAS
+         WHERE EMP_CODIGO = 1
+           AND DATA_FINALIZA IS NOT NULL
+           AND VEN_COD_PEDIDO = ANY(\$1::int[])
+    ", ['{' . implode(',', $numeros) . '}']);
+    if (!$res) {
+        error_log('[PEDIDOS] ' . pg_last_error($pg));
+        return [];
+    }
+    $saidas = array_column(pg_fetch_all($res) ?: [], 'saida', 'pedido');
+    pg_free_result($res);
+    return $saidas;
 }
 
 // ── Filtros ───────────────────────────────────────────────────────────────────
@@ -208,7 +232,14 @@ $stmt = $pdo->prepare("
     ORDER BY v.VEN_ENTREGA ASC, v.VEN_CODIGO_YZIDRO DESC
 ");
 $stmt->execute($params);
-$vendas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+// dbPDO devolve as colunas em maiúsculas; a tela usa minúsculas
+$vendas = array_map(static fn ($v) => array_change_key_case($v, CASE_LOWER), $stmt->fetchAll(PDO::FETCH_ASSOC));
+
+$saidasErp = piSaidasErp(dbPG(), array_column($vendas, 'pedido'));
+foreach ($vendas as &$venda) {
+    $venda['datafatura'] = $saidasErp[$venda['pedido']] ?? $venda['datafatura'];
+}
+unset($venda);
 
 $totalVendas = count($vendas);
 $totalFin = count(array_filter($vendas, fn ($r) => (int) $r['qtd_itens'] > 0 && (int) $r['qtd_fin'] === (int) $r['qtd_itens']));
@@ -220,8 +251,8 @@ $totalAndamento = $totalVendas - $totalFin;
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pedidos de Venda | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
-<link rel="icon" href="/public/css/icone.ico" type="image/png">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
+<?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   /* KPIs */
   .kpi-grid-4 {
@@ -254,7 +285,7 @@ $totalAndamento = $totalVendas - $totalFin;
     font-size: 11px; font-weight: 600; text-transform: uppercase;
     letter-spacing: .05em; color: var(--text-muted);
   }
-  .filter-field input { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Segoe UI', sans-serif; }
+  .filter-field input { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Encode Sans', 'Segoe UI', sans-serif; }
   .filter-actions { margin-top: 16px; display: flex; gap: 12px; }
 
   /* Tabela */
@@ -265,7 +296,7 @@ $totalAndamento = $totalVendas - $totalFin;
   .pi-money       { text-align: right; white-space: nowrap; font-weight: 600; color: var(--text-primary); }
   .pi-num         { text-align: right; color: var(--text-muted); font-size: 12px; }
   .pi-cliente-col { min-width: 220px; font-weight: 500; }
-  .pi-pedido-col  { font-weight: 700; color: #7db3ff; }
+  .pi-pedido-col  { font-weight: 700; color: var(--blue-light); }
 
   /* Botão expandir */
   .pi-toggle-btn {
@@ -279,11 +310,12 @@ $totalAndamento = $totalVendas - $totalFin;
   .pi-toggle-btn:hover { background: var(--card-hover); color: var(--text-primary); }
   .pi-toggle-btn[aria-expanded="true"] {
     background: rgba(36,83,212,.18);
-    border-color: rgba(79,123,255,.35);
-    color: #7db3ff;
+    border-color: rgba(12,183,242,.35);
+    color: var(--blue-light);
   }
 
   /* Linha de detalhe */
+  .pi-detail-saida { margin-bottom: 8px; font-size: 12px; color: var(--text-muted); }
   .pi-detail-row { display: none; }
   .pi-detail-row.open { display: table-row; }
   .pi-detail-cell {
@@ -324,9 +356,9 @@ $totalAndamento = $totalVendas - $totalFin;
 
   /* Categoria chip */
   .cat-chip     { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
-  .cat-bag-si   { background: rgba(45,106,255,.1);  color: #7db3ff; }
+  .cat-bag-si   { background: rgba(12,183,242,.1);  color: var(--blue-light); }
   .cat-bag-ci   { background: rgba(167,139,250,.1); color: #a78bfa; }
-  .cat-bag-tsi  { background: rgba(56,189,248,.1);  color: #38bdf8; }
+  .cat-bag-tsi  { background: rgba(12,183,242,.1);  color: #0cb7f2; }
   .cat-bag-tci  { background: rgba(251,191,36,.1);  color: #fbbf24; }
   .cat-sac-si   { background: rgba(0,201,167,.1);   color: var(--teal); }
   .cat-sac-ci   { background: rgba(239,68,68,.1);   color: var(--red); }
@@ -335,7 +367,7 @@ $totalAndamento = $totalVendas - $totalFin;
   /* Status de produção chip */
   .status-chip  { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
   .st-pendente  { background: rgba(245,158,11,.12); color: var(--amber); }
-  .st-producao  { background: rgba(45,106,255,.12); color: #7db3ff; }
+  .st-producao  { background: rgba(12,183,242,.12); color: var(--blue-light); }
   .st-expedicao { background: rgba(0,201,167,.12);  color: var(--teal); }
   .st-finalizado{ background: rgba(34,197,94,.12);  color: var(--green); }
 
@@ -346,7 +378,7 @@ $totalAndamento = $totalVendas - $totalFin;
   .prazo-wrap { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
   .prazo-input {
     width: 54px; height: 28px; padding: 0 6px;
-    font-size: 12.5px; font-family: 'Segoe UI', sans-serif;
+    font-size: 12.5px; font-family: 'Encode Sans', 'Segoe UI', sans-serif;
     background: transparent; border: 1px solid transparent;
     border-radius: 6px; color: var(--text-primary); text-align: right;
     transition: background .15s, border-color .15s;
@@ -355,7 +387,7 @@ $totalAndamento = $totalVendas - $totalFin;
   .prazo-input::-webkit-outer-spin-button,
   .prazo-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .prazo-input:hover { background: var(--card-hover); border-color: var(--border); }
-  .prazo-input:focus { background: var(--card-bg); border-color: rgba(79,123,255,.5); outline: none; }
+  .prazo-input:focus { background: var(--card-bg); border-color: rgba(12,183,242,.5); outline: none; }
   .prazo-unit { font-size: 11px; color: var(--text-muted); }
   .prazo-saving { font-size: 11px; color: var(--text-muted); opacity: 0; transition: opacity .2s; }
   .prazo-saving.visible { opacity: 1; }
@@ -434,11 +466,11 @@ $totalAndamento = $totalVendas - $totalFin;
         <form method="get" action="<?= piEscape(piBaseUrl()) ?>">
           <div class="filter-grid">
             <div class="filter-field">
-              <label for="entrega_ini">Entrega inicial</label>
+              <label for="entrega_ini">Saída/Faturamento inicial</label>
               <input type="date" id="entrega_ini" name="entrega_ini" value="<?= piEscape($filters['entrega_ini']) ?>">
             </div>
             <div class="filter-field">
-              <label for="entrega_fim">Entrega final</label>
+              <label for="entrega_fim">Saída/Faturamento final</label>
               <input type="date" id="entrega_fim" name="entrega_fim" value="<?= piEscape($filters['entrega_fim']) ?>">
             </div>
             <div class="filter-field">
@@ -512,7 +544,7 @@ $totalAndamento = $totalVendas - $totalFin;
                 <th>Pedido</th>
                 <th>Cliente</th>
                 <th>Emissão</th>
-                <th>Entrega</th>
+                <th>Saída/Faturamento</th>
                 <th>Representante</th>
                 <th class="pi-right">Itens</th>
                 <th>Prazo produção</th>
@@ -566,6 +598,7 @@ $totalAndamento = $totalVendas - $totalFin;
                         data-pedido="<?= piEscape($pedido) ?>"
                         data-cliente="<?= piEscape($row['cliente'] ?? '—') ?>"
                         data-rep="<?= piEscape($row['representante'] ?? '—') ?>"
+                        data-saida="<?= piEscape(piFmtDate($row['datafatura'] ?? '')) ?>"
                         aria-expanded="false"
                         title="Ver itens"
                       >+</button>
@@ -741,7 +774,7 @@ $totalAndamento = $totalVendas - $totalFin;
       });
       const data = await res.json();
       if (!data.ok) throw new Error(data.msg || 'Falha ao carregar os itens.');
-      container.innerHTML      = buildItemsTable(data.itens);
+      container.innerHTML      = `<div class="pi-detail-saida">Saída/Faturamento: <strong>${escHtml(button.dataset.saida)}</strong></div>` + buildItemsTable(data.itens);
       container.dataset.loaded = '1';
     } catch (err) {
       container.innerHTML = `<div class="pi-detail-error">${escHtml(err.message)}</div>`;

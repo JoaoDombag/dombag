@@ -15,13 +15,13 @@ const DASH_WIDGETS_PREFIXO = 'dashboard_widgets_v2_';
 const DASH_WIDGETS = [
     'kpi_producao' => [
         'label' => 'KPIs — Produção',
-        'desc'  => 'Produzido hoje (vs. dia anterior), produção do mês x meta e quem está produzindo agora',
+        'desc'  => 'Bags produzidos (analisados) hoje vs. dia anterior, bags do mês x meta e quem está produzindo agora',
         'icon'  => '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
         'pagina' => '/pcp/bi', 'menu' => 'producao',
     ],
     'kpi_saida' => [
         'label' => 'KPIs — Saída',
-        'desc'  => 'Pedidos que saíram hoje e no mês (bags e sacaria) e valor faturado',
+        'desc'  => 'Pedidos que saíram hoje e no mês (bags e sacaria) e valor dos pedidos finalizados',
         'icon'  => '<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
         'pagina' => '/relatorios/historico-faturamento', 'menu' => 'relatorios',
     ],
@@ -42,6 +42,12 @@ const DASH_WIDGETS = [
         'desc'  => 'Lista dos pedidos que saíram hoje, com cliente, quantidades e valor',
         'icon'  => '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
         'pagina' => '/relatorios/historico-faturamento', 'menu' => 'relatorios',
+    ],
+    'access_points' => [
+        'label' => 'Access Points',
+        'desc'  => 'Status de cada access point da fábrica (GWN.Cloud), clientes conectados e há quanto tempo está no ar ou fora',
+        'icon'  => '<path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>',
+        'pagina' => '/rede/access-points', 'menu' => 'grupo:rede',
     ],
     'trello_geral' => [
         'label' => 'Trello — Visão Geral',
@@ -123,4 +129,83 @@ function dashSalvarWidgets(int $uid, array $lista): void
         INSERT INTO PARAMETROS (PAR_CHAVE, PAR_VALOR) VALUES (:k, :v)
         ON DUPLICATE KEY UPDATE PAR_VALOR = VALUES(PAR_VALOR)
     ')->execute([':k' => DASH_WIDGETS_PREFIXO . $uid, ':v' => json_encode($lista)]);
+}
+
+// O usuário pode abrir a página? Usado por avisos que não são widgets (ex.:
+// defeitos pendentes). $grupo é o grupo do menu em config/pages.php; os
+// Menus Ativos guardam "grupo:<grupo>" e o href da página.
+function dashPaginaPermitida(string $pagina, string $grupo, int $uid): bool
+{
+    $a = dashAcesso($uid);
+    if (in_array($pagina, $a['desativados'], true) || in_array('grupo:' . $grupo, $a['desativados'], true)) {
+        return false;
+    }
+    return $a['admin'] || in_array($pagina, $a['perms'], true);
+}
+
+// ── Aviso de defeitos pendentes: regra do administrador + escolha do usuário ──
+//  Regra (Parâmetros do Sistema, aba Avisos, só admin): PARAMETROS['aviso_defeitos_regra_<uid>']
+//    escolhe = o usuário liga/desliga em Widgets (padrão) · sempre · nunca
+//  Escolha do usuário (Widgets): PARAMETROS['aviso_defeitos_pref_<uid>'] '1'/'0', padrão desligado (a pessoa liga se quiser).
+//  Em qualquer caso, só aparece para quem tem acesso ao Relatório de Defeitos.
+const DASH_AVISO_REGRAS = [
+    'escolhe' => 'O usuário escolhe',
+    'sempre'  => 'Sempre vê',
+    'nunca'   => 'Nunca vê',
+];
+
+function dashParametro(string $chave): ?string
+{
+    try {
+        $st = dbPDO()->prepare('SELECT PAR_VALOR FROM PARAMETROS WHERE PAR_CHAVE = :k');
+        $st->execute([':k' => $chave]);
+        $v = $st->fetchColumn();
+        return $v === false ? null : (string) $v;
+    } catch (Throwable) {
+        return null;
+    }
+}
+
+function dashSalvarParametro(string $chave, string $valor): void
+{
+    dbPDO()->prepare('
+        INSERT INTO PARAMETROS (PAR_CHAVE, PAR_VALOR) VALUES (:k, :v)
+        ON DUPLICATE KEY UPDATE PAR_VALOR = VALUES(PAR_VALOR)
+    ')->execute([':k' => $chave, ':v' => $valor]);
+}
+
+function dashAvisoRegra(int $uid): string
+{
+    $v = dashParametro('aviso_defeitos_regra_' . $uid);
+    return isset(DASH_AVISO_REGRAS[$v]) ? $v : 'escolhe';
+}
+
+function dashSalvarAvisoRegra(int $uid, string $regra): void
+{
+    dashSalvarParametro('aviso_defeitos_regra_' . $uid, isset(DASH_AVISO_REGRAS[$regra]) ? $regra : 'escolhe');
+}
+
+function dashAvisoPreferencia(int $uid): bool
+{
+    return dashParametro('aviso_defeitos_pref_' . $uid) === '1';
+}
+
+function dashSalvarAvisoPreferencia(int $uid, bool $ligado): void
+{
+    dashSalvarParametro('aviso_defeitos_pref_' . $uid, $ligado ? '1' : '0');
+}
+
+function dashAvisoDefeitosPermitido(int $uid): bool
+{
+    return dashPaginaPermitida('/relatorios/defeitos', 'conferencia', $uid);
+}
+
+// O aviso aparece no Dashboard deste usuário?
+function dashAvisoDefeitosAtivo(int $uid): bool
+{
+    if (!dashAvisoDefeitosPermitido($uid)) {
+        return false;
+    }
+    $regra = dashAvisoRegra($uid);
+    return $regra === 'sempre' || ($regra === 'escolhe' && dashAvisoPreferencia($uid));
 }

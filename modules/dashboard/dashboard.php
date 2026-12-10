@@ -35,7 +35,7 @@ if (dashW('trello_geral') || dashW('trello_atividade')) {
 // ── Dados do ERP (só o que os widgets ativos usam) ────────────────────
 $erp_ok   = false;
 $hoje     = date('Y-m-d');
-$prodDias = [];      // 'Y-m-d' => qtd
+$prodDias = [];      // 'Y-m-d' => bags analisados (produzidos)
 $prodMes  = 0.0;
 $metaMes  = 0.0;
 $agora    = ['funcionarios' => 0, 'ops' => 0];
@@ -45,12 +45,20 @@ $ultimaSaida = null;
 
 $precisaProducao = dashW('kpi_producao') || dashW('grafico_14dias');
 $precisaSaida    = dashW('kpi_saida') || dashW('saidas_hoje') || dashW('grafico_14dias');
-$pg = ($precisaProducao || $precisaSaida || dashW('ops_produzindo')) ? dbPG() : null;
+// Aviso de defeitos pendentes: fixo no topo (não é widget). Quem tem acesso ao Relatório
+// de Defeitos vê, conforme a regra do admin (Parâmetros, aba Avisos) e a escolha em Widgets.
+$veDefeitos = dashAvisoDefeitosAtivo($_dash_uid);
+$defeitos   = null;
+$pg = ($precisaProducao || $precisaSaida || dashW('ops_produzindo') || $veDefeitos) ? dbPG() : null;
 if ($pg) {
     $erp_ok = true;
+    if ($veDefeitos) {
+        $defeitos = dashDefeitosPendentes($pg);
+    }
     if ($precisaProducao) {
-        $prodDias = dashProducaoPorDia($pg, 14);
-        $prodMes  = dashProducaoMes($pg);
+        $pronto   = dashProntoPorDia($pg, min(date('Y-m-01'), date('Y-m-d', strtotime('-13 days'))));
+        $prodDias = array_map(fn ($q) => $q[PROD_TIPO_BAG] ?? 0.0, $pronto);
+        $prodMes  = dashSomaPronto($pronto, PROD_TIPO_BAG, date('Y-m-01'));
         $agora    = dashProduzindoAgora($pg);
         try {
             $v = dbPDO()->query("SELECT PAR_VALOR FROM PARAMETROS WHERE PAR_CHAVE = 'meta_producao'")->fetchColumn();
@@ -85,7 +93,7 @@ $saidasDoMes = array_values(array_filter($saidasMes, fn ($s) => $s['dia'] >= dat
 $totHoje = dashSomaSaidas($saidasHoje);
 $totMes  = dashSomaSaidas($saidasDoMes);
 
-// Série de 14 dias: produção (bags apontados) x saída de bags
+// Série de 14 dias: produção (bags prontos na Análise) x saída de bags
 $serie = ['labels' => [], 'producao' => [], 'saida' => []];
 $bagsPorDia = [];
 foreach ($saidasMes as $s) {
@@ -109,12 +117,14 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard | DOMBAG</title>
-  <link rel="stylesheet" href="/public/css/unified_admin.css">
-  <link rel="icon" href="/public/css/icone.ico" type="image/png">
+  <link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
+  <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <style>
     /* ── Layout do dashboard ───────────────────────── */
     .content           { display:flex; flex-direction:column; gap:16px; overflow-y:auto; overflow-x:hidden; }
+    /* os blocos mantêm a altura e a página rola; sem isso o flex espreme os painéis e corta o gráfico */
+    .content > *       { flex-shrink:0; }
     .dash-grid         { display:grid; gap:16px; align-items:stretch; }
     .dash-grid > div   { display:flex; flex-direction:column; }
     .dash-grid > div > .panel, .dash-grid > .panel { flex:1; }
@@ -126,10 +136,20 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
     .kpi-sub   { font-size:11.5px; color:var(--text-muted); margin-top:2px; }
     .kpi-sub b { color:var(--text-primary); font-weight:600; }
     .kpi-meta-bar { height:5px; background:rgba(255,255,255,.07); border-radius:3px; overflow:hidden; margin:8px 0 6px; }
-    .kpi-meta-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,#2d6aff,#00c9a7); }
+    .kpi-meta-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,#0cb7f2,#00c9a7); }
     .kpi-footer a { font-weight:600; text-decoration:none; }
     .dash-sec { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin:4px 2px -6px; }
     .kpi-value-full { font-size:22px; letter-spacing:-.5px; white-space:nowrap; }
+    /* Celular: sem o margin negativo, o grid de KPIs subia por cima do rótulo
+       (a faixa colorida do card passava sobre o texto). */
+    /* No celular o .content vira display:block (unified_admin.css) e o gap:16px
+       some: os blocos ficavam colados. A margem devolve o espaço entre eles. */
+    @media(max-width:768px) {
+      .content > * + * { margin-top:14px; }
+      .content > .dash-sec + * { margin-top:0; }
+      .dash-sec { margin:20px 2px 8px; }
+      .content > .dash-sec:first-child { margin-top:4px; }
+    }
     @media(max-width:480px) { .dash-kpis { grid-template-columns:1fr 1fr; } .kpi-value { font-size:22px; } .kpi-card-full { grid-column:span 2; } }
 
     /* ── Gráfico ───────────────────────────────────── */
@@ -143,10 +163,10 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
     .dash-row-t { font-size:12.5px; font-weight:600; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .dash-row-s { font-size:11px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
     .dash-row-r { display:flex; flex-direction:column; align-items:flex-end; gap:2px; flex-shrink:0; }
-    .dash-row-v { font-size:12.5px; font-weight:700; color:#7db3ff; white-space:nowrap; font-variant-numeric:tabular-nums; }
-    .dash-num   { font-weight:700; color:#7db3ff; font-size:12.5px; white-space:nowrap; flex-shrink:0; }
+    .dash-row-v { font-size:12.5px; font-weight:700; color:var(--blue-light); white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .dash-num   { font-weight:700; color:var(--blue-light); font-size:12.5px; white-space:nowrap; flex-shrink:0; }
     .dash-bar   { height:5px; background:rgba(255,255,255,.06); border-radius:3px; overflow:hidden; margin-top:6px; }
-    .dash-bar-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,#3aa7ff,#00c9a7); }
+    .dash-bar-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,#0cb7f2,#00c9a7); }
     .dash-bar-fill.over { background:linear-gradient(90deg,#f0a638,#fbbf24); }
     .dash-live  { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--teal); box-shadow:0 0 6px var(--teal); margin-right:6px; vertical-align:middle; }
     .dash-dev   { font-size:10px; font-weight:700; padding:1px 6px; border-radius:8px; background:rgba(239,68,68,.12); color:var(--red); margin-left:6px; }
@@ -160,12 +180,28 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
     .greeting      { font-size:11.5px; color:var(--text-muted); }
     .greeting strong { color:var(--text-primary); }
 
+    /* ── Aviso: defeitos aguardando correção ───────── */
+    .dash-alerta { display:flex; gap:14px; align-items:flex-start; padding:14px 18px; border-radius:var(--radius, 10px);
+                   background:rgba(240,166,56,.10); border:1px solid rgba(240,166,56,.35); border-left:4px solid var(--amber); }
+    .dash-alerta-ico { color:var(--amber); flex-shrink:0; margin-top:1px; }
+    .dash-alerta-main { flex:1; min-width:0; }
+    .dash-alerta-t { font-size:14px; font-weight:700; color:var(--text-primary); }
+    .dash-alerta-s { font-size:12px; color:var(--text-muted); margin-top:3px; }
+    .dash-alerta-s b { color:var(--text-primary); font-weight:600; }
+    .dash-alerta-ops { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+    .dash-alerta-op { font-size:11.5px; padding:3px 9px; border-radius:12px; background:rgba(240,166,56,.14); color:var(--text-primary);
+                      white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+    .dash-alerta-op b { color:var(--amber); }
+    .dash-alerta-a { font-size:12.5px; font-weight:600; color:var(--amber); text-decoration:none; white-space:nowrap; flex-shrink:0; align-self:center; }
+    .dash-alerta-a:hover { text-decoration:underline; }
+    @media(max-width:768px) { .dash-alerta { flex-wrap:wrap; } .dash-alerta-a { flex-basis:100%; padding:10px 0 2px; min-height:44px; display:flex; align-items:center; } }
+
     /* ── Barras do Trello ──────────────────────────── */
     .maq-bar-row   { display:flex; flex-direction:column; gap:10px; padding:16px 20px; }
     .maq-bar-item  { display:flex; flex-direction:column; gap:4px; }
     .maq-bar-label { display:flex; justify-content:space-between; align-items:center; }
     .maq-bar-name  { font-size:12.5px; font-weight:500; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:200px; }
-    .maq-bar-val   { font-size:12px; font-weight:700; color:#7db3ff; white-space:nowrap; }
+    .maq-bar-val   { font-size:12px; font-weight:700; color:var(--blue-light); white-space:nowrap; }
     .maq-bar-bg    { height:6px; background:rgba(255,255,255,.06); border-radius:3px; overflow:hidden; }
     .maq-bar-fill  { height:100%; border-radius:3px; transition:width .6s ease; }
     .trello-inner-grid { display:grid; grid-template-columns:1fr 180px; gap:0; align-items:start; }
@@ -224,19 +260,19 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
         <div class="dash-kpis">
           <div class="kpi-card teal">
             <div class="kpi-header">
-              <span class="kpi-label">Produzido Hoje</span>
+              <span class="kpi-label">Bags Produzidos Hoje</span>
               <div class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
             </div>
             <div class="kpi-value"><?= fmtNum($prodHoje) ?></div>
             <div class="kpi-footer">
-              peças apontadas
+              bags analisados
               <?php if ($diaAnterior): ?>&nbsp;· <?= date('d/m', strtotime($diaAnterior)) ?>: <b><?= fmtNum($prodAnterior) ?></b><?php endif; ?>
             </div>
           </div>
 
           <div class="kpi-card blue">
             <div class="kpi-header">
-              <span class="kpi-label">Produção do Mês</span>
+              <span class="kpi-label">Bags Produzidos no Mês</span>
               <div class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
             </div>
             <div class="kpi-value"><?= fmtNum($prodMes) ?></div>
@@ -244,7 +280,7 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
               <div class="kpi-meta-bar"><div class="kpi-meta-fill" style="width:<?= min(100, round($pctMeta)) ?>%"></div></div>
               <div class="kpi-footer"><b><?= number_format($pctMeta, 0, ',', '.') ?>%</b>&nbsp;da meta de <?= fmtNum($metaMes) ?></div>
             <?php else: ?>
-              <div class="kpi-footer">sem meta definida &nbsp;<a href="/pcp/bi" style="color:#7db3ff;">Definir no BI →</a></div>
+              <div class="kpi-footer">sem meta definida &nbsp;<a href="/pcp/bi" style="color:var(--blue-light);">Definir no BI →</a></div>
             <?php endif; ?>
           </div>
 
@@ -275,7 +311,7 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
               <div class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
             </div>
             <div class="kpi-value"><?= fmtNum($totHoje['pedidos']) ?></div>
-            <div class="kpi-footer">pedido<?= $totHoje['pedidos'] !== 1 ? 's' : '' ?> · <?= fmtNum($totHoje['bag']) ?> bags · <?= fmtNum($totHoje['sac']) ?> sacaria</div>
+            <div class="kpi-footer">pedido<?= $totHoje['pedidos'] !== 1 ? 's' : '' ?> · <?= fmtNum($totHoje['bag']) ?> bags · <?= fmtNum($totHoje['sac']) ?> sacarias</div>
           </div>
 
           <div class="kpi-card blue">
@@ -284,17 +320,17 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
               <div class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
             </div>
             <div class="kpi-value"><?= fmtNum($totMes['pedidos']) ?></div>
-            <div class="kpi-footer">pedidos · <?= fmtNum($totMes['bag']) ?> bags · <?= fmtNum($totMes['sac']) ?> sacaria</div>
+            <div class="kpi-footer">pedidos · <?= fmtNum($totMes['bag']) ?> bags · <?= fmtNum($totMes['sac']) ?> sacarias</div>
           </div>
 
           <div class="kpi-card teal kpi-card-full">
             <div class="kpi-header">
-              <span class="kpi-label">Faturado no Mês</span>
+              <span class="kpi-label" title="Valor dos pedidos finalizados no ERP, sem IPI. Não é o total de NF-e autorizadas.">Pedidos Finalizados no Mês</span>
               <div class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
             </div>
             <div class="kpi-value kpi-value-full"><?= e(fmtMoeda($totMes['valor'])) ?></div>
             <div class="kpi-footer">
-              <?= $totHoje['valor'] != 0 ? e(fmtMoeda($totHoje['valor'])) . ' hoje' : 'nada faturado hoje' ?>
+              <?= $totHoje['valor'] != 0 ? e(fmtMoeda($totHoje['valor'])) . ' hoje' : 'nenhum pedido finalizado hoje' ?>
               &nbsp;<a href="/relatorios/historico-faturamento" style="color:var(--teal);">Histórico →</a>
             </div>
           </div>
@@ -334,17 +370,57 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
               <span class="dash-num"><span class="dash-live"></span>O.P <?= e($o['op']) ?></span>
               <div class="dash-row-main">
                 <div class="dash-row-t" title="<?= e($o['cliente']) ?>"><?= e($o['cliente'] ?: '—') ?></div>
-                <div class="dash-row-s" title="<?= e($o['produto']) ?>"><?= e($o['produto']) ?> · <?= $o['funcs'] ?> pessoa<?= $o['funcs'] !== 1 ? 's' : '' ?></div>
+                <div class="dash-row-s" title="<?= e($o['produto']) ?>"><?= e($o['produto']) ?> · <?= $o['funcs'] ?> pessoa<?= $o['funcs'] !== 1 ? 's' : '' ?><?= $o['etapas'] !== '' ? ' · ' . e($o['etapas']) : '' ?></div>
                 <?php if ($o['pedido'] > 0): ?><div class="dash-bar"><div class="dash-bar-fill<?= $pct > 100 ? ' over' : '' ?>" style="width:<?= min(100, $pct) ?>%"></div></div><?php endif; ?>
               </div>
               <div class="dash-row-r">
                 <span class="dash-row-v"><?= $o['pedido'] > 0 ? $pct . '%' : '—' ?></span>
-                <span class="dash-row-s"><?= fmtNum($o['lido']) ?> / <?= $o['pedido'] > 0 ? fmtNum($o['pedido']) : '—' ?></span>
+                <span class="dash-row-s"><?= fmtNum($o['lido']) ?> / <?= $o['pedido'] > 0 ? fmtNum($o['pedido']) : '—' ?> <?= e($o['unidade']) ?></span>
               </div>
             </div>
           <?php endforeach; endif; ?>
         </div>
         <?php $_w['ops_produzindo'] = ob_get_clean();
+    }
+
+    // ── Access points (última leitura do GWN.Cloud, gravada em GWN_AP) ─
+    if (dashW('access_points')) {
+        $_aps = [];
+        $_apColeta = '';
+        try {
+            $_aps = dbPDO()->query('SELECT GAP_NOME, GAP_MAC, GAP_IP, GAP_ONLINE, GAP_STATUS_DESDE, GAP_UPTIME, GAP_CLIENTES FROM GWN_AP ORDER BY GAP_NOME')->fetchAll();
+            $_apColeta = (string) (dbPDO()->query("SELECT PAR_VALOR FROM PARAMETROS WHERE PAR_CHAVE = 'gwn.coleta_em'")->fetchColumn() ?: '');
+        } catch (Throwable) {}   // tabelas ainda não criadas
+        $_apDur = static function (?int $s): string {
+            if ($s === null || $s < 0) return '—';
+            $d = intdiv($s, 86400); $h = intdiv($s % 86400, 3600); $m = intdiv($s % 3600, 60);
+            return $d > 0 ? "{$d}d {$h}h" : ($h > 0 ? "{$h}h{$m}m" : "{$m} min");
+        };
+        ob_start(); ?>
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Access Points<?= $_apColeta !== '' ? ' <span style="font-weight:400;color:var(--text-muted);font-size:11px;">· ' . date('H:i', strtotime($_apColeta)) . '</span>' : '' ?></span>
+            <a class="panel-action" href="/rede/access-points">Detalhes →</a>
+          </div>
+          <?php if (!$_aps): ?>
+            <div class="empty-row">Nenhum access point lido ainda. <a href="/rede/access-points" style="color:var(--blue-light);">Configurar →</a></div>
+          <?php else: foreach ($_aps as $a):
+              $_on = (int) $a['GAP_ONLINE'] === 1;
+              $_desde = $a['GAP_STATUS_DESDE'] ? time() - strtotime($a['GAP_STATUS_DESDE']) : null; ?>
+            <div class="dash-row">
+              <span class="erp-dot <?= $_on ? 'on' : 'off' ?>" aria-hidden="true"></span>
+              <div class="dash-row-main">
+                <div class="dash-row-t"><?= e($a['GAP_NOME'] ?: $a['GAP_MAC']) ?></div>
+                <div class="dash-row-s"><?= $_on ? 'Online há ' . e($_apDur($a['GAP_UPTIME'] !== null ? (int) $a['GAP_UPTIME'] : $_desde)) : '<span style="color:var(--red);font-weight:600;">Offline há ' . e($_apDur($_desde)) . '</span>' ?><?= $a['GAP_IP'] ? ' · ' . e($a['GAP_IP']) : '' ?></div>
+              </div>
+              <div class="dash-row-r">
+                <span class="dash-row-v"><?= $_on ? (int) $a['GAP_CLIENTES'] : '—' ?></span>
+                <span class="dash-row-s">clientes</span>
+              </div>
+            </div>
+          <?php endforeach; endif; ?>
+        </div>
+        <?php $_w['access_points'] = ob_get_clean();
     }
 
     // ── Pedidos que saíram hoje ───────────────────────────────────────
@@ -370,7 +446,7 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
                 <div class="dash-row-s">
                   <?= implode(' · ', array_filter([
                       $s['bag'] != 0 ? fmtNum($s['bag']) . ' bags' : '',
-                      $s['sac'] != 0 ? fmtNum($s['sac']) . ' sacaria' : '',
+                      $s['sac'] != 0 ? fmtNum($s['sac']) . ' sacarias' : '',
                       $s['bag'] == 0 && $s['sac'] == 0 ? fmtNum($s['pecas']) . ' peças' : '',
                   ])) ?>
                 </div>
@@ -416,8 +492,30 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
     ?>
 
     <div class="content">
+    <?php if ($defeitos && $defeitos['bags'] > 0):
+        $_dias = (int) floor((strtotime($hoje) - strtotime($defeitos['desde'])) / 86400);
+        $_link = '/relatorios/defeitos?' . http_build_query(['data_ini' => $defeitos['desde'], 'data_fim' => $hoje]); ?>
+      <div class="dash-alerta" role="alert">
+        <svg class="dash-alerta-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <div class="dash-alerta-main">
+          <div class="dash-alerta-t"><?= fmtNum($defeitos['bags']) ?> bag<?= $defeitos['bags'] != 1 ? 's' : '' ?> com defeito aguardando correção</div>
+          <div class="dash-alerta-s">
+            em <b><?= fmtNum($defeitos['ops']) ?></b> O.P<?= $defeitos['ops'] !== 1 ? 's' : '' ?>
+            · <b><?= fmtNum($defeitos['recentes']) ?></b> nos últimos 7 dias
+            · o mais antigo é de <b><?= date('d/m/Y', strtotime($defeitos['desde'])) ?></b><?= $_dias > 0 ? ' (há ' . $_dias . ' dia' . ($_dias !== 1 ? 's' : '') . ')' : '' ?>
+          </div>
+          <div class="dash-alerta-ops">
+            <?php foreach (array_slice($defeitos['lista'], 0, 6) as $o): ?>
+              <span class="dash-alerta-op" title="<?= e($o['cliente']) ?> — primeiro defeito pendente em <?= date('d/m/Y', strtotime($o['desde'])) ?>">O.P <?= e($o['op']) ?><?= $o['cliente'] !== '' ? ' · ' . e(mb_strimwidth($o['cliente'], 0, 22, '…')) : '' ?> · <b><?= fmtNum($o['bags']) ?></b></span>
+            <?php endforeach; ?>
+            <?php if ($defeitos['ops'] > 6): ?><span class="dash-alerta-op">+ <?= $defeitos['ops'] - 6 ?> O.Ps</span><?php endif; ?>
+          </div>
+        </div>
+        <a class="dash-alerta-a" href="<?= e($_link) ?>">Ver no Relatório de Defeitos →</a>
+      </div>
+    <?php endif; ?>
     <?php if (!$_active): ?>
-      <div class="panel"><div class="empty-row">Nenhum widget ativo. <a href="/dashboard/widgets" style="color:#7db3ff;">Escolher widgets →</a></div></div>
+      <div class="panel"><div class="empty-row">Nenhum widget ativo. <a href="/dashboard/widgets" style="color:var(--blue-light);">Escolher widgets →</a></div></div>
     <?php endif; ?>
     <?php
     for ($_i = 0; $_i < count($_active); $_i++) {
@@ -609,7 +707,7 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
   }
 })();
 
-// ── Gráfico: produção (bags apontados) x saída de bags, 14 dias ───────
+// ── Gráfico: produção (bags prontos na Análise) x saída de bags, 14 dias ───────
 (function () {
   const ctx = document.getElementById('chartProdSaida');
   if (!ctx || typeof Chart === 'undefined') return;
@@ -620,7 +718,7 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
     data: {
       labels: serie.labels,
       datasets: [
-        { label: 'Produzido', data: serie.producao, backgroundColor: 'rgba(45,106,255,.55)', borderColor: '#2d6aff', borderWidth: 1, borderRadius: 4 },
+        { label: 'Bags produzidos', data: serie.producao, backgroundColor: 'rgba(12,183,242,.55)', borderColor: '#0cb7f2', borderWidth: 1, borderRadius: 4 },
         { label: 'Saída (bags)', data: serie.saida, backgroundColor: 'rgba(0,201,167,.6)', borderColor: '#00c9a7', borderWidth: 1, borderRadius: 4 },
       ]
     },
@@ -628,12 +726,12 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { labels: { color: '#7a90b0', boxWidth: 12, font: { size: 11 } } },
+        legend: { labels: { color: dombagCor('--text-muted'), boxWidth: 12, font: { size: 11 } } },
         tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmt(c.raw) } }
       },
       scales: {
-        x: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { color: '#7a90b0', font: { size: 11 } } },
-        y: { grid: { color: 'rgba(255,255,255,.05)' }, ticks: { color: '#7a90b0', font: { size: 11 }, callback: v => v >= 1000 ? (v / 1000).toLocaleString('pt-BR') + 'k' : v } }
+        x: { grid: { color: dombagCor('--border') }, ticks: { color: dombagCor('--text-muted'), font: { size: 11 } } },
+        y: { grid: { color: dombagCor('--border') }, ticks: { color: dombagCor('--text-muted'), font: { size: 11 }, callback: v => v >= 1000 ? (v / 1000).toLocaleString('pt-BR') + 'k' : v } }
       }
     }
   });

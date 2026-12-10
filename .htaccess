@@ -1,6 +1,26 @@
 Options -Indexes
 RewriteEngine On
 
+# ── Modo manutenção ─────────────────────────────────────────────────────────
+# Enquanto existir o arquivo .manutencao na raiz do site, toda requisição
+# recebe 503 com a página manutencao.html (o .cpanel.yml cria o arquivo antes
+# do deploy e apaga no final). Para ativar à mão, crie um arquivo vazio
+# chamado .manutencao pelo Gerenciador de Arquivos; para sair, apague.
+ErrorDocument 503 /manutencao.html
+# Rede de segurança: troca a tela padrão de 403 da HostGator pela mesma página.
+ErrorDocument 403 /manutencao.html
+
+RewriteCond %{DOCUMENT_ROOT}/.manutencao -f
+RewriteCond %{REQUEST_URI} !^/manutencao\.html$
+RewriteRule ^ - [R=503,L]
+
+<IfModule mod_headers.c>
+    <Files "manutencao.html">
+        Header always set Cache-Control "no-store, no-cache, must-revalidate"
+        Header always set Retry-After "15"
+    </Files>
+</IfModule>
+
 # ── Segurança ────────────────────────────────────────────────────────────────
 
 # Bloqueia arquivos SQL expostos na raiz
@@ -15,7 +35,7 @@ RewriteEngine On
 </FilesMatch>
 
 # Bloqueia acesso direto a diretórios internos
-RewriteRule ^(config|shared|migrations|tests|docs)(/|$) - [F,L]
+RewriteRule ^(config|shared|migrations|tests|docs|cron)(/|$) - [F,L]
 RewriteRule ^modules/chat/(?!(api|relatorio)\.php$) - [F,L]
 
 # Base do projeto (raiz do domínio em produção)
@@ -26,6 +46,11 @@ RewriteCond %{HTTPS} off
 RewriteCond %{HTTP_HOST} !^localhost [NC]
 RewriteCond %{HTTP_HOST} !^127\.0\.0\.1 [NC]
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Páginas públicas (sem login): Política de Privacidade e Termos de Serviço.
+# Ficam antes de todas as rotas; os arquivos não incluem auth.php.
+RewriteRule ^privacidade/?$            modules/publico/privacidade.php         [L,QSA]
+RewriteRule ^termos/?$                 modules/publico/termos.php              [L,QSA]
 
 # Não redireciona arquivos e pastas que existem de verdade
 RewriteCond %{REQUEST_FILENAME} !-f
@@ -48,7 +73,9 @@ RewriteRule ^yzidro/pedidos$           modules/yzidro/pedidos.php              [
 RewriteRule ^yzidro/consulta$          modules/yzidro/consulta_vendas.php      [L,QSA]
 
 # PCP — Produção
+RewriteRule ^documentacao$             modules/documentacao/documentacao.php   [L,QSA]
 RewriteRule ^pcp/reuniao$              modules/pcp/planejamento2.php           [L,QSA]
+RewriteRule ^pcp/agendamento$          modules/pcp/agendamento.php             [L,QSA]
 RewriteRule ^pcp/kanban$               modules/pcp/kanban.php                  [L,QSA]
 RewriteRule ^pcp/etapas$               modules/pcp/etapas_producao.php         [L,QSA]
 RewriteRule ^pcp/pdf$                  modules/pcp/gerar_pdf.php               [L,QSA]
@@ -59,6 +86,11 @@ RewriteRule ^pcp/painel-funcionarios$  modules/pcp/painel_funcionarios.php      
 RewriteRule ^pcp/painel-funcionarios-pdf$ modules/pcp/painel_funcionarios_pdf.php [L,QSA]
 RewriteRule ^pcp/bi$                   modules/pcp/bi_producao.php              [L,QSA]
 RewriteRule ^pcp/bi-individual$        modules/pcp/bi_individual.php            [L,QSA]
+RewriteRule ^pcp/bi-eficiencia$        modules/pcp/bi_eficiencia.php            [L,QSA]
+RewriteRule ^pcp/tv$                   modules/pcp/agendamento_tv.php           [L,QSA]
+# TV da fábrica: /pcp/tv=<chave> entra sem usuário e senha (modules/login/tv_acesso.php)
+RewriteRule ^pcp/tv=(.+)$              modules/pcp/agendamento_tv.php?token=$1  [B,L,QSA]
+RewriteRule ^pcp/rastreabilidade$      modules/pcp/rastreabilidade.php          [L,QSA]
 
 # Relatórios
 RewriteRule ^relatorios/producao$          modules/relatorios/rel_producao.php         [L,QSA]
@@ -69,6 +101,8 @@ RewriteRule ^relatorios/posicao-estoque/pdf$   modules/relatorios/rel_posicao_es
 RewriteRule ^relatorios/controle-estoque$  modules/relatorios/rel_controle_estoque.php [L,QSA]
 RewriteRule ^relatorios/historico-faturamento$     modules/relatorios/rel_historico_faturamento.php     [L,QSA]
 RewriteRule ^relatorios/historico-faturamento/pdf$ modules/relatorios/rel_historico_faturamento_pdf.php [L,QSA]
+RewriteRule ^relatorios/defeitos$          modules/relatorios/rel_defeitos.php         [L,QSA]
+RewriteRule ^relatorios/defeitos/pdf$      modules/relatorios/rel_defeitos_pdf.php     [L,QSA]
 
 # Máquinas
 RewriteRule ^maquinas$                 modules/maquinas/consulta_maquinas.php  [L,QSA]
@@ -91,11 +125,16 @@ RewriteRule ^trello$                   modules/trello/trello.php               [
 RewriteRule ^admin/atualiza-bd$        modules/admin/atualiza_bd.php           [L,QSA]
 RewriteRule ^admin/menus-ativos$       modules/admin/menus_ativos.php          [L,QSA]
 RewriteRule ^admin/migrations$         modules/admin/migrations.php            [L,QSA]
+RewriteRule ^whatsapp-teste$           modules/admin/whatsapp_teste.php        [L,QSA]
+RewriteRule ^rede/access-points$       modules/rede/access_points.php          [L,QSA]
 
 
 # Chat com IA
 RewriteRule ^assistente$               modules/assistente/assistente.php       [L,QSA]
 RewriteRule ^api/chat$                modules/chat/api.php                    [L,QSA]
+
+# Novidades ("O que mudou"): marca como vistas ao fechar a janela
+RewriteRule ^api/novidades$           modules/novidades/api.php               [L,QSA]
 RewriteRule ^api/chat/relatorio/([a-f0-9]{32})$ modules/chat/relatorio.php?t=$1 [L]
 
 # Rota raiz → login

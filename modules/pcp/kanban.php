@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/pcp/agendamento_dados.php';
 
 // ══════════════════════════════════════════════════════════════
 //  DOMBAG — Kanban de Produção
@@ -39,6 +40,10 @@ function kbRenderCard(array $card): void
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         <?= kbEscape(kbFmtDate($card['DATA_PREVIA_PRODUCAO'] ?? '')) ?>
       </div>
+      <?php foreach (agProgressoLinhas($card['PROGRESSO']) as $linha): ?>
+        <div class="kb-card-progresso"><?= kbEscape($linha) ?></div>
+      <?php endforeach; ?>
+      <a class="panel-action" draggable="false" href="<?= kbEscape(agLinkCalendario((int) $card['PROD_CODIGO'], $card['PROGRESSO'])) ?>">Ver no calendário</a>
     </div>
     <?php
 }
@@ -70,7 +75,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') ==
 
 // ── Etapas (colunas do board) ──────────────────────────────────────────────────
 try {
-    $etapas = $pdo->query('SELECT ETP_CODIGO, ETP_DESCRICAO FROM ETAPA_PRODUCAO ORDER BY ETP_CODIGO')
+    require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/pcp/etapa_cores.php';
+    $etapas = etpListar($pdo) ?: $pdo->query('SELECT ETP_CODIGO, ETP_DESCRICAO FROM ETAPA_PRODUCAO ORDER BY ETP_CODIGO')
                   ->fetchAll(PDO::FETCH_ASSOC);
 } catch (Throwable) {
     $etapas = [];
@@ -89,11 +95,15 @@ try {
          ORDER BY DATA_PREVIA_PRODUCAO IS NULL, DATA_PREVIA_PRODUCAO ASC
     ')->fetchAll(PDO::FETCH_ASSOC);
 
+    $progresso = agProgresso($pdo, dbPG(), array_column($rows, 'PROD_CODIGO', 'PRG_CODIGO'));
+
     $hoje = date('Y-m-d');
     foreach ($rows as $row) {
         $etp = (int) ($row['ETP_CODIGO'] ?? 0);
+        $row['PROGRESSO'] = $progresso[(int) $row['PRG_CODIGO']] ?? null;
         $prevista = trim((string) ($row['DATA_PREVIA_PRODUCAO'] ?? ''));
-        $row['ATRASADO'] = $prevista !== '' && substr($prevista, 0, 10) < $hoje;
+        // Pedido já todo produzido não está atrasado, só falta finalizar na Reunião
+        $row['ATRASADO'] = $prevista !== '' && substr($prevista, 0, 10) < $hoje && empty($row['PROGRESSO']['concluido']);
         if ($row['ATRASADO']) {
             $totalAtrasados++;
         }
@@ -112,8 +122,8 @@ unset($porEtapa[0]);
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kanban de Produção | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
-<link rel="icon" href="/public/css/icone.ico" type="image/png">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
+<?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   .kb-summary { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-size: 12.5px; color: var(--text-muted); }
   .kb-summary .status-pill { font-size: 11.5px; }
@@ -124,7 +134,7 @@ unset($porEtapa[0]);
     background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius);
     display: flex; flex-direction: column; max-height: calc(100vh - 210px);
   }
-  .kb-col.drag-over { border-color: rgba(45,106,255,.6); background: var(--card-hover); }
+  .kb-col.drag-over { border-color: rgba(12,183,242,.6); background: var(--card-hover); }
   /* Celular: uma coluna por vez (a próxima aparece na borda) e a rolagem para em cada coluna */
   @media (max-width: 768px) {
     .kb-board { scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
@@ -135,7 +145,7 @@ unset($porEtapa[0]);
     padding: 12px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0;
   }
   .kb-col-title { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--text-primary); }
-  .kb-col-count { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: rgba(45,106,255,.12); color: #7db3ff; flex-shrink: 0; }
+  .kb-col-count { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: rgba(12,183,242,.12); color: var(--blue-light); flex-shrink: 0; }
   .kb-col-body { padding: 10px; overflow-y: auto; flex: 1; min-height: 60px; display: flex; flex-direction: column; gap: 8px; }
   .kb-col-empty { text-align: center; color: var(--text-muted); font-size: 11.5px; padding: 18px 8px; }
 
@@ -145,6 +155,7 @@ unset($porEtapa[0]);
   }
   .kb-card.dragging { opacity: .4; border-style: dashed; }
   .kb-card.atrasado { border-left: 3px solid var(--red); }
+  .kb-card-progresso { color: var(--text-muted); font-size: 11px; }
   .kb-card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .kb-card-cod { color: var(--text-muted); font-size: 11px; }
   .kb-card-cliente { font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -166,6 +177,10 @@ unset($porEtapa[0]);
         </div>
       </div>
       <div class="topbar-actions">
+        <a href="/pcp/agendamento" class="btn-secondary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px;margin-right:5px;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Agendamento de Produção
+        </a>
         <a href="/pcp/etapas" class="btn-secondary">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px;margin-right:5px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           Etapas de Produção
@@ -208,7 +223,7 @@ unset($porEtapa[0]);
 
         <?php foreach ($etapas as $etp): $cards = $porEtapa[(int) $etp['ETP_CODIGO']] ?? []; ?>
         <div class="kb-col" data-etp="<?= (int) $etp['ETP_CODIGO'] ?>">
-          <div class="kb-col-head">
+          <div class="kb-col-head"<?= !empty($etp['ETP_COR']) ? ' style="box-shadow:inset 0 3px 0 ' . kbEscape($etp['ETP_COR']) . '"' : '' ?>>
             <span class="kb-col-title"><?= kbEscape($etp['ETP_DESCRICAO']) ?></span>
             <span class="kb-col-count"><?= count($cards) ?></span>
           </div>

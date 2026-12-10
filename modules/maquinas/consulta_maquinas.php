@@ -32,11 +32,11 @@ if (!$pg) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Máquinas | DOMBAG</title>
-  <link rel="stylesheet" href="/public/css/unified_admin.css">
-  <link rel="icon" href="/public/css/icone.ico" type="image/png">
+  <link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
+  <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
   <style>
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--blue-deep); color: var(--text-primary); overflow: hidden; height: 100vh; }
+    body { font-family: 'Encode Sans', 'Segoe UI', system-ui, sans-serif; background: var(--blue-deep); color: var(--text-primary); overflow: hidden; height: 100vh; }
     .app-wrapper { display: flex; height: 100vh; overflow: hidden; }
     .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
 
@@ -57,7 +57,7 @@ if (!$pg) {
     .table-panel { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
     .table-panel-head { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
     .table-panel-head h2 { font-size: 14px; font-weight: 600; }
-    .count-badge { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; background: rgba(45,106,255,.12); color: #7db3ff; }
+    .count-badge { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; background: rgba(12,183,242,.12); color: var(--blue-light); }
     .table-wrap { overflow: auto; flex: 1; min-height: 0; }
 
     /* Tabela */
@@ -67,7 +67,7 @@ if (!$pg) {
     .maq-table tr:last-child td { border-bottom: none; }
     .maq-table tbody tr { transition: background .12s; }
     .maq-table tbody tr:hover td { background: rgba(255,255,255,.025); }
-    .cod-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 20px; padding: 0 6px; border-radius: 5px; background: rgba(45,106,255,.12); color: #7db3ff; font-size: 11px; font-weight: 700; }
+    .cod-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 20px; padding: 0 6px; border-radius: 5px; background: rgba(12,183,242,.12); color: var(--blue-light); font-size: 11px; font-weight: 700; }
     .desc-main { font-weight: 600; }
     .empty-state { text-align: center; padding: 56px 20px; color: var(--text-muted); }
     .empty-state p { font-size: 13px; }

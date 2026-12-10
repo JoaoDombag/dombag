@@ -2,11 +2,13 @@
 declare(strict_types=1);
 require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/pcp/agendamento_dados.php';
 
 // ══════════════════════════════════════════════════════════════
 //  DOMBAG — Status das OPs
 //  Fonte: MySQL local (PCP_PROGRAMACAO + ETAPA_PRODUCAO)
-//  Situação local de cada OP programada — não depende do ERP.
+//  Situação local de cada OP programada. O andamento vem do ERP e do
+//  Agendamento; sem ERP a coluna fica vazia e o restante continua.
 // ══════════════════════════════════════════════════════════════
 
 function soEscape($value): string
@@ -118,11 +120,17 @@ $activeFiltersCount = count(array_filter([$filtroStatus, $filtroCliente, $filtro
 // Paleta cíclica para as etapas (não há uma cor fixa por etapa, pois são cadastráveis)
 $etapaCores = ['info', 'ok', 'warn', 'danger'];
 
+$abertas = array_filter($ops, static fn ($o) => (int) $o['PRG_FINALIZADO'] !== 1);
+$progresso = agProgresso($pdo, dbPG(), array_column($abertas, 'PROD_CODIGO', 'PRG_CODIGO'));
+
 $hoje = date('Y-m-d');
 $totalAtrasados = 0;
 foreach ($ops as &$op) {
     $prevista = trim((string) ($op['DATA_PREVIA_PRODUCAO'] ?? ''));
-    $op['ATRASADO'] = (int) $op['PRG_FINALIZADO'] !== 1 && $prevista !== '' && substr($prevista, 0, 10) < $hoje;
+    $op['PROGRESSO'] = $progresso[(int) $op['PRG_CODIGO']] ?? null;
+    // Pedido já todo produzido não está atrasado, só falta finalizar na Reunião
+    $op['ATRASADO'] = (int) $op['PRG_FINALIZADO'] !== 1 && $prevista !== '' && substr($prevista, 0, 10) < $hoje
+        && empty($op['PROGRESSO']['concluido']);
     if ($op['ATRASADO']) {
         $totalAtrasados++;
     }
@@ -135,15 +143,17 @@ unset($op);
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Status das OPs | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
-<link rel="icon" href="/public/css/icone.ico" type="image/png">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
+<?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
+  .so-andamento { min-width: 190px; font-size: 12px; line-height: 1.5; }
+  .so-andamento a { font-weight: 600; white-space: nowrap; }
   .kpi-grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px; }
 
   .filter-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; }
   .filter-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; user-select: none; }
   .filter-card-head h2 { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-  .filter-count-badge { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 20px; background: rgba(45,106,255,.12); color: #7db3ff; }
+  .filter-count-badge { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 20px; background: rgba(12,183,242,.12); color: var(--blue-light); }
   .filter-toggle-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .15s, color .15s, transform .2s; flex-shrink: 0; }
   .filter-toggle-btn:hover { background: var(--card-hover); color: var(--text-primary); }
   .filter-toggle-btn svg { transition: transform .2s ease; }
@@ -153,7 +163,7 @@ unset($op);
   .filter-grid { display: grid; grid-template-columns: minmax(200px,1fr) minmax(150px,1fr) 150px; gap: 16px; align-items: end; }
   .filter-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .filter-field label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
-  .filter-field input, .filter-field select { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Segoe UI', sans-serif; width: 100%; min-width: 0; }
+  .filter-field input, .filter-field select { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Encode Sans', 'Segoe UI', sans-serif; width: 100%; min-width: 0; }
   .filter-field select option { background: var(--blue-mid); }
   .filter-actions { margin-top: 16px; display: flex; gap: 12px; align-items: center; }
   .filter-check { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-muted); cursor: pointer; }
@@ -173,10 +183,14 @@ unset($op);
       <div class="topbar-left">
         <div class="page-title">
           <h1>Status das OPs</h1>
-          <p>Situação local das OPs programadas — dados do MySQL</p>
+          <p>Situação e andamento das OPs programadas</p>
         </div>
       </div>
       <div class="topbar-actions">
+        <a href="/pcp/agendamento" class="btn-secondary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px;margin-right:5px;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Agendamento de Produção
+        </a>
         <a href="/pcp/kanban" class="btn-secondary">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px;margin-right:5px;"><rect x="3" y="3" width="7" height="18" rx="1.5"/><rect x="14" y="3" width="7" height="11" rx="1.5"/></svg>
           Kanban de Produção
@@ -295,6 +309,7 @@ unset($op);
                 <th>Pedido / Venda Ref.</th>
                 <th>Entrega Esperada</th>
                 <th>Prévia de Produção</th>
+                <th data-destaque>Andamento</th>
                 <th>Finalização</th>
                 <th>Adicionado em</th>
                 <th>Adicionado por</th>
@@ -302,7 +317,7 @@ unset($op);
             </thead>
             <tbody>
               <?php if (!$ops): ?>
-                <tr class="so-empty-row"><td colspan="9">Nenhuma OP encontrada com os filtros informados.</td></tr>
+                <tr class="so-empty-row"><td colspan="10">Nenhuma OP encontrada com os filtros informados.</td></tr>
               <?php else: ?>
                 <?php foreach ($ops as $row):
                     $cor = $etapaCores[((int) ($row['ETP_CODIGO'] ?? 0)) % count($etapaCores)];
@@ -323,6 +338,12 @@ unset($op);
                     <td>
                       <?= soEscape(soFmtDate($row['DATA_PREVIA_PRODUCAO'] ?? '')) ?>
                       <?php if ($row['ATRASADO']): ?><span class="status-pill danger">Atrasado</span><?php endif; ?>
+                    </td>
+                    <td class="so-andamento">
+                      <?php foreach (agProgressoLinhas($row['PROGRESSO']) as $linha): ?><div><?= soEscape($linha) ?></div><?php endforeach; ?>
+                      <?php if (!$finalizada): ?>
+                        <a class="panel-action" href="<?= soEscape(agLinkCalendario((int) $row['PROD_CODIGO'], $row['PROGRESSO'])) ?>">Ver no calendário</a>
+                      <?php endif; ?>
                     </td>
                     <td><?= soEscape(soFmtDate($row['DATA_FINALIZACAO'] ?? '')) ?></td>
                     <td class="td-nowrap"><?= soEscape(soFmtDateTime($row['PRG_ADICIONADO_EM'] ?? '')) ?></td>
