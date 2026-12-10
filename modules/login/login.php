@@ -277,8 +277,11 @@ input.has-error{border-color:rgba(239,68,68,.5)!important;background:rgba(239,68
 }
 
 /* ── Razão social (verificação da empresa na Meta) ── */
-body{overflow-y:auto;}
-.page{height:auto;min-height:calc(100vh - 84px);}
+/* Página e rodapé dividem a altura da tela: só rola se o conteúdo não couber (celular deitado) */
+body{overflow-y:auto;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;}
+html,body{height:auto;}
+.page{height:auto;min-height:0;flex:1 0 auto;}
+.empresa-rodape{flex-shrink:0;}
 .empresa-rodape{position:relative;z-index:1;padding:10px 16px 16px;text-align:center;font-size:12px;line-height:1.5;color:rgba(255,255,255,.78);}
 .empresa-rodape a{color:inherit;text-decoration:underline;display:inline-block;padding:6px 2px;}
 </style>
