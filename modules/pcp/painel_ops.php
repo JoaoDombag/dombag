@@ -283,12 +283,12 @@ $activeFiltersCount = count(array_filter([
 $totalOPs = array_sum($contagens);
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Painel de OPs | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   .kpi-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
@@ -297,7 +297,7 @@ $totalOPs = array_sum($contagens);
   .filter-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; }
   .filter-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; user-select: none; }
   .filter-card-head h2 { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-  .filter-count-badge { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 20px; background: rgba(45,106,255,.12); color: #7db3ff; }
+  .filter-count-badge { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 20px; background: rgba(12,183,242,.12); color: var(--blue-light); }
   .filter-toggle-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .15s, color .15s, transform .2s; flex-shrink: 0; }
   .filter-toggle-btn:hover { background: var(--card-hover); color: var(--text-primary); }
   .filter-toggle-btn svg { transition: transform .2s ease; }
@@ -307,7 +307,7 @@ $totalOPs = array_sum($contagens);
   .filter-grid { display: grid; grid-template-columns: 150px 150px 150px minmax(200px,1fr) minmax(220px,1fr) minmax(200px,1fr); gap: 16px; align-items: end; }
   .filter-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .filter-field label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
-  .filter-field input, .filter-field select { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Segoe UI', sans-serif; width: 100%; min-width: 0; }
+  .filter-field input, .filter-field select { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Encode Sans', 'Segoe UI', sans-serif; width: 100%; min-width: 0; }
   .filter-field select option { background: var(--blue-mid); }
   .filter-actions { margin-top: 16px; display: flex; gap: 12px; }
   @media (max-width: 1300px) { .filter-grid { grid-template-columns: repeat(3, 1fr); } }
@@ -328,7 +328,7 @@ $totalOPs = array_sum($contagens);
   /* ── Painel lateral (drawer) ─────────────────────────────────────────────── */
   .pop-drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .2s ease; z-index: 300; }
   .pop-drawer-overlay.open { opacity: 1; pointer-events: all; }
-  .pop-drawer { position: fixed; top: 0; right: 0; height: 100vh; width: 400px; max-width: calc(100vw - 24px); background: #0d1e3a; border-left: 1px solid var(--border); box-shadow: -12px 0 40px rgba(0,0,0,.45); transform: translateX(100%); transition: transform .25s ease; z-index: 301; display: flex; flex-direction: column; }
+  .pop-drawer { position: fixed; top: 0; right: 0; height: 100vh; width: 400px; max-width: calc(100vw - 24px); background: var(--modal-bg); border-left: 1px solid var(--border); box-shadow: -12px 0 40px rgba(0,0,0,.45); transform: translateX(100%); transition: transform .25s ease; z-index: 301; display: flex; flex-direction: column; }
   .pop-drawer.open { transform: translateX(0); }
   .pop-drawer-head { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-shrink: 0; }
   .pop-drawer-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }

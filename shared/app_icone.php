@@ -8,6 +8,7 @@
 
 const APP_ICONES = [
     'classico' => ['Clássico', '#ffffff'],
+    'marca'    => ['Marca', '#324A78'],   // símbolo branco sobre o Azul Escuro (Guia de Identidade Visual)
     'azul'     => ['Azul', '#0033ff'],
     'neon'     => ['Neon', '#020b2a'],
     'oceano'   => ['Oceano', '#0b4f86'],
@@ -54,8 +55,8 @@ if (!function_exists('appIconeValido')) {
     function appHeadTags(): void
     {
         $nome = appIconeAtual();
-        // Barra de título acompanha o tema do sistema (topbar em unified_admin.css)
-        $cor  = (function_exists('dombagTema') && dombagTema() === 'claro') ? '#ffffff' : '#112240';
+        // Barra do navegador no Azul Escuro da marca (mesma cor da sidebar e do menu do celular)
+        $cor  = '#324A78';
         $img  = '/public/img/app/' . $nome;
         echo '<link rel="icon" href="' . $img . '-48.png" type="image/png">' . "\n"
            . '<link rel="apple-touch-icon" href="' . $img . '-180.png">' . "\n"

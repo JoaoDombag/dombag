@@ -82,12 +82,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === '') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Console SQL | DOMBAG</title>
-  <link rel="stylesheet" href="/public/css/unified_admin.css">
+  <link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
   <style>
 .content{display:flex;flex-direction:column;gap:18px;}
@@ -103,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === '') {
   color:var(--text-primary);outline:none;resize:vertical;min-height:160px;
   transition:border-color .15s;line-height:1.6;
 }
-.sql-textarea:focus{border-color:rgba(45,106,255,.55);}
+.sql-textarea:focus{border-color:rgba(12,183,242,.55);}
 .sql-textarea::placeholder{color:var(--text-muted);}
 
 .form-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
@@ -114,11 +114,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === '') {
 .result-header{padding:10px 18px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;border-bottom:1px solid var(--border);}
 .result-header.ok {background:rgba(0,201,167,.08);color:var(--teal);}
 .result-header.err{background:rgba(239,68,68,.08);color:var(--red);}
-.result-header.info{background:rgba(45,106,255,.08);color:#7db3ff;}
+.result-header.info{background:rgba(12,183,242,.08);color:var(--blue-light);}
 .result-body{}
 
 .res-table{width:100%;border-collapse:collapse;font-size:12.5px;}
-.res-table th{padding:9px 14px;text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text-muted);background:#112240;border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:2;}
+.res-table th{padding:9px 14px;text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text-muted);background:#1f3156;border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:2;}
 .res-table td{padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text-primary);font-variant-numeric:tabular-nums;white-space:pre;}
 .res-table tbody tr:last-child td{border-bottom:none;}
 .res-table tbody tr:hover td{background:rgba(255,255,255,.025);}
@@ -150,7 +150,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === '') {
 
 .keep-tables{border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:4px;}
 .keep-tables-header{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:600;color:var(--text-muted);margin-bottom:10px;}
-.keep-tables-actions a{color:#7db3ff;text-decoration:none;font-weight:600;}
+.keep-tables-actions a{color:var(--blue-light);text-decoration:none;font-weight:600;}
 .keep-tables-actions a:hover{text-decoration:underline;}
 .keep-tables-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px;max-height:220px;overflow-y:auto;}
 .keep-table-opt{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-primary);cursor:pointer;}

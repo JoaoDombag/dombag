@@ -209,7 +209,7 @@ $trello_key           = $ehAdmin ? getParam($pdo, 'trello_api_key') : '';
 $trello_token         = $ehAdmin ? getParam($pdo, 'trello_token') : '';
 $trello_default_board = $ehAdmin ? getParam($pdo, 'trello_default_board') : '';
 // Mesmo padrão do resto do sistema (dombagTema): sem parâmetro salvo = escuro
-$tema                 = getParam($pdo, 'tema_sistema', dombagTema());
+$tema                 = getParam($pdo, 'tema_sistema', 'escuro');
 $icone_atual          = appIconeAtual();
 appIconeCookie($icone_atual);
 
@@ -236,7 +236,7 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Parâmetros | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
 /* O .content geral não rola (feito para telas com tabela de rolagem própria);
@@ -269,8 +269,8 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
 }
 .tab-btn:hover { color: var(--text-primary); }
 .tab-btn.active {
-  color: #7db3ff;
-  border-bottom-color: #4f7bff;
+  color: var(--blue-light);
+  border-bottom-color: #0cb7f2;
 }
 .tab-pane { display: none; }
 .tab-pane.active { display: block; }
@@ -321,11 +321,11 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
   background: transparent;
 }
 .theme-opt:has(input:checked) {
-  border-color: #4f7bff;
-  background: rgba(79,123,255,.08);
+  border-color: #0cb7f2;
+  background: rgba(12,183,242,.08);
 }
 .theme-opt input[type=radio] {
-  accent-color: #4f7bff;
+  accent-color: #0cb7f2;
   width: 16px;
   height: 16px;
   flex-shrink: 0;
@@ -375,9 +375,9 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
 .av-trilho { width: 40px; height: 22px; border-radius: 999px; background: rgba(127,140,160,.25); border: 1px solid var(--border);
              display: flex; align-items: center; padding: 2px; flex-shrink: 0; transition: background .2s; }
 .av-trilho::after { content: ''; width: 16px; height: 16px; border-radius: 50%; background: var(--text-muted); transition: transform .2s, background .2s; }
-.av-meu input:checked + .av-trilho { background: rgba(45,106,255,.3); border-color: rgba(45,106,255,.55); }
-.av-meu input:checked + .av-trilho::after { transform: translateX(18px); background: #4f7bff; }
-.av-meu input:focus-visible + .av-trilho { outline: 2px solid #7db3ff; outline-offset: 2px; }
+.av-meu input:checked + .av-trilho { background: rgba(12,183,242,.3); border-color: rgba(12,183,242,.55); }
+.av-meu input:checked + .av-trilho::after { transform: translateX(18px); background: #0cb7f2; }
+.av-meu input:focus-visible + .av-trilho { outline: 2px solid var(--blue-light); outline-offset: 2px; }
 .av-meu.travado { cursor: default; opacity: .8; }
 .av-trava { font-size: 11px; font-weight: 600; color: var(--text-muted); text-align: right; flex-shrink: 0; }
 @media (max-width: 768px) {
@@ -389,7 +389,7 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
 }
 /* ── Aba Assistente IA ── */
 .ia-intro { font-size: 12.5px; color: var(--text-muted); margin-bottom: 18px; max-width: 820px; line-height: 1.6; }
-.ia-intro a { color: #7db3ff; }
+.ia-intro a { color: var(--blue-light); }
 .ia-grupo { padding: 16px 0; border-top: 1px solid var(--border); }
 .ia-grupo:first-of-type { border-top: 0; padding-top: 0; }
 .ia-grupo-t { font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 12px; }
@@ -397,7 +397,7 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
 .ia-meta { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--text-muted); margin-top: 5px; }
 .ia-origem { font-weight: 600; }
 .ia-origem.ok  { color: var(--teal); }
-.ia-origem.arq { color: #7db3ff; }
+.ia-origem.arq { color: var(--blue-light); }
 .ia-origem.amb { color: var(--amber); }
 .ia-limpar { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-muted); margin-top: 6px; font-weight: 400; }
 .ia-aviso { margin-top: 8px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card-bg);
@@ -567,12 +567,12 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
               <!-- Trello (usado pelo Dashboard e pela tela Pedidos/Trello) -->
               <div>
                 <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:#7db3ff;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--blue-light);">
                     <rect x="3" y="3" width="7" height="18" rx="2"/>
                     <rect x="14" y="3" width="7" height="11" rx="2"/>
                   </svg>
                   <span style="font-size:13px;font-weight:700;color:var(--text-primary);">Trello</span>
-                  <span style="font-size:11px;color:var(--text-muted);">— <a href="https://trello.com/app-key" target="_blank" style="color:#7db3ff;">Obter credenciais</a></span>
+                  <span style="font-size:11px;color:var(--text-muted);">— <a href="https://trello.com/app-key" target="_blank" style="color:var(--blue-light);">Obter credenciais</a></span>
                 </div>
                 <div class="field" style="max-width:480px;margin-bottom:14px;">
                   <label>API Key</label>
@@ -657,7 +657,7 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
             <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['par_csrf']) ?>">
             <div class="form-body">
               <div class="field">
-                <label>Tema do Sistema</label>
+                <label>Tema padrão do sistema</label>
                 <div class="theme-toggle">
                   <label class="theme-opt">
                     <input type="radio" name="tema" value="claro" <?= $tema === 'claro' ? 'checked' : '' ?>>
@@ -692,6 +692,7 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
                     </div>
                   </label>
                 </div>
+                <p style="font-size:11px;color:var(--text-muted);margin-top:6px;">Vale para quem ainda não escolheu. Cada pessoa pode trocar no botão <strong>Modo claro</strong> da barra lateral; a escolha fica guardada naquele navegador.</p>
               </div>
             </div>
           </form>

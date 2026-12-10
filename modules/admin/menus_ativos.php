@@ -96,25 +96,25 @@ function isAtivo(string $key, array $desativados): bool {
 function esc($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Menus Ativos | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);color:var(--text-primary);overflow:hidden;height:100vh;}
+body{font-family:'Encode Sans', 'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);color:var(--text-primary);overflow:hidden;height:100vh;}
 .app-wrapper{display:flex;height:100vh;overflow:hidden;}
 .main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
 .topbar{padding:14px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--blue-mid);flex-shrink:0;gap:12px;}
 .page-title h1{font-size:17px;font-weight:600;letter-spacing:-.2px;}
 .page-title p{font-size:11.5px;color:var(--text-muted);margin-top:1px;}
 .topbar-actions{display:flex;align-items:center;gap:10px;}
-.btn-primary{background:var(--blue-accent);color:#fff;border:none;padding:8px 20px;border-radius:7px;font-size:13px;font-weight:600;font-family:'Segoe UI',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:background .15s;}
-.btn-primary:hover{background:var(--blue-light);}
-.btn-secondary{background:transparent;color:var(--text-muted);border:1px solid var(--border);padding:8px 14px;border-radius:7px;font-size:13px;font-family:'Segoe UI',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s;}
+.btn-primary{background:var(--blue-accent);color:#fff;border:none;padding:8px 20px;border-radius:7px;font-size:13px;font-weight:600;font-family:'Encode Sans', 'Segoe UI',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:background .15s;}
+.btn-primary:hover{background:var(--blue-accent-hover);}
+.btn-secondary{background:transparent;color:var(--text-muted);border:1px solid var(--border);padding:8px 14px;border-radius:7px;font-size:13px;font-family:'Encode Sans', 'Segoe UI',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s;}
 .btn-secondary:hover{background:var(--card-hover);color:var(--text-primary);}
 .content{flex:1;overflow-y:auto;padding:24px;}
 .content::-webkit-scrollbar{width:4px;}
@@ -142,7 +142,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .menu-item-row{display:flex;align-items:center;gap:10px;padding:8px 16px;cursor:pointer;transition:background .12s;}
 .menu-item-row:hover{background:var(--card-hover);}
 .menu-item-row label{font-size:12.5px;color:var(--text-muted);cursor:pointer;flex:1;}
-.menu-item-row input[type=checkbox]{width:14px;height:14px;accent-color:#7db3ff;cursor:pointer;flex-shrink:0;}
+.menu-item-row input[type=checkbox]{width:14px;height:14px;accent-color:var(--blue-light);cursor:pointer;flex-shrink:0;}
 .item-dot{width:5px;height:5px;border-radius:999px;background:var(--border);flex-shrink:0;}
 
 .tip{font-size:11.5px;color:var(--text-muted);margin-bottom:18px;}

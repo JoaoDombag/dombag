@@ -19,7 +19,7 @@ echo json_encode([
     'scope'            => '/',
     'display'          => 'standalone',
     'background_color' => APP_ICONES[$nome][1],
-    'theme_color'      => '#112240',
+    'theme_color'      => '#324A78',
     'icons'            => [
         ['src' => "$img-192.png", 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
         ['src' => "$img-512.png", 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],

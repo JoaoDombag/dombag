@@ -27,13 +27,13 @@ $maquinasComFila = array_values(array_unique(array_column($plan['fila'], 'maquin
 $MAQUINAS_UNICAS = json_encode($maquinasComFila, JSON_UNESCAPED_UNICODE);
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Fila de Máquinas | DOMBAG</title>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);color:var(--text-primary);overflow:hidden;height:100vh;}
+body{font-family:'Encode Sans', 'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);color:var(--text-primary);overflow:hidden;height:100vh;}
 .app-wrapper{display:flex;height:100vh;overflow:hidden;}
 .main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
 .topbar{padding:14px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--blue-mid);flex-shrink:0;gap:12px;}
@@ -51,25 +51,25 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .alert-warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:8px;padding:10px 16px;font-size:12.5px;color:var(--amber);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
 .period-bar{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
 .period-bar span{font-size:12px;color:var(--text-muted);}
-.period-bar input[type=date]{background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:0 10px;height:34px;font-family:'Segoe UI',sans-serif;font-size:12.5px;color:var(--text-primary);outline:none;}
-.btn-refresh{padding:0 14px;height:34px;background:var(--blue-accent);border:none;border-radius:8px;color:#fff;font-family:'Segoe UI',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;}
+.period-bar input[type=date]{background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:0 10px;height:34px;font-family:'Encode Sans', 'Segoe UI',sans-serif;font-size:12.5px;color:var(--text-primary);outline:none;}
+.btn-refresh{padding:0 14px;height:34px;background:var(--blue-accent);border:none;border-radius:8px;color:#fff;font-family:'Encode Sans', 'Segoe UI',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;}
 .btn-refresh:hover{background:var(--blue-light);}
 /* Page CSS - idêntico ao original */
 .maq-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:20px;}
-.maq-tab{padding:7px 16px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-muted);font-size:12.5px;font-weight:500;font-family:'Segoe UI',sans-serif;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.maq-tab{padding:7px 16px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-muted);font-size:12.5px;font-weight:500;font-family:'Encode Sans', 'Segoe UI',sans-serif;cursor:pointer;transition:all .15s;white-space:nowrap;}
 .maq-tab:hover{background:var(--card-hover);color:var(--text-primary);}
-.maq-tab.active{background:rgba(45,106,255,.2);color:#7db3ff;border-color:rgba(45,106,255,.4);}
+.maq-tab.active{background:rgba(12,183,242,.2);color:var(--blue-light);border-color:rgba(12,183,242,.4);}
 .fila-layout{display:grid;grid-template-columns:1fr 260px;gap:16px;min-width:0;flex:1;min-height:0;}
 .fila-layout>*{min-width:0;}
 .orders-panel{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;min-height:0;}
 .orders-panel .panel-header{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
 .panel-title{font-size:13px;font-weight:600;}
 .fila-table{width:100%;border-collapse:collapse;}
-.fila-table th{padding:9px 14px;text-align:left;font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:.7px;text-transform:uppercase;border-bottom:1px solid var(--border);background:#112240;white-space:nowrap;position:sticky;top:0;z-index:2;}
+.fila-table th{padding:9px 14px;text-align:left;font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:.7px;text-transform:uppercase;border-bottom:1px solid var(--border);background:#1f3156;white-space:nowrap;position:sticky;top:0;z-index:2;}
 .fila-table td{padding:11px 14px;font-size:12.5px;border-bottom:1px solid var(--border);color:var(--text-primary);white-space:nowrap;}
 .fila-table tr:last-child td{border-bottom:none;}
 .fila-table tbody tr:hover td{background:rgba(255,255,255,.03);}
-.seq-badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:rgba(45,106,255,.2);color:#7db3ff;font-size:10px;font-weight:700;}
+.seq-badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:rgba(12,183,242,.2);color:var(--blue-light);font-size:10px;font-weight:700;}
 .pill-risco{background:rgba(245,158,11,.12);color:var(--amber);display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;}
 .pill-ok-f{background:rgba(0,201,167,.1);color:var(--teal);display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;}
 .pill-risco::before,.pill-ok-f::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;}
@@ -88,7 +88,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 @media(max-width:480px){.maq-tab{padding:6px 10px;font-size:12px;}}
 </style>
 
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 </head>
 <body>
@@ -192,7 +192,7 @@ function selectMaq(maq){activeMaq=maq;renderTabs();renderFila();renderInfo();}
 
 function tipoBadge(qtd){return qtd<20?'<span style="background:rgba(139,92,246,.14);color:#c4b5fd;font-weight:700;padding:2px 7px;border-radius:6px;font-size:10.5px;">Amostra</span>':'<span style="background:rgba(16,185,129,.12);color:#34d399;font-weight:700;padding:2px 7px;border-radius:6px;font-size:10.5px;">Venda</span>';}
 
-function renderFila(){const items=FILA.filter(f=>f.maquina===activeMaq).sort((a,b)=>a.seq-b.seq);document.getElementById('filaTitle').textContent=activeMaq;document.getElementById('filaCount').textContent=items.length+' ordem(ns)';const tbody=document.getElementById('filaBody'),empty=document.getElementById('filaEmpty');if(!items.length){tbody.innerHTML='';empty.style.display='block';return;}empty.style.display='none';tbody.innerHTML=items.map(f=>`<tr><td><span class="seq-badge">${f.seq}</span></td><td style="font-weight:700;color:#7db3ff;">${f.pedido}</td><td title="${f.produto}">${f.produto.length>40?f.produto.slice(0,40)+'…':f.produto}</td><td title="${f.cliente}">${f.cliente.slice(0,28)}</td><td>${f.entrega||'—'}</td><td>${tipoBadge(f.qtd)}&nbsp;${f.qtd.toLocaleString('pt-BR')}</td><td>${f.horas}h</td><td>${f.inicio||'—'}</td><td>${f.termino||'—'}</td><td>${f.status==='RISCO'?'<span class="pill-risco">Risco</span>':'<span class="pill-ok-f">OK</span>'}</td></tr>`).join('');}
+function renderFila(){const items=FILA.filter(f=>f.maquina===activeMaq).sort((a,b)=>a.seq-b.seq);document.getElementById('filaTitle').textContent=activeMaq;document.getElementById('filaCount').textContent=items.length+' ordem(ns)';const tbody=document.getElementById('filaBody'),empty=document.getElementById('filaEmpty');if(!items.length){tbody.innerHTML='';empty.style.display='block';return;}empty.style.display='none';tbody.innerHTML=items.map(f=>`<tr><td><span class="seq-badge">${f.seq}</span></td><td style="font-weight:700;color:var(--blue-light);">${f.pedido}</td><td title="${f.produto}">${f.produto.length>40?f.produto.slice(0,40)+'…':f.produto}</td><td title="${f.cliente}">${f.cliente.slice(0,28)}</td><td>${f.entrega||'—'}</td><td>${tipoBadge(f.qtd)}&nbsp;${f.qtd.toLocaleString('pt-BR')}</td><td>${f.horas}h</td><td>${f.inicio||'—'}</td><td>${f.termino||'—'}</td><td>${f.status==='RISCO'?'<span class="pill-risco">Risco</span>':'<span class="pill-ok-f">OK</span>'}</td></tr>`).join('');}
 
 function renderInfo(){const m=MAQUINAS.find(x=>x.nome===activeMaq)||{};const maxD=Math.max(...MAQUINAS.map(x=>x.dias_demanda),1);const pct=m.capacidade_dia>0?Math.min(100,(m.dias_demanda/maxD)*100):0;const isRed=m.dias_demanda>20,isAmb=m.dias_demanda>8&&!isRed;const barC=isRed?'var(--red)':isAmb?'var(--amber)':'var(--teal)';const filaItems=FILA.filter(f=>f.maquina===activeMaq);const totalH=filaItems.reduce((a,f)=>a+f.horas,0);const risco=filaItems.filter(f=>f.status==='RISCO').length;const ok=filaItems.filter(f=>f.status==='OK').length;document.getElementById('maqInfoPanel').innerHTML=`<div class="maq-info-card"><div class="maq-info-title">Capacidade</div>${m.nome?`<div class="maq-info-row"><label>Qtde de máquinas</label><strong>${m.qtd}</strong></div><div class="maq-info-row"><label>Velocidade</label><strong>${m.velocidade} un/min</strong></div><div class="maq-info-row"><label>Horas/dia</label><strong>${m.horas_dia}h</strong></div><div class="maq-info-row"><label>Cap. diária total</label><strong>${m.capacidade_dia.toLocaleString('pt-BR',{maximumFractionDigits:0})}h</strong></div><div class="maq-info-row"><label>Carga total</label><strong>${m.carga_total.toLocaleString('pt-BR',{maximumFractionDigits:1})}h</strong></div><div class="maq-info-row"><label>Dias de demanda</label><strong style="${isRed?'color:var(--red)':isAmb?'color:var(--amber)':''}">${m.dias_demanda}d</strong></div><div class="bar-mini-bg"><div class="bar-mini-fill" style="width:${pct}%;background:${barC}"></div></div>`:'<p style="font-size:12px;color:var(--text-muted);">Sem dados de capacidade.</p>'}</div><div class="maq-info-card"><div class="maq-info-title">Fila Atual</div><div class="maq-info-row"><label>Total na fila</label><strong>${filaItems.length}</strong></div><div class="maq-info-row"><label>Total de horas</label><strong>${totalH.toLocaleString('pt-BR',{maximumFractionDigits:1})}h</strong></div><div class="maq-info-row"><label>Status RISCO</label><strong style="color:var(--amber);">${risco}</strong></div><div class="maq-info-row"><label>Status OK</label><strong style="color:var(--teal);">${ok}</strong></div></div>`;}
 

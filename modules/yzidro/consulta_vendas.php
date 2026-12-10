@@ -209,12 +209,12 @@ pg_close($pg);
 $totalVendas = count($vendas);
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Consulta de Vendas | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   /* ── Apenas estilos específicos desta página.
@@ -272,7 +272,7 @@ $totalVendas = count($vendas);
     height: 36px;
     padding: 0 10px;
     font-size: 12.5px;
-    font-family: 'Segoe UI', sans-serif;
+    font-family: 'Encode Sans', 'Segoe UI', sans-serif;
   }
   .filter-field select option { background: var(--blue-mid); }
   .filter-actions{
@@ -290,7 +290,7 @@ $totalVendas = count($vendas);
   .cv-money       { text-align: right; white-space: nowrap; font-weight: 600; color: var(--text-primary); }
   .cv-num         { text-align: right; color: var(--text-muted); font-size: 12px; }
   .cv-cliente-col { min-width: 220px; font-weight: 500; }
-  .cv-pedido-col  { font-weight: 700; color: #7db3ff; }
+  .cv-pedido-col  { font-weight: 700; color: var(--blue-light); }
 
   /* Botão expandir linha */
   .cv-toggle-btn {
@@ -304,8 +304,8 @@ $totalVendas = count($vendas);
   .cv-toggle-btn:hover { background: var(--card-hover); color: var(--text-primary); }
   .cv-toggle-btn[aria-expanded="true"] {
     background: rgba(36,83,212,.18);
-    border-color: rgba(79,123,255,.35);
-    color: #7db3ff;
+    border-color: rgba(12,183,242,.35);
+    color: var(--blue-light);
   }
 
   /* Linha de detalhe expandida */
@@ -349,7 +349,7 @@ $totalVendas = count($vendas);
     padding: 8px 14px; font-size: 10px; font-weight: 700;
     text-transform: uppercase; letter-spacing: .06em;
     color: var(--text-muted); border-bottom: 1px solid var(--border);
-    background: #112240; white-space: nowrap;
+    background: #1f3156; white-space: nowrap;
     position: sticky; top: 0; z-index: 2;
   }
   .cv-subtable td {
@@ -366,7 +366,7 @@ $totalVendas = count($vendas);
     border-radius: 999px; font-size: 10.5px; font-weight: 700;
     text-transform: uppercase; letter-spacing: .04em;
   }
-  .cv-pill-bag     { background: rgba(36,83,212,.15);  color: #7db3ff; }
+  .cv-pill-bag     { background: rgba(36,83,212,.15);  color: var(--blue-light); }
   .cv-pill-sacaria { background: rgba(20,184,166,.12); color: var(--teal); }
   .cv-pill-default { background: var(--card-bg);       color: var(--text-muted); border: 1px solid var(--border); }
 

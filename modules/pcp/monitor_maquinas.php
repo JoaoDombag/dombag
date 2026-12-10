@@ -3,21 +3,21 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
 ?>
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Monitor de Máquinas | DOMBAG</title>
-    <link rel="stylesheet" href="/public/css/unified_admin.css">
+    <link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
     <style>
         /* ── Tabs ─────────────────────────────────────────────────────────────── */
         .monitor-tabs {
             display: flex;
             gap: 4px;
-            background: #112240;
+            background: #1f3156;
             border-radius: 12px 12px 0 0;
             padding: 8px 8px 0;
-            border-bottom: 2px solid rgba(30,79,201,.35);
+            border-bottom: 2px solid rgba(0,122,160,.35);
         }
         .monitor-tab-btn {
             padding: 10px 24px;
@@ -34,7 +34,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
             align-items: center;
             gap: 6px;
         }
-        .monitor-tab-btn.active  { background: #1e4fc9; color: #fff; }
+        .monitor-tab-btn.active  { background: var(--blue-accent); color: #fff; }
         .monitor-tab-btn:not(.active):hover { background: rgba(255,255,255,.07); color: rgba(255,255,255,.8); }
         .monitor-tab-pane { display: none; }
         .monitor-tab-pane.active { display: block; }
@@ -50,7 +50,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
         /* ABA 1 — PLANTA (vista superior)                                        */
         /* ══════════════════════════════════════════════════════════════════════ */
         .planta-wrapper {
-            background: #0a1628;
+            background: #172440;
             border-radius: 0 0 12px 12px;
             padding: 16px;
             box-sizing: border-box;
@@ -63,7 +63,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
             box-sizing: border-box;
             border: 3px solid rgba(100,160,255,.35);
             border-radius: 6px;
-            background: #0d1e3a;
+            background: #1f3156;
             padding: 4px;
             position: relative;
             margin-top: 14px;
@@ -74,7 +74,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
             top: -13px;
             left: 50%;
             transform: translateX(-50%);
-            background: #1e4fc9;
+            background: #007aa0;
             color: #fff;
             font-size: .65rem;
             font-weight: 700;
@@ -90,7 +90,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
             display: grid;
             grid-template-columns: repeat(var(--factory-cols, 3), 1fr);
             gap: 4px;
-            background: rgba(30,79,201,.1);
+            background: rgba(0,122,160,.1);
             border-radius: 3px;
             padding: 4px;
             width: 100%;
@@ -101,7 +101,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
         .factory-zone {
             background: rgba(17,34,64,.95);
             border-radius: 4px;
-            border: 1px solid rgba(30,79,201,.2);
+            border: 1px solid rgba(0,122,160,.2);
             padding: 10px;
             box-sizing: border-box;
         }
@@ -125,7 +125,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
         .zone-header::before {
             content: '';
             width: 3px; height: 10px;
-            background: #1e4fc9;
+            background: #007aa0;
             border-radius: 2px;
             flex-shrink: 0;
         }
@@ -140,7 +140,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
         /* Machine box — ocupa o espaço da célula do grid */
         .maq-box {
             background: linear-gradient(160deg, #152a50 0%, #0f1e38 100%);
-            border: 1.5px solid rgba(30,79,201,.3);
+            border: 1.5px solid rgba(0,122,160,.3);
             border-radius: 6px;
             padding: 8px 8px 7px;
             cursor: pointer;
@@ -219,8 +219,8 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
             display: none;
             position: fixed;
             z-index: 9999;
-            background: #0d1e3a;
-            border: 1px solid rgba(30,79,201,.5);
+            background: #1f3156;
+            border: 1px solid rgba(0,122,160,.5);
             border-radius: 10px;
             padding: 14px 16px;
             min-width: 250px;
@@ -275,7 +275,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
         /* ABA 2 — BI                                                             */
         /* ══════════════════════════════════════════════════════════════════════ */
         .bi-wrapper {
-            background: #0a1628;
+            background: #172440;
             border-radius: 0 0 12px 12px;
             padding: 16px;
             box-sizing: border-box;
@@ -290,10 +290,10 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
             width: 100%;
         }
         .bi-sum-card {
-            background: #112240;
+            background: #1f3156;
             border-radius: 10px;
             padding: 12px 10px;
-            border: 1px solid rgba(30,79,201,.2);
+            border: 1px solid rgba(0,122,160,.2);
             text-align: center;
             min-width: 0;
         }
@@ -317,8 +317,8 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
             width: 100%;
         }
         .bi-card {
-            background: #112240;
-            border: 1px solid rgba(30,79,201,.2);
+            background: #1f3156;
+            border: 1px solid rgba(0,122,160,.2);
             border-radius: 10px;
             padding: 14px;
             border-top: 3px solid transparent;
@@ -633,7 +633,7 @@ function buildPlanta() {
                     <div class="tt-prog-header"><span>Progresso OP</span><span style="color:${cor}">${pOP}%</span></div>
                     <div class="tt-prog-bar"><div class="tt-prog-fill fill-${m.status}" style="width:${pOP}%"></div></div>
                     <div class="tt-prog-header"><span>Progresso Dia</span><span style="color:#5b8af5">${pDia}%</span></div>
-                    <div class="tt-prog-bar"><div class="tt-prog-fill" style="width:${pDia}%;background:linear-gradient(90deg,#1e4fc9,#5b8af5)"></div></div>
+                    <div class="tt-prog-bar"><div class="tt-prog-fill" style="width:${pDia}%;background:linear-gradient(90deg,#007aa0,#0cb7f2)"></div></div>
                 </div>`;
             tooltip.classList.add('visible');
             moveTooltip(e);
@@ -688,7 +688,7 @@ function buildBI() {
             <div class="bi-prog-header"><span>Progresso da OP</span><span style="color:${cor}">${pOP}% · ${fmt(m.prodOP)} / ${fmt(m.metaOP)}</span></div>
             <div class="bi-prog-bar"><div class="bi-prog-fill fill-${m.status}" style="width:${pOP}%"></div></div>
             <div class="bi-prog-header"><span>Progresso do Dia</span><span style="color:#5b8af5">${pDia}% · ${fmt(m.prodDia)} / ${fmt(m.metaDia)}</span></div>
-            <div class="bi-prog-bar"><div class="bi-prog-fill" style="width:${pDia}%;background:linear-gradient(90deg,#1e4fc9,#5b8af5)"></div></div>
+            <div class="bi-prog-bar"><div class="bi-prog-fill" style="width:${pDia}%;background:linear-gradient(90deg,#007aa0,#0cb7f2)"></div></div>
             <div class="bi-card-footer">
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                 OP: <strong>${m.op}</strong>

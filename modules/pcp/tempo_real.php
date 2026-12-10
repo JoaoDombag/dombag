@@ -225,12 +225,12 @@ $jsAtivas = json_encode($ativas, JSON_UNESCAPED_UNICODE);
 $jsParadas = json_encode($paradas, JSON_UNESCAPED_UNICODE);
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Acompanhar Produção em Tempo Real | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   /* Os quadros ocupam a altura da tela e rolam por dentro: com muitas
@@ -254,7 +254,7 @@ $jsParadas = json_encode($paradas, JSON_UNESCAPED_UNICODE);
 
   .tr-row { cursor: pointer; transition: background .12s; }
   .tr-row:hover { background: var(--card-hover); }
-  .tr-row.selected { background: rgba(45,106,255,.1); }
+  .tr-row.selected { background: rgba(12,183,242,.1); }
 
   .tr-ct-name { font-weight: 600; }
   .tr-ct-code { color: var(--text-muted); font-size: 11px; }
@@ -302,7 +302,7 @@ $jsParadas = json_encode($paradas, JSON_UNESCAPED_UNICODE);
 
   .tr-drawer {
     position: fixed; top: 0; right: 0; height: 100vh; width: 400px; max-width: calc(100vw - 24px);
-    background: #0d1e3a; border-left: 1px solid var(--border);
+    background: var(--modal-bg); border-left: 1px solid var(--border);
     box-shadow: -12px 0 40px rgba(0,0,0,.45);
     transform: translateX(100%); transition: transform .25s ease;
     z-index: 301; display: flex; flex-direction: column;

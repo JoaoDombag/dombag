@@ -92,25 +92,25 @@ if (!$pg) {
 $listaAtividades = filtroAtividadesLista($pg);
 ?>
 <!DOCTYPE html>
-<html lang="pt-br" data-theme="escuro">
+<html lang="pt-br" data-theme="escuro" data-tema-fixo>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BI Individual | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   :root {
-    --biz-bg: #05070a;
-    --biz-card: #0d1117;
-    --biz-card2: #10161d;
+    --biz-bg: #0e1729;
+    --biz-card: #172440;
+    --biz-card2: #1f3156;
     --biz-border: rgba(255,255,255,.09);
     --biz-orange: #f0a638;
-    --biz-teal: #58d6c9;
-    --biz-teal-2: #34b6a8;
-    --biz-blue: #3aa7ff;
-    --biz-text: #eef2f7;
-    --biz-muted: #8fa0b3;
+    --biz-teal: #22ffe4;
+    --biz-teal-2: #12c9b4;
+    --biz-blue: #0cb7f2;
+    --biz-text: #eef2f8;
+    --biz-muted: #93a5c4;
   }
 
   /* Painel de TV: #bizDashboard ocupa exatamente a área visível (JS:
@@ -127,7 +127,7 @@ $listaAtividades = filtroAtividadesLista($pg);
   #bizDashboard {
     display: flex; gap: 20px;
     background: var(--biz-bg);
-    padding: 22px 24px; color: var(--biz-text); font-family: 'Segoe UI', sans-serif;
+    padding: 22px 24px; color: var(--biz-text); font-family: 'Encode Sans', 'Segoe UI', sans-serif;
     box-sizing: border-box; flex-shrink: 0; min-height: 0;
     /* fontes em cqw: relativas à largura do próprio painel (TV ou monitor) */
     container-type: inline-size;
@@ -136,12 +136,12 @@ $listaAtividades = filtroAtividadesLista($pg);
   .biz-card { background: var(--biz-card); border: 1px solid var(--biz-border); border-radius: 16px; padding: 18px 22px; box-shadow: 0 10px 24px -16px rgba(0,0,0,.5); min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .biz-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--biz-border); flex: 0 0 auto; }
   .biz-card-head h2 { font-size: clamp(13px, 1cqw, 20px); font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--biz-text); }
-  .biz-count-badge { font-size: clamp(11px, .85cqw, 15px); font-weight: 800; padding: 3px 12px; border-radius: 20px; background: rgba(88,214,201,.18); color: var(--biz-teal); white-space: nowrap; }
+  .biz-count-badge { font-size: clamp(11px, .85cqw, 15px); font-weight: 800; padding: 3px 12px; border-radius: 20px; background: rgba(34,255,228,.18); color: var(--biz-teal); white-space: nowrap; }
   .biz-empty-msg { margin: auto; text-align: center; color: var(--biz-muted); font-size: clamp(13px, 1.2cqw, 20px); font-weight: 700; padding: 30px 0; }
 
   /* ══ Esquerda: TOTAL produzido x meta total ══════════════════════════════ */
   .biz-total { flex: 0 0 36%; }
-  .biz-total.hit { border-color: rgba(45,106,255,.55); background: rgba(45,106,255,.09); box-shadow: 0 0 0 1px rgba(45,106,255,.3), 0 0 40px -10px rgba(45,106,255,.4); }
+  .biz-total.hit { border-color: rgba(12,183,242,.55); background: rgba(12,183,242,.09); box-shadow: 0 0 0 1px rgba(12,183,242,.3), 0 0 40px -10px rgba(12,183,242,.4); }
   .biz-ring-wrap { flex: 1 1 auto; min-height: 0; display: flex; padding: 4px 0; }
   .biz-ring-shape { margin: auto; aspect-ratio: 1 / 1; height: 100%; max-width: 100%; }
   .biz-ring-shape svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -150,7 +150,7 @@ $listaAtividades = filtroAtividadesLista($pg);
   .biz-total-nums strong { font-size: clamp(34px, 4cqw, 76px); color: #fff; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
   .biz-total-nums .meta { font-size: clamp(20px, 2cqw, 38px); color: var(--biz-text); font-weight: 800; }
   .biz-total-msg { margin-top: 6px; font-size: clamp(15px, 1.5cqw, 28px); font-weight: 800; color: var(--biz-text); }
-  .biz-total.hit .biz-total-msg { color: #7db3ff; }
+  .biz-total.hit .biz-total-msg { color: var(--blue-light); }
   /* 3 indicadores sempre na mesma linha (grade de 3 colunas iguais) */
   .biz-total-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
   .biz-stat { background: var(--biz-card2); border: 1px solid var(--biz-border); border-radius: 10px; padding: 8px 6px; min-width: 0; text-align: center; }
@@ -165,7 +165,7 @@ $listaAtividades = filtroAtividadesLista($pg);
   .biz-meta-form.open { display: flex; }
   .biz-meta-form input { width: 100px; background: var(--biz-card2); border: 1px solid var(--biz-border); border-radius: 6px; color: var(--biz-text); font: inherit; font-size: 13px; padding: 4px 8px; }
   .biz-meta-save, .biz-meta-cancel { font: inherit; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 6px; cursor: pointer; }
-  .biz-meta-save { background: var(--biz-teal-2); color: #05070a; border: 0; }
+  .biz-meta-save { background: var(--biz-teal-2); color: #0e1729; border: 0; }
   .biz-meta-cancel { background: transparent; color: var(--biz-muted); border: 1px solid var(--biz-border); }
   body.biz-fs-fallback .biz-meta-btn, body.biz-fs-fallback .biz-meta-form { display: none !important; }
 
@@ -272,7 +272,7 @@ $listaAtividades = filtroAtividadesLista($pg);
   .biz-fs-exit {
     display: none; position: fixed; top: 10px; right: 10px; z-index: 1000;
     width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.15);
-    background: rgba(15,32,64,.75); color: #e8edf5; cursor: pointer;
+    background: rgba(31,49,86,.75); color: #eef2f8; cursor: pointer;
     align-items: center; justify-content: center; opacity: .55;
   }
   .biz-fs-exit:hover, .biz-fs-exit:active { opacity: 1; }
@@ -287,9 +287,9 @@ $listaAtividades = filtroAtividadesLista($pg);
   /* ── Filtro de data discreto ── */
   .biz-date-filter { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--biz-muted); }
   .biz-date-filter input[type="date"] { background: var(--biz-card2); border: 1px solid var(--biz-border); border-radius: 8px; color: var(--biz-text); font: inherit; font-size: 12px; padding: 4px 8px; color-scheme: dark; }
-  .biz-date-filter input[type="date"]:hover { border-color: rgba(88,214,201,.35); }
+  .biz-date-filter input[type="date"]:hover { border-color: rgba(34,255,228,.35); }
   .biz-date-nav { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; background: var(--biz-card2); border: 1px solid var(--biz-border); border-radius: 8px; color: var(--biz-text); cursor: pointer; padding: 0; }
-  .biz-date-nav:hover:not(:disabled) { border-color: rgba(88,214,201,.35); color: var(--biz-teal); }
+  .biz-date-nav:hover:not(:disabled) { border-color: rgba(34,255,228,.35); color: var(--biz-teal); }
   .biz-date-nav:disabled { opacity: .35; cursor: default; }
   .biz-date-reset { color: var(--biz-teal); text-decoration: none; font-weight: 600; }
   .biz-date-reset[hidden] { display: none; }
@@ -298,9 +298,9 @@ $listaAtividades = filtroAtividadesLista($pg);
   .biz-live { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--biz-teal); }
   .biz-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--biz-teal); animation: bizPulse 1.8s infinite; }
   @keyframes bizPulse {
-    0%   { box-shadow: 0 0 0 0 rgba(88,214,201,.55); }
-    70%  { box-shadow: 0 0 0 7px rgba(88,214,201,0); }
-    100% { box-shadow: 0 0 0 0 rgba(88,214,201,0); }
+    0%   { box-shadow: 0 0 0 0 rgba(34,255,228,.55); }
+    70%  { box-shadow: 0 0 0 7px rgba(34,255,228,0); }
+    100% { box-shadow: 0 0 0 0 rgba(34,255,228,0); }
   }
 
   /* ── Tela cheia: esconde menus e barras, o painel ocupa a tela toda ── */
@@ -466,8 +466,8 @@ function biRenderGauge(svg, pct, hit, semMeta) {
   svg.innerHTML = `
     <defs>
       <linearGradient id="biGradTotal" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="${hit ? '#2d6aff' : '#3aa7ff'}"/>
-        <stop offset="100%" stop-color="#58d6c9"/>
+        <stop offset="0%" stop-color="${hit ? '#0cb7f2' : '#0cb7f2'}"/>
+        <stop offset="100%" stop-color="#22ffe4"/>
       </linearGradient>
       <filter id="biGlowTotal" x="-60%" y="-60%" width="220%" height="220%">
         <feGaussianBlur stdDeviation="5" result="blur"/>
@@ -476,7 +476,7 @@ function biRenderGauge(svg, pct, hit, semMeta) {
     </defs>
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="${sw}"/>
     ${fg}
-    <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" fill="#eef2f7" font-size="${semMeta ? 22 : 46}" font-weight="900">${semMeta ? 'Defina a meta' : biFmt(pct, 0) + '%'}</text>
+    <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" fill="#eef2f8" font-size="${semMeta ? 22 : 46}" font-weight="900">${semMeta ? 'Defina a meta' : biFmt(pct, 0) + '%'}</text>
   `;
 }
 

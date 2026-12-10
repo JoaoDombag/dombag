@@ -82,16 +82,16 @@ $total_imp  = count(array_filter($produtos, fn($p) => ($p['pro_impressao'] ?? ''
 $total_vinc = count(array_filter($produtos, fn($p) => (int)($p['total_itens'] ?? 0) > 0));
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Produtos | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);color:var(--text-primary);overflow:hidden;height:100vh;}
+body{font-family:'Encode Sans', 'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);color:var(--text-primary);overflow:hidden;height:100vh;}
 .app-wrapper{display:flex;height:100vh;overflow:hidden;}
 .main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
 
@@ -101,8 +101,8 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .page-title h1{font-size:17px;font-weight:600;letter-spacing:-.2px;white-space:nowrap;}
 .page-title p{font-size:11.5px;color:var(--text-muted);margin-top:1px;}
 .topbar-actions{display:flex;align-items:center;gap:10px;flex-shrink:0;}
-.btn-primary{background:var(--blue-accent);color:white;border:none;padding:8px 16px;border-radius:7px;font-size:13px;font-weight:600;font-family:'Segoe UI',sans-serif;cursor:pointer;transition:.15s;display:flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none;}
-.btn-primary:hover{background:var(--blue-light);}
+.btn-primary{background:var(--blue-accent);color:white;border:none;padding:8px 16px;border-radius:7px;font-size:13px;font-weight:600;font-family:'Encode Sans', 'Segoe UI',sans-serif;cursor:pointer;transition:.15s;display:flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none;}
+.btn-primary:hover{background:var(--blue-accent-hover);}
 .icon-btn{width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s;}
 .icon-btn:hover{background:var(--card-hover);color:var(--text-primary);}
 .content{flex:1;overflow:hidden;padding:24px;display:flex;flex-direction:column;}
@@ -112,7 +112,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .stat-card{background:var(--card-bg);border:1px solid var(--border);border-radius:10px;padding:13px 16px;display:flex;align-items:center;gap:12px;transition:.2s;}
 .stat-card:hover{transform:translateY(-1px);border-color:rgba(255,255,255,.1);}
 .stat-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-.stat-card.c-blue .stat-icon{background:rgba(45,106,255,.15);color:#7db3ff;}
+.stat-card.c-blue .stat-icon{background:rgba(12,183,242,.15);color:var(--blue-light);}
 .stat-card.c-teal .stat-icon{background:rgba(0,201,167,.12);color:var(--teal);}
 .stat-card.c-amb  .stat-icon{background:rgba(245,158,11,.12);color:var(--amber);}
 .stat-card.c-red  .stat-icon{background:rgba(239,68,68,.12);color:var(--red);}
@@ -124,12 +124,12 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap;}
 .toolbar-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .search-box{display:flex;align-items:center;gap:8px;background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:0 12px;height:36px;transition:.15s;}
-.search-box:focus-within{border-color:rgba(45,106,255,.5);}
+.search-box:focus-within{border-color:rgba(12,183,242,.5);}
 .search-box svg{color:var(--text-muted);flex-shrink:0;}
-.search-box input{background:transparent;border:none;outline:none;font-family:'Segoe UI',sans-serif;font-size:13px;color:var(--text-primary);width:240px;}
+.search-box input{background:transparent;border:none;outline:none;font-family:'Encode Sans', 'Segoe UI',sans-serif;font-size:13px;color:var(--text-primary);width:240px;}
 .search-box input::placeholder{color:var(--text-muted);}
-.filter-select{background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:0 10px;height:36px;font-family:'Segoe UI',sans-serif;font-size:12.5px;color:var(--text-primary);cursor:pointer;outline:none;}
-.filter-select option{background:#112240;}
+.filter-select{background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:0 10px;height:36px;font-family:'Encode Sans', 'Segoe UI',sans-serif;font-size:12.5px;color:var(--text-primary);cursor:pointer;outline:none;}
+.filter-select option{background:#1f3156;}
 .results-count{font-size:11.5px;color:var(--text-muted);}
 
 /* Tabela */
@@ -138,7 +138,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .panel-title{font-size:13px;font-weight:600;}
 .table-wrap{overflow:auto;flex:1;}
 .prod-table{width:100%;border-collapse:collapse;}
-.prod-table th{padding:9px 14px;text-align:left;font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:.7px;text-transform:uppercase;border-bottom:1px solid var(--border);background:#112240;white-space:nowrap;cursor:pointer;user-select:none;position:sticky;top:0;z-index:2;}
+.prod-table th{padding:9px 14px;text-align:left;font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:.7px;text-transform:uppercase;border-bottom:1px solid var(--border);background:#1f3156;white-space:nowrap;cursor:pointer;user-select:none;position:sticky;top:0;z-index:2;}
 .prod-table th:hover{color:var(--text-primary);}
 .prod-table td{padding:10px 14px;font-size:12.5px;border-bottom:1px solid var(--border);color:var(--text-primary);white-space:nowrap;}
 .prod-table tr:last-child td{border-bottom:none;}
@@ -147,13 +147,13 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .sort-icon.active{opacity:1;color:var(--blue-light);}
 .bool-yes{background:rgba(0,201,167,.1);color:var(--teal);padding:2px 9px;border-radius:10px;font-size:11px;font-weight:600;}
 .bool-no{background:rgba(255,255,255,.06);color:var(--text-muted);padding:2px 9px;border-radius:10px;font-size:11px;font-weight:600;}
-.tipo-bag{background:rgba(45,106,255,.12);color:#7db3ff;padding:2px 9px;border-radius:10px;font-size:11px;font-weight:600;}
+.tipo-bag{background:rgba(12,183,242,.12);color:var(--blue-light);padding:2px 9px;border-radius:10px;font-size:11px;font-weight:600;}
 .tipo-sac{background:rgba(0,201,167,.1);color:var(--teal);padding:2px 9px;border-radius:10px;font-size:11px;font-weight:600;}
 .fluxo-text{font-size:11.5px;color:var(--text-muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;display:block;}
 .action-btns{display:flex;gap:5px;justify-content:center;}
-.btn-edit{background:rgba(45,106,255,.15);color:#7db3ff;border:none;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;font-family:'Segoe UI',sans-serif;cursor:pointer;transition:.15s;text-decoration:none;display:inline-flex;align-items:center;gap:4px;}
-.btn-edit:hover{background:rgba(45,106,255,.3);}
-.btn-del{background:rgba(239,68,68,.12);color:var(--red);border:none;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;font-family:'Segoe UI',sans-serif;cursor:pointer;transition:.15s;}
+.btn-edit{background:rgba(12,183,242,.15);color:var(--blue-light);border:none;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;font-family:'Encode Sans', 'Segoe UI',sans-serif;cursor:pointer;transition:.15s;text-decoration:none;display:inline-flex;align-items:center;gap:4px;}
+.btn-edit:hover{background:rgba(12,183,242,.3);}
+.btn-del{background:rgba(239,68,68,.12);color:var(--red);border:none;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;font-family:'Encode Sans', 'Segoe UI',sans-serif;cursor:pointer;transition:.15s;}
 .btn-del:hover{background:rgba(239,68,68,.25);}
 .vinc-badge{background:rgba(0,201,167,.08);color:var(--teal);font-size:11px;padding:2px 8px;border-radius:10px;font-weight:600;}
 .db-error{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:10px 16px;margin-bottom:14px;font-size:12.5px;color:#ef4444;display:flex;align-items:center;gap:8px;}

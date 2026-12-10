@@ -26,13 +26,13 @@ $PEDIDOS   = json_encode($pedidosJS, JSON_UNESCAPED_UNICODE);
 $MAQUINAS  = json_encode($plan['maquinas'], JSON_UNESCAPED_UNICODE);
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PCP — Ordens | DOMBAG</title>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);color:var(--text-primary);overflow:hidden;height:100vh;}
+body{font-family:'Encode Sans', 'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);color:var(--text-primary);overflow:hidden;height:100vh;}
 .app-wrapper{display:flex;height:100vh;overflow:hidden;}
 .main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
 .topbar{padding:14px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--blue-mid);flex-shrink:0;gap:12px;}
@@ -55,13 +55,13 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .alert-warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:8px;padding:10px 16px;font-size:12.5px;color:var(--amber);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
 .period-bar{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
 .period-bar span{font-size:12px;color:var(--text-muted);}
-.period-bar input[type=date]{background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:0 10px;height:34px;font-family:'Segoe UI',sans-serif;font-size:12.5px;color:var(--text-primary);outline:none;}
-.btn-refresh{padding:0 14px;height:34px;background:var(--blue-accent);border:none;border-radius:8px;color:#fff;font-family:'Segoe UI',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;}
+.period-bar input[type=date]{background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:0 10px;height:34px;font-family:'Encode Sans', 'Segoe UI',sans-serif;font-size:12.5px;color:var(--text-primary);outline:none;}
+.btn-refresh{padding:0 14px;height:34px;background:var(--blue-accent);border:none;border-radius:8px;color:#fff;font-family:'Encode Sans', 'Segoe UI',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;}
 .btn-refresh:hover{background:var(--blue-light);}
 .kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
 .kpi-mini{background:var(--card-bg);border:1px solid var(--border);border-radius:10px;padding:13px 16px;display:flex;align-items:center;gap:12px;}
 .kpi-mini-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-.kpi-mini.c-blue .kpi-mini-icon{background:rgba(45,106,255,.15);color:#7db3ff;}
+.kpi-mini.c-blue .kpi-mini-icon{background:rgba(12,183,242,.15);color:var(--blue-light);}
 .kpi-mini.c-teal .kpi-mini-icon{background:rgba(0,201,167,.12);color:var(--teal);}
 .kpi-mini.c-amb  .kpi-mini-icon{background:rgba(245,158,11,.12);color:var(--amber);}
 .kpi-mini.c-red  .kpi-mini-icon{background:rgba(239,68,68,.12);color:var(--red);}
@@ -70,12 +70,12 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap;}
 .toolbar-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .search-box{display:flex;align-items:center;gap:8px;background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:0 12px;height:36px;transition:border-color .15s;}
-.search-box:focus-within{border-color:rgba(45,106,255,.5);}
+.search-box:focus-within{border-color:rgba(12,183,242,.5);}
 .search-box svg{color:var(--text-muted);flex-shrink:0;}
-.search-box input{background:transparent;border:none;outline:none;font-family:'Segoe UI',sans-serif;font-size:13px;color:var(--text-primary);width:200px;}
+.search-box input{background:transparent;border:none;outline:none;font-family:'Encode Sans', 'Segoe UI',sans-serif;font-size:13px;color:var(--text-primary);width:200px;}
 .search-box input::placeholder{color:var(--text-muted);}
-.filter-select{background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:0 10px;height:36px;font-family:'Segoe UI',sans-serif;font-size:12.5px;color:var(--text-primary);cursor:pointer;outline:none;}
-.filter-select option{background:#112240;}
+.filter-select{background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:0 10px;height:36px;font-family:'Encode Sans', 'Segoe UI',sans-serif;font-size:12.5px;color:var(--text-primary);cursor:pointer;outline:none;}
+.filter-select option{background:#1f3156;}
 .pcp-layout{display:grid;grid-template-columns:1fr 290px;gap:16px;min-width:0;flex:1;min-height:0;}
 .pcp-layout>*{min-width:0;}
 .orders-panel{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;min-height:0;}
@@ -83,14 +83,14 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .panel-header{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
 .panel-title{font-size:13px;font-weight:600;}
 .pcp-table{width:100%;border-collapse:collapse;}
-.pcp-table th{padding:9px 14px;text-align:left;font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:.7px;text-transform:uppercase;border-bottom:1px solid var(--border);background:#112240;white-space:nowrap;cursor:pointer;user-select:none;position:sticky;top:0;z-index:2;}
+.pcp-table th{padding:9px 14px;text-align:left;font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:.7px;text-transform:uppercase;border-bottom:1px solid var(--border);background:#1f3156;white-space:nowrap;cursor:pointer;user-select:none;position:sticky;top:0;z-index:2;}
 .pcp-table th:hover{color:var(--text-primary);}
 .pcp-table td{padding:10px 14px;font-size:12.5px;border-bottom:1px solid var(--border);color:var(--text-primary);white-space:nowrap;}
 .pcp-table tr:last-child td{border-bottom:none;}
 .pcp-table tbody tr{cursor:pointer;}
 .pcp-table tbody tr:hover td{background:rgba(255,255,255,.03);}
-.pcp-table tbody tr.selected td{background:rgba(45,106,255,.1)!important;}
-.order-num{font-weight:700;color:#7db3ff;font-size:12px;}
+.pcp-table tbody tr.selected td{background:rgba(12,183,242,.1)!important;}
+.order-num{font-weight:700;color:var(--blue-light);font-size:12px;}
 .sort-icon{margin-left:3px;opacity:.4;font-size:9px;}
 .sort-icon.active{opacity:1;color:var(--blue-light);}
 .detail-panel{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;min-height:0;}
@@ -100,14 +100,14 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .detail-body{padding:16px 18px;overflow-y:auto;flex:1;}
 .detail-body::-webkit-scrollbar{width:3px;}
 .detail-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
-.det-num{font-size:18px;font-weight:700;color:#7db3ff;letter-spacing:-.5px;}
+.det-num{font-size:18px;font-weight:700;color:var(--blue-light);letter-spacing:-.5px;}
 .det-section{margin-bottom:14px;}
 .det-title{font-size:9.5px;font-weight:700;letter-spacing:1.2px;color:var(--text-muted);text-transform:uppercase;margin-bottom:8px;}
 .det-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
 .det-item label{font-size:10.5px;color:var(--text-muted);display:block;margin-bottom:2px;}
 .det-item span{font-size:12.5px;font-weight:500;}
 .fluxo-step{display:flex;align-items:center;gap:8px;font-size:12px;padding:6px 10px;background:rgba(255,255,255,.03);border-radius:6px;border:1px solid var(--border);margin-bottom:4px;}
-.fluxo-num{width:18px;height:18px;border-radius:50%;background:rgba(45,106,255,.2);color:#7db3ff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.fluxo-num{width:18px;height:18px;border-radius:50%;background:rgba(12,183,242,.2);color:var(--blue-light);font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
 .fluxo-info{flex:1;}.fluxo-maq{font-weight:600;}.fluxo-dates{font-size:10.5px;color:var(--text-muted);}
 .pill-risco{background:rgba(245,158,11,.12);color:var(--amber);padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;margin-left:4px;}
 .pill-ok-f{background:rgba(0,201,167,.1);color:var(--teal);padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;margin-left:4px;}
@@ -121,7 +121,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 @media(max-width:480px){.kpi-strip{grid-template-columns:1fr;}.toolbar-left{flex-direction:column;align-items:stretch;}.search-box input{width:100%;}}
 </style>
 
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 </head>
 <body>
@@ -243,7 +243,7 @@ const MAQUINAS = <?= $MAQUINAS ?>;
 
 let sortCol='prioridade',sortAsc=true,filtered=[...PEDIDOS],selIdx=null;
 function pillSt(s){if(s==='OK')return'<span class="status-pill ok">No Prazo</span>';if(s==='ATRASADO')return'<span class="status-pill danger">Atrasado</span>';if(s==='RISCO')return'<span class="status-pill warn">Risco</span>';if(s==='PENDENTE')return'<span class="status-pill warn">Pendente</span>';return'—';}
-function tipoPill(v){if(v==='BAG')return'<span style="background:rgba(45,106,255,.12);color:#7db3ff;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">BAG</span>';if(v==='SACARIA')return'<span style="background:rgba(0,201,167,.1);color:var(--teal);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">SAC</span>';return'—';}
+function tipoPill(v){if(v==='BAG')return'<span style="background:rgba(12,183,242,.12);color:var(--blue-light);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">BAG</span>';if(v==='SACARIA')return'<span style="background:rgba(0,201,167,.1);color:var(--teal);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">SAC</span>';return'—';}
 (function(){const dias=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'],meses=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],d=new Date();document.getElementById('topbar-date').textContent=dias[d.getDay()]+', '+d.getDate()+' de '+meses[d.getMonth()]+' de '+d.getFullYear();})();
 
 function kpis(){document.getElementById('k-total').textContent=PEDIDOS.length;document.getElementById('k-ok').textContent=PEDIDOS.filter(p=>p.status_prazo==='OK').length;document.getElementById('k-pend').textContent=PEDIDOS.filter(p=>p.status_prazo==='PENDENTE').length;document.getElementById('k-late').textContent=PEDIDOS.filter(p=>p.status_prazo==='ATRASADO').length;}

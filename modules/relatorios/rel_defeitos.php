@@ -60,7 +60,7 @@ $qsPdf = http_build_query($filters);
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Relatório de Defeitos | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   .filter-card {
@@ -75,7 +75,7 @@ $qsPdf = http_build_query($filters);
   }
   .filter-field input {
     height: 36px; padding: 0 10px; font-size: 12.5px; width: 100%; min-width: 0;
-    font-family: 'Segoe UI', sans-serif;
+    font-family: 'Encode Sans', 'Segoe UI', sans-serif;
   }
   .filter-actions { display: flex; gap: 12px; }
 
@@ -85,7 +85,7 @@ $qsPdf = http_build_query($filters);
     background: var(--card-bg); border: 1px solid var(--border);
     border-radius: var(--radius); padding: 12px 16px;
   }
-  .tot-card.tot-main { border-color: rgba(79,123,255,.35); background: rgba(36,83,212,.08); }
+  .tot-card.tot-main { border-color: rgba(12,183,242,.35); background: rgba(36,83,212,.08); }
   .tot-lbl { font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
   .tot-val { font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
   .tot-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
@@ -94,18 +94,18 @@ $qsPdf = http_build_query($filters);
   .rd-right  { text-align: right; white-space: nowrap; }
   .rd-num    { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .rd-zero   { color: var(--text-muted); }
-  .rd-op-col { font-weight: 700; color: #7db3ff; white-space: nowrap; }
+  .rd-op-col { font-weight: 700; color: var(--blue-light); white-space: nowrap; }
   .rd-cliente-col { min-width: 160px; font-weight: 500; }
   .rd-produto-col { min-width: 200px; }
   .rd-total td { font-weight: 700; border-top: 2px solid var(--border); }
   .rd-linha-op { cursor: pointer; }
   .rd-linha-op:hover td { background: var(--card-hover); }
-  .rd-linha-op:focus-visible { outline: 2px solid #7db3ff; outline-offset: -2px; }
+  .rd-linha-op:focus-visible { outline: 2px solid var(--blue-light); outline-offset: -2px; }
 
   /* ── Painel lateral: detalhe da OP ───────────────────────────────────────── */
   .rd-drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .2s ease; z-index: 300; }
   .rd-drawer-overlay.open { opacity: 1; pointer-events: all; }
-  .rd-drawer { position: fixed; top: 0; right: 0; height: 100vh; width: 560px; max-width: calc(100vw - 24px); background: var(--modal-bg, #152845); border-left: 1px solid var(--border); box-shadow: -12px 0 40px rgba(0,0,0,.45); transform: translateX(100%); transition: transform .25s ease; z-index: 301; display: flex; flex-direction: column; }
+  .rd-drawer { position: fixed; top: 0; right: 0; height: 100vh; width: 560px; max-width: calc(100vw - 24px); background: var(--modal-bg, #22365d); border-left: 1px solid var(--border); box-shadow: -12px 0 40px rgba(0,0,0,.45); transform: translateX(100%); transition: transform .25s ease; z-index: 301; display: flex; flex-direction: column; }
   .rd-drawer.open { transform: translateX(0); }
   .rd-drawer-head { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-shrink: 0; }
   .rd-drawer-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
@@ -128,7 +128,7 @@ $qsPdf = http_build_query($filters);
   .rd-filtro { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
   .rd-filtro button { font: inherit; font-size: 12px; font-weight: 600; padding: 5px 12px; min-height: 32px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; }
   .rd-filtro button:hover { background: var(--card-hover); color: var(--text-primary); }
-  .rd-filtro button.ativo { background: rgba(79,123,255,.16); border-color: rgba(79,123,255,.5); color: var(--text-primary); }
+  .rd-filtro button.ativo { background: rgba(12,183,242,.16); border-color: rgba(12,183,242,.5); color: var(--text-primary); }
   .rd-filtro button.pendente.ativo   { background: rgba(240,166,56,.16); border-color: rgba(240,166,56,.5); }
   .rd-filtro button.corrigida.ativo  { background: rgba(0,201,167,.14); border-color: rgba(0,201,167,.45); }
   .rd-filtro button.descartada.ativo { background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.45); }

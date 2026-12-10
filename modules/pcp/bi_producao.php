@@ -316,24 +316,24 @@ if (!$pg) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt-br" data-theme="escuro">
+<html lang="pt-br" data-theme="escuro" data-tema-fixo>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BI da Produção | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   :root {
-    --biz-bg: #05070a;
-    --biz-card: #0d1117;
-    --biz-card2: #10161d;
+    --biz-bg: #0e1729;
+    --biz-card: #172440;
+    --biz-card2: #1f3156;
     --biz-border: rgba(255,255,255,.09);
     --biz-orange: #f0a638;
-    --biz-teal: #58d6c9;
-    --biz-teal-2: #34b6a8;
-    --biz-text: #eef2f7;
-    --biz-muted: #8fa0b3;
+    --biz-teal: #22ffe4;
+    --biz-teal-2: #12c9b4;
+    --biz-text: #eef2f8;
+    --biz-muted: #93a5c4;
     /* Largura de referência do painel: o #bizDashboard é sempre desenhado
        nessa largura fixa e depois escalado (JS: biApplyScale) pra caber no
        espaço real disponível — é isso que garante a mesma aparência em
@@ -392,7 +392,7 @@ if (!$pg) {
     width: var(--bi-ref-w);
     display: flex; flex-direction: column; gap: 16px;
     background: var(--biz-bg); border-width: 0; border-radius: 0;
-    padding: 26px 28px; color: var(--biz-text); font-family: 'Segoe UI', sans-serif;
+    padding: 26px 28px; color: var(--biz-text); font-family: 'Encode Sans', 'Segoe UI', sans-serif;
     box-shadow: none; box-sizing: border-box;
     flex-shrink: 0; transform-origin: center center;
   }
@@ -410,7 +410,7 @@ if (!$pg) {
   .biz-kpi-mini-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
   .biz-kpi-mini { border-left: 3px solid var(--biz-teal); background: var(--biz-card2); border-radius: 8px; padding: 12px; min-width: 0; }
   .biz-kpi-mini.k-teal  { border-left-color: var(--biz-teal); }
-  .biz-kpi-mini.k-blue  { border-left-color: #3aa7ff; }
+  .biz-kpi-mini.k-blue  { border-left-color: #0cb7f2; }
   .biz-kpi-mini.k-amber { border-left-color: var(--biz-orange); }
   .biz-kpi-mini.k-red   { border-left-color: #f0645f; }
   .biz-kpi-mini-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--biz-muted); overflow-wrap: anywhere; }
@@ -420,7 +420,7 @@ if (!$pg) {
   .biz-card { background: var(--biz-card); border: 1px solid var(--biz-border); border-radius: 14px; padding: 16px 20px 18px; box-shadow: 0 10px 24px -16px rgba(0,0,0,.5); min-width: 0; }
   .biz-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--biz-border); }
   .biz-card-head h2 { font-size: 12.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--biz-muted); }
-  .biz-count-badge { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 20px; background: rgba(88,214,201,.12); color: var(--biz-teal); }
+  .biz-count-badge { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 20px; background: rgba(34,255,228,.12); color: var(--biz-teal); }
 
   /* ── Widgets opcionais escondidos pela configuração do painel ── */
   .biz-widget-hidden { display: none !important; }
@@ -444,7 +444,7 @@ if (!$pg) {
   .biz-widget-modal {
     background: var(--biz-card); border: 1px solid var(--biz-border); border-radius: 14px;
     padding: 22px 24px; width: 420px; max-width: calc(100vw - 32px); color: var(--biz-text);
-    font-family: 'Segoe UI', sans-serif; box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    font-family: 'Encode Sans', 'Segoe UI', sans-serif; box-shadow: 0 20px 60px rgba(0,0,0,.5);
   }
   .biz-widget-modal h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
   .biz-widget-modal p { font-size: 12px; color: var(--biz-muted); margin-bottom: 14px; }
@@ -473,14 +473,14 @@ if (!$pg) {
      encolhe, então o "1fr" naturalmente diminui a altura das linhas junto. */
   .biz-ops-list { display: grid; grid-template-columns: 1fr; grid-auto-rows: min-content; gap: 10px; flex: 1 1 auto; min-height: 0; overflow: hidden; position: relative; }
   .biz-op-item { display: flex; flex-direction: column; justify-content: center; min-width: 0; border: 1px solid var(--biz-border); border-radius: 10px; padding: 14px; background: var(--biz-card2); transition: border-color .15s; }
-  .biz-op-item:hover { border-color: rgba(88,214,201,.35); }
+  .biz-op-item:hover { border-color: rgba(34,255,228,.35); }
   .biz-op-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 8px; margin-bottom: 6px; }
   .biz-op-name { font-size: 15px; font-weight: 600; color: var(--biz-text); overflow-wrap: anywhere; }
   .biz-op-sub { font-size: 12.5px; color: var(--biz-muted); margin-top: 1px; }
   .biz-op-pct { font-size: 15px; font-weight: 700; color: var(--biz-teal); flex-shrink: 0; }
   .biz-op-pct.over { color: var(--biz-orange); }
   .biz-op-bar { height: 9px; background: rgba(255,255,255,.07); border-radius: 5px; overflow: hidden; }
-  .biz-op-fill { height: 100%; border-radius: 5px; background: linear-gradient(90deg,#3aa7ff,#58d6c9); transition: width .3s ease; }
+  .biz-op-fill { height: 100%; border-radius: 5px; background: linear-gradient(90deg,#0cb7f2,#22ffe4); transition: width .3s ease; }
   .biz-op-fill.over { background: linear-gradient(90deg,#f0a638,#fbbf24); }
   .biz-op-nums { margin-top: 5px; font-size: 11px; color: var(--biz-muted); text-align: right; }
   .biz-op-nums strong { color: var(--biz-text); font-weight: 600; }
@@ -491,13 +491,13 @@ if (!$pg) {
   .biz-ind-meta { font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--biz-muted); margin-left: 6px; }
   .biz-ind-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .biz-ind-item { border: 1px solid var(--biz-border); border-radius: 10px; padding: 12px 14px; background: var(--biz-card2); min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-  .biz-ind-item.hit { border-color: rgba(45,106,255,.5); background: rgba(45,106,255,.1); }
+  .biz-ind-item.hit { border-color: rgba(12,183,242,.5); background: rgba(12,183,242,.1); }
   .biz-ind-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .biz-ind-name { font-size: 14px; font-weight: 600; color: var(--biz-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .biz-ind-item.hit .biz-ind-name { color: #7db3ff; }
+  .biz-ind-item.hit .biz-ind-name { color: var(--blue-light); }
   .biz-ind-qtd { font-size: 18px; font-weight: 700; color: var(--biz-teal); font-variant-numeric: tabular-nums; flex-shrink: 0; }
   .biz-ind-qtd small { font-size: 11px; font-weight: 500; color: var(--biz-muted); }
-  .biz-ind-item.hit .biz-op-fill { background: linear-gradient(90deg,#2d6aff,#58d6c9); }
+  .biz-ind-item.hit .biz-op-fill { background: linear-gradient(90deg,#0cb7f2,#22ffe4); }
   .biz-ind-op { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: var(--biz-teal); min-width: 0; }
   .biz-ind-op span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .biz-ind-op.off { color: var(--biz-muted); font-weight: 500; }
@@ -513,7 +513,7 @@ if (!$pg) {
   .biz-meta-hint { font-size: 11px; color: var(--biz-muted); margin-top: 8px; font-weight: 400; text-align: center; }
   .biz-meta-form { display: none; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
   .biz-meta-form.open { display: flex; }
-  .biz-meta-form input { height: 30px; width: 110px; padding: 0 8px; font-size: 13px; font-weight: 400; font-family: 'Segoe UI', sans-serif; border-radius: 7px; border: 1px solid var(--biz-border); background: var(--biz-card2); color: var(--biz-text); }
+  .biz-meta-form input { height: 30px; width: 110px; padding: 0 8px; font-size: 13px; font-weight: 400; font-family: 'Encode Sans', 'Segoe UI', sans-serif; border-radius: 7px; border: 1px solid var(--biz-border); background: var(--biz-card2); color: var(--biz-text); }
   .biz-meta-form button { height: 30px; padding: 0 10px; font-size: 12px; font-weight: 500; border-radius: 7px; border: none; cursor: pointer; }
   .biz-meta-save { background: var(--biz-teal); color: #04231c; }
   .biz-meta-cancel { background: transparent; color: var(--biz-muted); border: 1px solid var(--biz-border) !important; }
@@ -541,11 +541,11 @@ if (!$pg) {
 
   /* ── Indicador "ao vivo" ── */
   .biz-live { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--biz-teal); }
-  .biz-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--biz-teal); box-shadow: 0 0 0 0 rgba(88,214,201,.6); animation: bizPulse 1.8s infinite; }
+  .biz-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--biz-teal); box-shadow: 0 0 0 0 rgba(34,255,228,.6); animation: bizPulse 1.8s infinite; }
   @keyframes bizPulse {
-    0%   { box-shadow: 0 0 0 0 rgba(88,214,201,.55); }
-    70%  { box-shadow: 0 0 0 7px rgba(88,214,201,0); }
-    100% { box-shadow: 0 0 0 0 rgba(88,214,201,0); }
+    0%   { box-shadow: 0 0 0 0 rgba(34,255,228,.55); }
+    70%  { box-shadow: 0 0 0 7px rgba(34,255,228,0); }
+    100% { box-shadow: 0 0 0 0 rgba(34,255,228,0); }
   }
 
   /* ── Modo tela cheia: esconde sidebar/topbar, dando mais espaço real pro
@@ -566,7 +566,7 @@ if (!$pg) {
   .biz-fs-exit {
     display: none; position: fixed; top: 10px; right: 10px; z-index: 1000;
     width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.15);
-    background: rgba(15,32,64,.75); color: #e8edf5; cursor: pointer;
+    background: rgba(31,49,86,.75); color: #eef2f8; cursor: pointer;
     align-items: center; justify-content: center; opacity: .55;
   }
   .biz-fs-exit:hover, .biz-fs-exit:active { opacity: 1; }
@@ -755,7 +755,7 @@ function biRenderGauge(svgId, pct, colorFrom, colorTo) {
     </defs>
     <path d="${d}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="18" stroke-linecap="round" pathLength="100"/>
     ${fgPath}
-    <text x="150" y="135" text-anchor="middle" fill="#eef2f7" font-size="28" font-weight="600">${pct === null ? '—' : biFmt(pct, 2) + '%'}</text>
+    <text x="150" y="135" text-anchor="middle" fill="#eef2f8" font-size="28" font-weight="600">${pct === null ? '—' : biFmt(pct, 2) + '%'}</text>
   `;
 }
 
@@ -778,7 +778,7 @@ function biRenderChart(meses, valores) {
   const max = Math.max(1, ...valores);
 
   if (!valores.some(v => v > 0)) {
-    svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" class="biz-empty-msg" fill="#8fa0b3" font-size="14">Sem dados de produção para o período.</text>`;
+    svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" class="biz-empty-msg" fill="#93a5c4" font-size="14">Sem dados de produção para o período.</text>`;
     return;
   }
 
@@ -795,17 +795,17 @@ function biRenderChart(meses, valores) {
   let svgHtml = `
     <defs>
       <linearGradient id="biAreaGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#58d6c9" stop-opacity="0.35"/>
-        <stop offset="100%" stop-color="#58d6c9" stop-opacity="0"/>
+        <stop offset="0%" stop-color="#22ffe4" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#22ffe4" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <path d="${areaPath}" fill="url(#biAreaGrad)" stroke="none"/>
-    <path d="${linePath}" fill="none" stroke="#58d6c9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${linePath}" fill="none" stroke="#22ffe4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   `;
 
   points.forEach((p, i) => {
     const labelY = Math.max(14, p.y - 14);
-    svgHtml += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#0d1117" stroke="#58d6c9" stroke-width="2"/>`;
+    svgHtml += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#172440" stroke="#22ffe4" stroke-width="2"/>`;
     svgHtml += `<text x="${p.x.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" class="biz-chart-value">${biFmt(p.v, 0)}</text>`;
     svgHtml += `<text x="${p.x.toFixed(1)}" y="${H - MB + 22}" text-anchor="middle" class="biz-chart-axis">${meses[i]}</text>`;
   });
@@ -1023,7 +1023,7 @@ function biRenderAll(data) {
   biMetaAtual = Number(data.meta || 0);
 
   const pct = biMetaAtual > 0 ? Math.round((data.mes_produzido / biMetaAtual) * 100) : 0;
-  biRenderGauge('biGaugeMeta', biMetaAtual > 0 ? pct : 0, '#3aa7ff', '#58d6c9');
+  biRenderGauge('biGaugeMeta', biMetaAtual > 0 ? pct : 0, '#0cb7f2', '#22ffe4');
 
   const upd = document.getElementById('biUpdatedAt');
   if (upd) upd.textContent = data.atualizado_em || '';

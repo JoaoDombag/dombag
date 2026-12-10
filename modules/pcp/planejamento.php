@@ -206,12 +206,12 @@ $js_status = json_encode(STATUS_PROD);
 $js_cats = json_encode(CATEGORIAS);
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Planejamento de Produção | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
 .content{overflow-y:auto;overflow-x:hidden;}
@@ -230,7 +230,7 @@ $js_cats = json_encode(CATEGORIAS);
 
 /* Tabela dentro da categoria */
 .cat-table{width:100%;border-collapse:collapse;}
-.cat-table th{padding:8px 14px;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--text-muted);border-bottom:1px solid var(--border);background:#112240;white-space:nowrap;text-align:left;position:sticky;top:0;z-index:2;}
+.cat-table th{padding:8px 14px;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--text-muted);border-bottom:1px solid var(--border);background:#1f3156;white-space:nowrap;text-align:left;position:sticky;top:0;z-index:2;}
 .cat-table td{padding:10px 14px;font-size:12.5px;border-bottom:1px solid var(--border);vertical-align:middle;}
 .cat-table tr:last-child td{border-bottom:none;}
 .cat-table tbody tr{transition:background .1s;}
@@ -244,34 +244,34 @@ $js_cats = json_encode(CATEGORIAS);
 
 /* Status select inline */
 .status-sel{height:30px;padding:0 8px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:6px;color:var(--text-primary);font-family:inherit;font-size:12px;cursor:pointer;outline:none;min-width:180px;transition:border-color .15s;}
-.status-sel:focus{border-color:rgba(45,106,255,.5);}
+.status-sel:focus{border-color:rgba(12,183,242,.5);}
 .status-sel.saving{opacity:.6;}
 
 /* Status pills */
 .sp{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;}
 .sp::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;}
 .sp-pend{background:rgba(245,158,11,.1);color:var(--amber);}
-.sp-prod{background:rgba(45,106,255,.1);color:#7db3ff;}
+.sp-prod{background:rgba(12,183,242,.1);color:var(--blue-light);}
 .sp-exp {background:rgba(167,139,250,.1);color:var(--purple);}
 .sp-fin {background:rgba(0,201,167,.1);color:var(--teal);}
 
 /* Cores por categoria */
-.c-bsi  {background:#2d6aff;}
+.c-bsi  {background:#0cb7f2;}
 .c-bci  {background:#a78bfa;}
-.c-btsi {background:#38bdf8;}
+.c-btsi {background:#0cb7f2;}
 .c-btci {background:#fbbf24;}
 .c-ssi  {background:#00c9a7;}
 .c-sci  {background:#ef4444;}
-.c-nc   {background:#7a90b0;}
+.c-nc   {background:#93a5c4;}
 
 /* Obs popup */
 .obs-btn{background:transparent;border:none;cursor:pointer;color:var(--text-muted);padding:2px 4px;border-radius:4px;display:inline-flex;align-items:center;}
 .obs-btn:hover{background:rgba(255,255,255,.06);color:var(--text-primary);}
 .obs-input{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:6px;padding:4px 8px;color:var(--text-primary);font-family:inherit;font-size:12px;outline:none;min-height:32px;resize:none;}
-.obs-input:focus{border-color:rgba(45,106,255,.5);}
+.obs-input:focus{border-color:rgba(12,183,242,.5);}
 
 /* Prioridade badge */
-.prio-num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;background:rgba(45,106,255,.1);color:#7db3ff;font-size:11px;font-weight:800;}
+.prio-num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;background:rgba(12,183,242,.1);color:var(--blue-light);font-size:11px;font-weight:800;}
 
 /* Tipo Amostra */
 .tipo-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:700;white-space:nowrap;}
@@ -297,7 +297,7 @@ $js_cats = json_encode(CATEGORIAS);
 .td-entrega .obs-btn{opacity:0;transition:opacity .15s;}
 .td-entrega:hover .obs-btn{opacity:1;}
 .entrega-input{height:28px;padding:0 6px;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:6px;color:var(--text-primary);font-family:inherit;font-size:12px;outline:none;width:130px;transition:border-color .15s;}
-.entrega-input:focus{border-color:rgba(45,106,255,.5);}
+.entrega-input:focus{border-color:rgba(12,183,242,.5);}
 @media(max-width:900px){.filter-bar{flex-direction:column;align-items:stretch;}.status-sel{min-width:0;width:100%;}.entrega-input{width:100%;}}
 @media(max-width:640px){.prog-bar-wrap{width:60px;}}
 .cat-section{min-width:0;}
@@ -479,7 +479,7 @@ foreach ($kpiDefs as $kd):
                 </td>
                 <td><span class="prio-num"><?= $idx + 1 ?></span></td>
                 <td>
-                  <strong style="color:#7db3ff;"><?= htmlspecialchars($item['ven_codigo_yzidro']) ?></strong>
+                  <strong style="color:var(--blue-light);"><?= htmlspecialchars($item['ven_codigo_yzidro']) ?></strong>
                 </td>
                 <td>
                   <div style="font-weight:600;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"

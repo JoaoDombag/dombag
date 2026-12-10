@@ -213,7 +213,7 @@ table {
     font-size: 9px;
 }
 th {
-    background: #1a1a2e;
+    background: #324a78;
     color: #fff;
     padding: 5px 7px;
     text-align: left;
@@ -256,11 +256,13 @@ tr.negativo td {
     @page { margin: 12mm 10mm; size: A4 landscape; }
 }
 </style>
+<?php include $_SERVER['DOCUMENT_ROOT'] . '/shared/marca_impressao.php'; ?>
 </head>
 <body>
 
 <div class="header">
   <div>
+    <?= dombagLogoImpressao() ?>
     <div class="header-title">DOMBAG — Relatório de Estoque Futuro</div>
     <div class="header-sub">Estoque atual + pedidos pendentes − reservado · Ano corrente · ERP Yzidro</div>
     <div class="header-sub" style="margin-top:3px;">Filtros: <?= pdfEsc($filtroStr) ?></div>

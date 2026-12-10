@@ -74,7 +74,7 @@ function esc($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Widgets do Dashboard | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
 .tip { font-size:12px; color:var(--text-muted); margin-bottom:20px; line-height:1.6; }
@@ -98,19 +98,19 @@ function esc($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-
   user-select: none;
 }
 .widget-card:hover { background: var(--card-hover); }
-.widget-card.active { border-color: rgba(45,106,255,.45); }
+.widget-card.active { border-color: rgba(12,183,242,.45); }
 .widget-card.inactive { opacity: .55; }
 
 .widget-icon {
   width: 38px; height: 38px;
   border-radius: 9px;
-  background: rgba(45,106,255,.1);
+  background: rgba(12,183,242,.1);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
-  color: #7db3ff;
+  color: var(--blue-light);
   transition: background .15s;
 }
-.widget-card.active .widget-icon { background: rgba(45,106,255,.18); }
+.widget-card.active .widget-icon { background: rgba(12,183,242,.18); }
 
 .widget-info { flex: 1; min-width: 0; }
 .widget-label { font-size: 13px; font-weight: 600; color: var(--text-primary); }
@@ -129,8 +129,8 @@ function esc($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-
   width: 14px; height: 14px; border-radius: 999px;
   background: var(--text-muted); transition: transform .2s, background .2s;
 }
-.widget-toggle input:checked + .toggle-track { background: rgba(45,106,255,.25); border-color: rgba(45,106,255,.5); }
-.widget-toggle input:checked + .toggle-track .toggle-thumb { transform: translateX(16px); background: #4f7bff; }
+.widget-toggle input:checked + .toggle-track { background: rgba(12,183,242,.25); border-color: rgba(12,183,242,.5); }
+.widget-toggle input:checked + .toggle-track .toggle-thumb { transform: translateX(16px); background: #0cb7f2; }
 
 /* Drag handle */
 .drag-handle { display:flex; align-items:center; color:var(--text-muted); cursor:grab; padding:0 4px 0 0; flex-shrink:0; opacity:.45; transition:opacity .15s; }
@@ -139,7 +139,7 @@ function esc($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-
 .widget-card.bloqueado:hover { background: var(--card-bg); }
 .widget-card.bloqueado .drag-handle { display:none; }
 .widget-card.dragging { opacity:.4; border-style:dashed; }
-.widget-card.drag-over { border-color:rgba(45,106,255,.6); background:var(--card-hover); }
+.widget-card.drag-over { border-color:rgba(12,183,242,.6); background:var(--card-hover); }
 
 @media(max-width:600px) { .widgets-grid { grid-template-columns: 1fr; } }
 

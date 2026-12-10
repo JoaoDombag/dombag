@@ -78,27 +78,34 @@ session_write_close();
   /* 1rem = 20px em 1920×1080 e proporcional abaixo; o JS refina em telas que
      não são 16:9. */
   html { font-size: 1.852vh; }
-  html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: #05070a; }
-  body { color: #eef2f7; font-family: "LG Smart UI", "Segoe UI", Roboto, Arial, sans-serif; }
+  html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: #0e1729; }
+  /* Identidade visual: Encode Sans (TTF, aceito pelo webOS 3.5) e logo V1 branco */
+  @font-face { font-family: "Encode Sans"; src: url("/public/fonts/EncodeSans-Regular.ttf") format("truetype"); font-weight: 400; }
+  @font-face { font-family: "Encode Sans"; src: url("/public/fonts/EncodeSans-SemiBold.ttf") format("truetype"); font-weight: 600; }
+  @font-face { font-family: "Encode Sans"; src: url("/public/fonts/EncodeSans-Bold.ttf") format("truetype"); font-weight: 700; }
+  @font-face { font-family: "Encode Sans"; src: url("/public/fonts/EncodeSans-Bold.ttf") format("truetype"); font-weight: 800; }
+  @font-face { font-family: "Encode Sans SemiExpanded"; src: url("/public/fonts/EncodeSansSemiExpanded-ExtraBold.ttf") format("truetype"); font-weight: 800; }
+  body { color: #eef2f8; font-family: "Encode Sans", "LG Smart UI", "Segoe UI", Roboto, Arial, sans-serif; }
   * { box-sizing: border-box; }
 
   #tela { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; height: 100%; padding: .7rem 1rem; }
 
   /* ── Topo ── */
   #topo { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-bottom: .4rem; }
-  #titulo { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; font-size: 1.5rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #hora { font-size: 1.05rem; font-weight: 700; color: #8fa0b3; margin-left: 1.2rem; white-space: nowrap; }
-  #selo { font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; padding: .25rem .9rem; border-radius: 2rem; margin-left: 1.2rem; white-space: nowrap; background: #1a2430; color: #8fa0b3; }
-  .ok #selo { background: #123a36; color: #58d6c9; }
+  #logo { display: block; height: 2rem; width: auto; margin-right: 1.1rem; padding-right: 1.1rem; border-right: 2px solid #324a78; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+  #titulo { font-family: "Encode Sans SemiExpanded", "Encode Sans", "LG Smart UI", sans-serif; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; font-size: 1.5rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #hora { font-size: 1.05rem; font-weight: 700; color: #93a5c4; margin-left: 1.2rem; white-space: nowrap; }
+  #selo { font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; padding: .25rem .9rem; border-radius: 2rem; margin-left: 1.2rem; white-space: nowrap; background: #263c66; color: #93a5c4; }
+  .ok #selo { background: #123a36; color: #22ffe4; }
   .desatualizado #selo { background: #4a3208; color: #ffc766; }
   .erro #selo { background: #4d1a1a; color: #ff9a9a; }
-  .demo #selo { background: #ffc766; color: #05070a; }
-  #btnTela { display: none; margin-left: 1.2rem; font: inherit; font-size: 1rem; font-weight: 700; color: #eef2f7; background: #10161d; border: 2px solid #2b3540; border-radius: .5rem; padding: .25rem .8rem; }
-  #btnTela:focus { outline: none; border-color: #58d6c9; }
+  .demo #selo { background: #ffc766; color: #0e1729; }
+  #btnTela { display: none; margin-left: 1.2rem; font: inherit; font-size: 1rem; font-weight: 700; color: #eef2f8; background: #1f3156; border: 2px solid #2b3540; border-radius: .5rem; padding: .25rem .8rem; }
+  #btnTela:focus { outline: none; border-color: #22ffe4; }
 
   /* ── Legenda: discreta, no canto inferior esquerdo ── */
   #legenda { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-top: .25rem; font-size: .7rem; font-weight: 600; color: #a9b6c4; }
-  .legGrupo { margin: 0 .45rem 0 .6rem; font-weight: 800; color: #eef2f7; white-space: nowrap; }
+  .legGrupo { margin: 0 .45rem 0 .6rem; font-weight: 800; color: #eef2f8; white-space: nowrap; }
   .legGrupo:first-child { margin-left: 0; }
   .leg { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-right: .7rem; white-space: nowrap; }
   .leg i { display: block; width: 1.6rem; height: .7rem; margin-right: .3rem; border-radius: .12rem; border: 1px solid #a9b6c4; }
@@ -108,10 +115,10 @@ session_write_close();
   .leg .parcial { border-style: dashed; background: #a9b6c4; background: linear-gradient(90deg, #a9b6c4 45%, transparent 45%); }
   .leg .cumprido { background: #a9b6c4; }
   .leg .abaixo { border-color: #ef4444; }
-  .leg .agora { border-color: #58d6c9; }
+  .leg .agora { border-color: #22ffe4; }
   .leg .inicio { background: #a3e635; border-color: #a3e635; }
-  .leg .finalizado { background: #38bdf8; border-color: #38bdf8; }
-  #vazio { display: none; margin-left: auto; padding-left: .6rem; font-size: .7rem; color: #8fa0b3; white-space: nowrap; }
+  .leg .finalizado { background: #0cb7f2; border-color: #0cb7f2; }
+  #vazio { display: none; margin-left: auto; padding-left: .6rem; font-size: .7rem; color: #93a5c4; white-space: nowrap; }
 
   /* ── Aviso de dados desatualizados / erro ── */
   #aviso { display: none; -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-bottom: .4rem; padding: .45rem 1rem; border-radius: .6rem; font-size: 1.1rem; font-weight: 700; }
@@ -123,11 +130,11 @@ session_write_close();
   #corpo { display: -webkit-flex; display: flex; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; }
 
   /* ── Calendário: fim de semana mais estreito, como na página original ── */
-  #calendario { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; min-height: 0; background: #0d1117; border: 1px solid #222a33; border-radius: .6rem; overflow: hidden; }
+  #calendario { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; min-height: 0; background: #172440; border: 1px solid #222a33; border-radius: .6rem; overflow: hidden; }
   .desatualizado #grade, .desatualizado #latLista { opacity: .6; }
 
   /* ── Painel de hoje: o que está agendado e em produção no dia ── */
-  #lateral { display: none; -webkit-flex-direction: column; flex-direction: column; -webkit-flex: 0 0 24rem; flex: 0 0 24rem; width: 24rem; min-height: 0; margin-left: .7rem; padding: .5rem .6rem; background: #0d1117; border: 3px solid #2d6aff; border-radius: .6rem; overflow: hidden; }
+  #lateral { display: none; -webkit-flex-direction: column; flex-direction: column; -webkit-flex: 0 0 24rem; flex: 0 0 24rem; width: 24rem; min-height: 0; margin-left: .7rem; padding: .5rem .6rem; background: #172440; border: 3px solid #0cb7f2; border-radius: .6rem; overflow: hidden; }
   #latTitulo { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 1.4rem; font-weight: 900; color: #fff; white-space: nowrap; }
   #latSomas { -webkit-flex: 0 0 auto; flex: 0 0 auto; padding-bottom: .35rem; margin-bottom: .1rem; border-bottom: 1px solid #222a33; font-size: .95rem; font-weight: 800; }
   #latSomas div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -136,10 +143,10 @@ session_write_close();
   #latLista { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; overflow: hidden; }
   #latLista .cartao { margin-top: .35em; padding: .25em .5em .25em .75em; }
   #latLista .cartao .faixa { width: .3em; }
-  #latVazio { margin-top: 1rem; text-align: center; font-size: 1.1rem; font-weight: 700; color: #8fa0b3; }
-  .verPainel { margin-top: .15em; font-size: .8em; font-weight: 700; color: #7fa8ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #latVazio { margin-top: 1rem; text-align: center; font-size: 1.1rem; font-weight: 700; color: #93a5c4; }
+  .verPainel { margin-top: .15em; font-size: .8em; font-weight: 700; color: #5fd0f7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .semana { display: -webkit-flex; display: flex; }
-  #cabecalho { -webkit-flex: 0 0 auto; flex: 0 0 auto; border-bottom: 1px solid #222a33; font-size: .95rem; font-weight: 700; color: #8fa0b3; }
+  #cabecalho { -webkit-flex: 0 0 auto; flex: 0 0 auto; border-bottom: 1px solid #222a33; font-size: .95rem; font-weight: 700; color: #93a5c4; }
   #cabecalho div { padding: .2rem .5rem; }
   .col { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; }
   .col.fds { -webkit-flex: .72 1 0; flex: .72 1 0; }
@@ -147,31 +154,31 @@ session_write_close();
 
   .dia { position: relative; padding: .15em .25em; border-right: 1px solid #222a33; border-bottom: 1px solid #222a33; overflow: hidden; }
   .dia:last-child { border-right: 0; }
-  .dia.fds { background: #10151c; }
-  .dia.outro { background: #141a22; }
+  .dia.fds { background: #18263f; }
+  .dia.outro { background: #1b2b4b; }
   .dia.outro .num, .dia.outro .cartao { opacity: .55; }
-  .dia.hoje { border: 3px solid #2d6aff; }
+  .dia.hoje { border: 3px solid #0cb7f2; }
   .topoDia { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; line-height: 1.3; height: 1.3em; white-space: nowrap; overflow: hidden; }
-  .num { font-weight: 700; color: #8fa0b3; }
+  .num { font-weight: 700; color: #93a5c4; }
   .hoje .num { color: #fff; font-weight: 900; }
   .somaBag { color: #4ade80; font-weight: 800; margin-left: .5em; }
   .somaSac { color: #c084fc; font-weight: 800; margin-left: .5em; }
 
-  .marco { margin-top: .15em; padding: 0 .3em; border-radius: .2em; font-size: .8em; font-weight: 700; line-height: 1.25; color: #eef2f7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .marco { margin-top: .15em; padding: 0 .3em; border-radius: .2em; font-size: .8em; font-weight: 700; line-height: 1.25; color: #eef2f8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* A etapa é a cor do fundo (legenda "Pedido"); a borda é o tipo */
   .marco.inicio { background: rgba(163,230,53,.32); border-left: .25em solid #a3e635; }
-  .marco.finalizado { background: rgba(56,189,248,.35); border-left: .25em solid #38bdf8; }
+  .marco.finalizado { background: rgba(12,183,242,.35); border-left: .25em solid #0cb7f2; }
   .marco.BAG { border-left-color: #22c55e; }
   .marco.SACARIA { border-left-color: #a855f7; }
   .marcoSub { font-size: .85em; font-weight: 600; color: #a9b6c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .marcoSub.pendente { color: #fbbf24; }
   .dia.outro .marco { opacity: .55; }
 
-  .cartao { position: relative; overflow: hidden; margin-top: .2em; padding: .1em .35em .1em .5em; border-radius: .25em; border: 1px solid #36404c; background: #161d26; line-height: 1.2; }
+  .cartao { position: relative; overflow: hidden; margin-top: .2em; padding: .1em .35em .1em .5em; border-radius: .25em; border: 1px solid #36404c; background: #22365d; line-height: 1.2; }
   .cartao.agendado { border-style: dashed; }
   .cartao.abaixo { border-color: #ef4444; }
-  .cartao.agora { border: 1px solid #58d6c9; }
-  .agora .cliCard:before { content: '\25CF\00A0'; color: #58d6c9; }
+  .cartao.agora { border: 1px solid #22ffe4; }
+  .agora .cliCard:before { content: '\25CF\00A0'; color: #22ffe4; }
   .cartao .faixa { position: absolute; left: 0; top: 0; bottom: 0; width: .2em; }
   .cartao.BAG .faixa { background: #22c55e; }
   .cartao.SACARIA .faixa { background: #a855f7; }
@@ -191,7 +198,7 @@ session_write_close();
   .compacto .detCard { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: .5em; }
   .compacto .avisoCard { -webkit-flex: 0 0 100%; flex: 0 0 100%; }
 
-  #estado { margin: auto; padding: 1rem; text-align: center; font-size: 1.6rem; font-weight: 700; color: #8fa0b3; }
+  #estado { margin: auto; padding: 1rem; text-align: center; font-size: 1.6rem; font-weight: 700; color: #93a5c4; }
 
   /* ── Diagnóstico (?diag=1) ── */
   #diag { display: none; position: fixed; left: 0; right: 0; bottom: 0; max-height: 45%; overflow: hidden; margin: 0; padding: .5rem .8rem; background: #000; border-top: 2px solid #ffc766; color: #d6e0ea; font: .8rem/1.3 monospace; white-space: pre-wrap; word-wrap: break-word; }
@@ -227,6 +234,7 @@ setTimeout(function () {
 
 <div id="tela">
   <div id="topo">
+    <img id="logo" src="/public/img/marca/logo-horizontal-branco.png" alt="Dom Bag">
     <div id="titulo">Agendamento de Produção</div>
     <div id="hora"></div>
     <div id="selo">Carregando</div>

@@ -589,12 +589,12 @@ $totalVendas = count($vendas);
 $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pedidos ERP Yzidro | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   /* KPIs */
@@ -628,7 +628,7 @@ $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
     font-size: 11px; font-weight: 600; text-transform: uppercase;
     letter-spacing: .05em; color: var(--text-muted);
   }
-  .filter-field input { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Segoe UI', sans-serif; }
+  .filter-field input { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Encode Sans', 'Segoe UI', sans-serif; }
   .filter-actions { margin-top: 16px; display: flex; gap: 12px; }
 
   /* Tabela */
@@ -640,7 +640,7 @@ $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
   .yz-money       { text-align: right; white-space: nowrap; font-weight: 600; color: var(--text-primary); }
   .yz-num         { text-align: right; color: var(--text-muted); font-size: 12px; }
   .yz-cliente-col { min-width: 220px; font-weight: 500; }
-  .yz-pedido-col  { font-weight: 700; color: #7db3ff; }
+  .yz-pedido-col  { font-weight: 700; color: var(--blue-light); }
 
   /* Botão expandir */
   .yz-toggle-btn {
@@ -654,8 +654,8 @@ $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
   .yz-toggle-btn:hover { background: var(--card-hover); color: var(--text-primary); }
   .yz-toggle-btn[aria-expanded="true"] {
     background: rgba(36,83,212,.18);
-    border-color: rgba(79,123,255,.35);
-    color: #7db3ff;
+    border-color: rgba(12,183,242,.35);
+    color: var(--blue-light);
   }
 
   /* Checkbox de seleção */
@@ -719,7 +719,7 @@ $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
     padding: 8px 14px; font-size: 10px; font-weight: 700;
     text-transform: uppercase; letter-spacing: .06em;
     color: var(--text-muted); border-bottom: 1px solid var(--border);
-    background: #112240; white-space: nowrap;
+    background: #1f3156; white-space: nowrap;
     position: sticky; top: 0; z-index: 2;
   }
   .yz-subtable td {
@@ -730,9 +730,9 @@ $totalNovos = count(array_filter($vendas, fn ($r) => !$r['no_mysql']));
 
   /* Categoria chip */
   .cat-chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
-  .cat-bag-si   { background: rgba(45,106,255,.1);  color: #7db3ff; }
+  .cat-bag-si   { background: rgba(12,183,242,.1);  color: var(--blue-light); }
   .cat-bag-ci   { background: rgba(167,139,250,.1); color: #a78bfa; }
-  .cat-bag-tsi  { background: rgba(56,189,248,.1);  color: #38bdf8; }
+  .cat-bag-tsi  { background: rgba(12,183,242,.1);  color: #0cb7f2; }
   .cat-bag-tci  { background: rgba(251,191,36,.1);  color: #fbbf24; }
   .cat-sac-si   { background: rgba(0,201,167,.1);   color: var(--teal); }
   .cat-sac-ci   { background: rgba(239,68,68,.1);   color: var(--red); }

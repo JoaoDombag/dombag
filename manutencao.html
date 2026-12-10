@@ -12,20 +12,24 @@
   ou PHP do sistema. Recarrega sozinha a cada 15 segundos.
 -->
 <style>
+@font-face{font-family:'Encode Sans';src:url('/public/fonts/EncodeSans-Regular.ttf') format('truetype');font-weight:400;font-display:swap;}
+@font-face{font-family:'Encode Sans';src:url('/public/fonts/EncodeSans-SemiBold.ttf') format('truetype');font-weight:600;font-display:swap;}
+@font-face{font-family:'Encode Sans';src:url('/public/fonts/EncodeSans-Bold.ttf') format('truetype');font-weight:700 900;font-display:swap;}
+@font-face{font-family:'Encode Sans SemiExpanded';src:url('/public/fonts/EncodeSansSemiExpanded-ExtraBold.ttf') format('truetype');font-weight:700 900;font-display:swap;}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
 html,body{height:100%;width:100%;}
 body{
-  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
-  background:#0a1628;
-  color:#e8edf5;
+  font-family:'Encode Sans','Encode Sans', 'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:linear-gradient(160deg,#324A78 0%,#22365c 100%);
+  color:#eef2f8;
   overflow-x:hidden;
 }
 .bg-deco{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:0;}
 .bg-deco::before{
   content:'';position:absolute;top:0;right:0;bottom:0;left:0;
   background-image:
-    linear-gradient(rgba(45,106,255,.035) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(45,106,255,.035) 1px,transparent 1px);
+    linear-gradient(rgba(12,183,242,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(12,183,242,.035) 1px,transparent 1px);
   background-size:52px 52px;
   animation:gridMove 32s linear infinite;
 }
@@ -34,7 +38,7 @@ body{
   content:'';position:absolute;left:50%;top:50%;
   transform:translate(-50%,-50%);
   width:900px;height:900px;max-width:180vw;max-height:180vw;
-  background:radial-gradient(circle,rgba(30,79,201,.12) 0%,transparent 65%);
+  background:radial-gradient(circle,rgba(0,122,160,.12) 0%,transparent 65%);
   border-radius:50%;
 }
 .page{
@@ -43,7 +47,7 @@ body{
   position:relative;z-index:1;
 }
 .card{
-  background:#112240;
+  background:#1f3156;
   border:1px solid rgba(255,255,255,.08);
   border-radius:18px;
   box-shadow:0 32px 80px rgba(0,0,0,.55),0 8px 24px rgba(0,0,0,.3);
@@ -52,43 +56,43 @@ body{
 }
 @keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:none;}}
 .card-top{
-  border-top:3px solid #2d6aff;
+  border-top:3px solid #0cb7f2;
   padding:36px 44px 28px;
-  background:linear-gradient(135deg,rgba(30,79,201,.14) 0%,transparent 60%);
+  background:linear-gradient(135deg,rgba(0,122,160,.14) 0%,transparent 60%);
   border-bottom:1px solid rgba(255,255,255,.06);
 }
 .brand{display:flex;align-items:center;gap:10px;margin-bottom:28px;}
 .brand-dot{
-  width:9px;height:9px;background:#2d6aff;border-radius:50%;
-  box-shadow:0 0 12px rgba(45,106,255,.8);
+  width:9px;height:9px;background:#0cb7f2;border-radius:50%;
+  box-shadow:0 0 12px rgba(12,183,242,.8);
   animation:pulse 1.6s ease-in-out infinite;
 }
 @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
-.brand-name{font-size:20px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:#e8edf5;}
-.brand-name span{color:#2d6aff;}
-.title{font-size:24px;font-weight:700;letter-spacing:-.3px;line-height:1.25;}
-.sub{font-size:15px;color:#7a90b0;margin-top:8px;line-height:1.55;}
+.brand-name{font-size:20px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:#eef2f8;}
+.brand-name span{color:#0cb7f2;}
+.title{font-family:'Encode Sans SemiExpanded','Encode Sans',sans-serif;font-size:24px;font-weight:700;letter-spacing:-.3px;line-height:1.25;}
+.sub{font-size:15px;color:#93a5c4;margin-top:8px;line-height:1.55;}
 .card-body{padding:28px 44px 34px;}
 .status{display:flex;align-items:center;gap:14px;}
 .spinner{
   flex:0 0 auto;width:28px;height:28px;
-  border:3px solid rgba(45,106,255,.2);border-top-color:#2d6aff;
+  border:3px solid rgba(12,183,242,.2);border-top-color:#0cb7f2;
   border-radius:50%;animation:spin .9s linear infinite;
 }
 @keyframes spin{to{transform:rotate(360deg);}}
-.status-text{font-size:14px;line-height:1.5;color:#e8edf5;}
-.status-text small{display:block;color:#7a90b0;font-size:13px;margin-top:2px;}
+.status-text{font-size:14px;line-height:1.5;color:#eef2f8;}
+.status-text small{display:block;color:#93a5c4;font-size:13px;margin-top:2px;}
 .bar{margin-top:22px;height:4px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden;}
-.bar-fill{height:100%;width:0;background:#2d6aff;border-radius:4px;animation:fill 15s linear forwards;}
+.bar-fill{height:100%;width:0;background:#0cb7f2;border-radius:4px;animation:fill 15s linear forwards;}
 @keyframes fill{to{width:100%;}}
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
   margin-top:24px;width:100%;min-height:48px;padding:12px 20px;
-  background:#1e4fc9;color:#fff;border:0;border-radius:10px;
+  background:#007aa0;color:#fff;border:0;border-radius:10px;
   font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;
   text-decoration:none;
 }
-.btn:hover,.btn:focus{background:#2d6aff;}
+.btn:hover,.btn:focus{background:#0cb7f2;}
 @media (max-width:520px){
   .card-top,.card-body{padding-left:24px;padding-right:24px;}
   .card-top{padding-top:28px;}
@@ -105,8 +109,7 @@ body{
   <div class="card" role="status" aria-live="polite">
     <div class="card-top">
       <div class="brand">
-        <span class="brand-dot"></span>
-        <span class="brand-name">DOM<span>BAG</span></span>
+        <img src="/public/img/marca/logo-horizontal-branco.png" width="190" height="37" alt="Dom Bag Embalagens Industriais" style="display:block">
       </div>
       <h1 class="title">Estamos atualizando o sistema</h1>
       <p class="sub">Volte em instantes. Nenhum dado é perdido durante a atualização.</p>

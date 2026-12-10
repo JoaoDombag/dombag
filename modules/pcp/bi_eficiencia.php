@@ -108,10 +108,10 @@ $listaAtividades = filtroAtividadesLista($pg);
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BI de Eficiência | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
-  :root { --ef-bom: #22c55e; --ef-atencao: #f59e0b; --ef-baixo: #ef4444; --ef-barra: #3aa7ff; }
+  :root { --ef-bom: #22c55e; --ef-atencao: #f59e0b; --ef-baixo: #ef4444; --ef-barra: #0cb7f2; }
   .content { overflow-y: auto; gap: 18px; }
   .content > * { flex-shrink: 0; }
 
@@ -119,7 +119,7 @@ $listaAtividades = filtroAtividadesLista($pg);
   .ef-periodo { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .ef-periodo select, .ef-periodo input { background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 12.5px; color-scheme: dark; }
   :root[data-theme="claro"] .ef-periodo select, :root[data-theme="claro"] .ef-periodo input { color-scheme: light; }
-  .ef-periodo select option { background: var(--modal-bg, #152845); }
+  .ef-periodo select option { background: var(--modal-bg, #22365d); }
   .ef-datas { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-muted); }
   .ef-datas[hidden] { display: none; }
 
@@ -151,7 +151,7 @@ $listaAtividades = filtroAtividadesLista($pg);
   .panel-body { padding: 14px 18px 16px; }
   .ef-sub { font-size: 12px; color: var(--text-muted); font-weight: 500; }
   .ef-duas { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-  .ef-btn-link { font: inherit; font-size: 12px; font-weight: 600; color: #7db3ff; background: none; border: 0; padding: 4px 0; cursor: pointer; }
+  .ef-btn-link { font: inherit; font-size: 12px; font-weight: 600; color: var(--blue-light); background: none; border: 0; padding: 4px 0; cursor: pointer; }
   .ef-btn-link:hover { color: var(--blue-light); text-decoration: underline; }
 
   /* Gráfico */
@@ -162,8 +162,8 @@ $listaAtividades = filtroAtividadesLista($pg);
   .ef-grafico .ref { stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
   .ef-grafico .barra { fill: var(--ef-barra); }
   .ef-grafico .alvo { fill: transparent; }
-  .ef-grafico .alvo:hover + .barra { fill: #7cc4ff; }
-  .ef-tip { position: absolute; pointer-events: none; z-index: 5; background: var(--tooltip-bg, #0f1d33); color: #e8edf5; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.5; white-space: nowrap; box-shadow: var(--shadow); transform: translate(-50%, -100%); }
+  .ef-grafico .alvo:hover + .barra { fill: #5fd0f7; }
+  .ef-tip { position: absolute; pointer-events: none; z-index: 5; background: var(--tooltip-bg, #1f3156); color: #eef2f8; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.5; white-space: nowrap; box-shadow: var(--shadow); transform: translate(-50%, -100%); }
   .ef-tip b { font-size: 13px; }
   .ef-vazio { padding: 30px 10px; text-align: center; color: var(--text-muted); font-size: 13px; }
 
@@ -212,7 +212,7 @@ $listaAtividades = filtroAtividadesLista($pg);
   /* Janela de metas */
   .ef-modal-fundo { position: fixed; inset: 0; z-index: 2000; background: rgba(3,8,20,.6); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .ef-modal-fundo[hidden] { display: none; }
-  .ef-modal { background: var(--modal-bg, #152845); color: var(--text-primary); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.45); width: min(640px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+  .ef-modal { background: var(--modal-bg, #22365d); color: var(--text-primary); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.45); width: min(640px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
   .ef-modal header { padding: 16px 20px 12px; border-bottom: 1px solid var(--border); }
   .ef-modal header h2 { font-size: 16px; font-weight: 700; }
   .ef-modal header p { font-size: 12.5px; color: var(--text-muted); margin-top: 4px; line-height: 1.5; }
@@ -223,7 +223,7 @@ $listaAtividades = filtroAtividadesLista($pg);
   .ef-meta-linha:last-child { border-bottom: 0; }
   .ef-meta-linha.cab { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
   .ef-meta-linha .sug { text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-  .ef-meta-linha .sug button { font: inherit; color: #7db3ff; background: none; border: 0; cursor: pointer; padding: 2px 0; }
+  .ef-meta-linha .sug button { font: inherit; color: var(--blue-light); background: none; border: 0; cursor: pointer; padding: 2px 0; }
   .ef-meta-linha input { width: 100%; background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font: inherit; text-align: right; }
   .ef-meta-linha input:focus { outline: 2px solid var(--teal); outline-offset: 0; }
   .ef-meta-un { display: block; font-size: 11.5px; color: var(--text-muted); font-weight: 400; }

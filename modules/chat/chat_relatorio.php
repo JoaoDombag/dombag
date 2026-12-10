@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../shared/marca.php';
 
 // ══════════════════════════════════════════════════════════════════════════════
 //  DOMBAG — Relatórios (PDF/XLSX) gerados pelo chat com IA
@@ -23,9 +24,9 @@ const CHAT_FONTE_VALIDADE_DIAS = 7;
 // Paleta categórica validada (dataviz: luminosidade, croma, daltonismo) para
 // fundo claro, em ordem fixa. Contraste < 3:1 em 3 cores → por isso a pizza
 // sempre tem legenda com valor e %, e o relatório traz a tabela.
-const CHAT_CORES_SERIE = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#4a3aa7'];
-const CHAT_COR_TEXTO   = '#16233d';
-const CHAT_COR_MUTED   = '#5b6b85';
+const CHAT_CORES_SERIE = ['#324a78', '#0cb7f2', '#eb6834', '#1baf7a', '#eda100', '#e87ba4'];   // cores da marca primeiro
+const CHAT_COR_TEXTO   = '#14213d';
+const CHAT_COR_MUTED   = '#55627a';
 const CHAT_COR_GRADE   = '#e3e7ee';
 
 // Colunas de cada fonte: chave => [rótulo, tipo]
@@ -607,26 +608,27 @@ function chatRenderPdf(array $m, string $autor, DateTimeInterface $quando): stri
 
     $html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><style>
         @page { margin: 92px 36px 58px 36px; }
-        body { font-family: "DejaVu Sans", sans-serif; font-size: 9pt; color: ' . CHAT_COR_TEXTO . '; line-height: 1.4; }
-        #cab { position: fixed; top: -74px; left: 0; right: 0; height: 54px; background: #0f172a; border-radius: 6px; }
+        ' . dombagPdfFontesCss() . '
+        body { font-family: "Encode Sans", "DejaVu Sans", sans-serif; font-size: 9pt; color: ' . CHAT_COR_TEXTO . '; line-height: 1.4; }
+        #cab { position: fixed; top: -74px; left: 0; right: 0; height: 54px; background: #324a78; border-radius: 6px; }
         #cab table { width: 100%; height: 54px; border-collapse: collapse; }
         #cab td { padding: 0 14px; vertical-align: middle; color: #fff; }
         .logo { font-size: 17pt; font-weight: bold; letter-spacing: -0.5px; line-height: 1; }
-        .logo span { color: #3b82f6; }
+        .logo span { color: #0cb7f2; }
         .logo-sub { font-size: 5.5pt; color: #94a3b8; letter-spacing: 1.2px; line-height: 1; margin-top: 3px; }
         .cab-dir { text-align: right; font-size: 8pt; color: #cbd5e1; }
         #rod { position: fixed; bottom: -40px; left: 0; right: 0; height: 22px; border-top: 1px solid ' . CHAT_COR_GRADE . '; font-size: 7pt; color: ' . CHAT_COR_MUTED . '; padding-top: 5px; }
-        h1 { font-size: 16pt; margin: 0 0 2px; color: #0f172a; }
+        h1 { font-size: 16pt; margin: 0 0 2px; color: #14213d; }
         .periodo { color: ' . CHAT_COR_MUTED . '; font-size: 9.5pt; margin-bottom: 12px; }
-        .resumo { background: #f3f6fb; border-left: 3px solid #1e4fc9; padding: 8px 12px; margin-bottom: 14px; }
+        .resumo { background: #f3f6fb; border-left: 3px solid #324a78; padding: 8px 12px; margin-bottom: 14px; }
         .resumo p, .sec p { margin: 0 0 6px; }
         .kpis { width: 100%; border-collapse: separate; border-spacing: 6px 0; margin: 0 -6px 14px; }
         .kpi { border: 1px solid ' . CHAT_COR_GRADE . '; border-radius: 6px; padding: 8px 10px; }
         .kpi .r { font-size: 7.5pt; color: ' . CHAT_COR_MUTED . '; text-transform: uppercase; letter-spacing: .5px; }
-        .kpi .v { font-size: 13pt; font-weight: bold; color: #0f172a; margin-top: 2px; }
-        h2 { font-size: 11.5pt; color: #0f172a; margin: 16px 0 6px; padding-bottom: 3px; border-bottom: 1px solid ' . CHAT_COR_GRADE . '; }
+        .kpi .v { font-size: 13pt; font-weight: bold; color: #14213d; margin-top: 2px; }
+        h2 { font-size: 11.5pt; color: #14213d; margin: 16px 0 6px; padding-bottom: 3px; border-bottom: 1px solid ' . CHAT_COR_GRADE . '; }
         table.dados { width: 100%; border-collapse: collapse; font-size: ' . ($paisagem ? '7.5pt' : '8pt') . '; }
-        table.dados th { background: #1e4fc9; color: #fff; text-align: left; padding: 4px 5px; font-weight: bold; }
+        table.dados th { background: #324a78; color: #fff; text-align: left; padding: 4px 5px; font-weight: bold; }
         table.dados td { padding: 3px 5px; border-bottom: 1px solid ' . CHAT_COR_GRADE . '; }
         table.dados tr.par td { background: #f6f8fc; }
         table.dados .n { text-align: right; white-space: nowrap; }
@@ -636,7 +638,7 @@ function chatRenderPdf(array $m, string $autor, DateTimeInterface $quando): stri
         .bloco { page-break-inside: avoid; }
     </style></head><body>';
 
-    $html .= '<div id="cab"><table><tr><td><div class="logo">DOM<span>BAG</span></div><div class="logo-sub">DOM BAG LTDA · SISTEMA DE GESTÃO</div></td>'
+    $html .= '<div id="cab"><table><tr><td><img src="' . dombagLogoDataUri('logo-iso-branco-pdf.jpg') . '" style="height:32px;width:auto;" alt="Dom Bag"></td>'
            . '<td class="cab-dir">' . $e($m['titulo']) . '</td></tr></table></div>';
     $html .= '<div id="rod">Gerado em ' . $quando->format('d/m/Y \à\s H:i') . ' por ' . $e($autor)
            . ' · Dados do ERP consultados pelo Assistente DOMBAG · Uso interno</div>';
@@ -712,6 +714,7 @@ function chatRenderPdf(array $m, string $autor, DateTimeInterface $quando): stri
     $opt->set('isJavascriptEnabled', false);
     $opt->set('defaultFont', 'DejaVu Sans');
     $opt->set('chroot', [dirname(__DIR__, 2) . '/vendor/dompdf/dompdf']);
+    dombagPdfOpcoes($opt);
     $pdf = new Dompdf($opt);
     $pdf->loadHtml($html, 'UTF-8');
     $pdf->setPaper('A4', $paisagem ? 'landscape' : 'portrait');
@@ -753,7 +756,7 @@ function chatXlsValor($v, string $tipo)
 
 function chatXlsCabecalho(string $s): string
 {
-    return '<style bgcolor="#1E4FC9" color="#FFFFFF"><b>' . htmlspecialchars($s, ENT_QUOTES | ENT_XML1, 'UTF-8') . '</b></style>';
+    return '<style bgcolor="#324a78" color="#FFFFFF"><b>' . htmlspecialchars($s, ENT_QUOTES | ENT_XML1, 'UTF-8') . '</b></style>';
 }
 
 function chatRenderXlsx(array $m, string $autor, DateTimeInterface $quando): string

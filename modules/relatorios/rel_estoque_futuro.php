@@ -168,17 +168,17 @@ function efEsc($v): string {
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Estoque Futuro | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
 /* ── Layout ── */
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);color:var(--text-primary);overflow:hidden;height:100vh;}
+body{font-family:'Encode Sans', 'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);color:var(--text-primary);overflow:hidden;height:100vh;}
 .app-wrapper{display:flex;height:100vh;overflow:hidden;}
 .main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
 .topbar{padding:14px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--blue-mid);flex-shrink:0;gap:12px;}
@@ -189,9 +189,9 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .content{flex:1;overflow:hidden;padding:24px;display:flex;flex-direction:column;}
 
 /* ── Botões ── */
-.btn-primary{background:var(--blue-accent);color:#fff;border:none;padding:8px 16px;border-radius:7px;font-size:13px;font-weight:600;font-family:'Segoe UI',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s;white-space:nowrap;}
-.btn-primary:hover{background:var(--blue-light);}
-.btn-secondary{background:transparent;color:var(--text-muted);border:1px solid var(--border);padding:8px 14px;border-radius:7px;font-size:13px;font-family:'Segoe UI',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s;white-space:nowrap;}
+.btn-primary{background:var(--blue-accent);color:#fff;border:none;padding:8px 16px;border-radius:7px;font-size:13px;font-weight:600;font-family:'Encode Sans', 'Segoe UI',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s;white-space:nowrap;}
+.btn-primary:hover{background:var(--blue-accent-hover);}
+.btn-secondary{background:transparent;color:var(--text-muted);border:1px solid var(--border);padding:8px 14px;border-radius:7px;font-size:13px;font-family:'Encode Sans', 'Segoe UI',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s;white-space:nowrap;}
 .btn-secondary:hover{background:var(--card-hover);color:var(--text-primary);}
 
 /* ── Alert ── */
@@ -214,8 +214,8 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .filter-bar{display:flex;align-items:flex-end;gap:12px;margin-bottom:16px;flex-wrap:wrap;}
 .filter-field{display:flex;flex-direction:column;gap:5px;}
 .filter-field label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);}
-.filter-field input,.filter-field select{height:34px;padding:0 10px;font-size:12.5px;font-family:'Segoe UI',sans-serif;background:var(--card-bg);border:1px solid var(--border);border-radius:7px;color:var(--text-primary);outline:none;}
-.filter-field input:focus,.filter-field select:focus{border-color:rgba(79,123,255,.5);}
+.filter-field input,.filter-field select{height:34px;padding:0 10px;font-size:12.5px;font-family:'Encode Sans', 'Segoe UI',sans-serif;background:var(--card-bg);border:1px solid var(--border);border-radius:7px;color:var(--text-primary);outline:none;}
+.filter-field input:focus,.filter-field select:focus{border-color:rgba(12,183,242,.5);}
 .filter-field input{min-width:260px;}
 
 /* ── Tabela ── */
@@ -223,12 +223,12 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .panel-header{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0;}
 .panel-title{font-size:13px;font-weight:600;}
 .source-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:5px;font-size:10.5px;font-weight:600;}
-.src-pg{background:rgba(56,189,248,.1);color:#38bdf8;}
+.src-pg{background:rgba(12,183,242,.1);color:#0cb7f2;}
 .table-wrap{overflow:auto;flex:1;min-height:0;}
 .table-wrap::-webkit-scrollbar{width:5px;height:5px;}
 .table-wrap::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
 table{width:100%;border-collapse:collapse;}
-th{padding:9px 14px;text-align:left;font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:.07em;text-transform:uppercase;border-bottom:1px solid var(--border);background:#112240;white-space:nowrap;position:sticky;top:0;z-index:2;}
+th{padding:9px 14px;text-align:left;font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:.07em;text-transform:uppercase;border-bottom:1px solid var(--border);background:#1f3156;white-space:nowrap;position:sticky;top:0;z-index:2;}
 td{padding:10px 14px;font-size:12.5px;border-bottom:1px solid var(--border);color:var(--text-primary);white-space:nowrap;}
 tr:last-child td{border-bottom:none;}
 tbody tr:hover td{background:rgba(255,255,255,.03);}
@@ -288,7 +288,7 @@ tbody tr:hover td{background:rgba(255,255,255,.03);}
       <div class="kpi-row">
         <div class="kpi c-blue">
           <div class="kpi-lbl">Produtos</div>
-          <div class="kpi-val" style="color:#7db3ff;"><?= number_format($totalProdutos, 0, ',', '.') ?></div>
+          <div class="kpi-val" style="color:var(--blue-light);"><?= number_format($totalProdutos, 0, ',', '.') ?></div>
           <div class="kpi-sub">itens no relatório</div>
         </div>
         <div class="kpi c-red">

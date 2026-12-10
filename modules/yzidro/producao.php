@@ -203,12 +203,12 @@ $totalQtd      = array_reduce($ordens, fn($c, $r) => $c + (float) ($r['total_qtd
 $totalQtdBaixa = array_reduce($ordens, fn($c, $r) => $c + (float) ($r['total_qtd_baixa'] ?? 0), 0.0);
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Produção ERP Yzidro | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
 /* ── Filtros ────────────────────────────────────────── */
@@ -266,7 +266,7 @@ $totalQtdBaixa = array_reduce($ordens, fn($c, $r) => $c + (float) ($r['total_qtd
 }
 .op-toggle:hover { background: var(--card-hover); color: var(--text-primary); }
 .op-toggle[aria-expanded="true"] {
-    background: rgba(36,83,212,.18); border-color: rgba(79,123,255,.35); color: #7db3ff;
+    background: rgba(36,83,212,.18); border-color: rgba(12,183,242,.35); color: var(--blue-light);
 }
 
 /* Status importado */
@@ -299,7 +299,7 @@ $totalQtdBaixa = array_reduce($ordens, fn($c, $r) => $c + (float) ($r['total_qtd
     border-bottom: 1px solid var(--border);
     display: flex; align-items: center; gap: 8px;
 }
-.setor-bag  { color: #7db3ff; }
+.setor-bag  { color: var(--blue-light); }
 .setor-sac  { color: #00c9a7; }
 .setor-out  { color: var(--text-muted); }
 

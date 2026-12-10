@@ -16,6 +16,16 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-10' => [
+        'titulo' => 'Nova identidade visual e modo claro',
+        'itens'  => [
+            ['melhoria', 'O sistema ganhou a identidade visual da Dom Bag: logo oficial na barra lateral e no login, cores Azul Escuro, Azul Claro e ciano da marca e a fonte Encode Sans em todas as telas.', null],
+            ['novo', 'Botão Modo claro na barra lateral (no celular, no fim do menu do topo): cada pessoa escolhe entre claro e escuro, e a escolha fica guardada no navegador.', null],
+            ['melhoria', 'A identidade visual chegou a todas as telas: BIs, TV da fábrica, Trello, gráficos (que acompanham o modo claro e escuro), gavetas laterais, chat do Assistente e página de manutenção.', null],
+            ['melhoria', 'PDFs e impressões (Produção diária, Funcionários, Defeitos, Estoque, Histórico de Faturamento e relatórios do Assistente) saem com o logo Dom Bag ISO 9001:2015, a fonte Encode Sans e as cores da marca.', null],
+            ['novo', 'Novo ícone Marca para o aplicativo instalado, em Parâmetros do Sistema, aba Aplicativo: o símbolo Dom Bag sobre o Azul Escuro.', '/modules/parametros/parametros.php'],
+        ],
+    ],
     '2026-12-08' => [
         'titulo' => 'Produção × meta no BI de Eficiência',
         'itens'  => [

@@ -67,7 +67,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agendamento de Produção | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   .tipo-BAG     { --tipo: 34,197,94;   --tipo-txt: #4ade80; }
@@ -84,7 +84,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
   .ag-mes button {
     height: 32px; min-width: 32px; padding: 0 10px; border-radius: 8px; cursor: pointer;
     border: 1px solid var(--border); background: var(--card-bg); color: var(--text-primary);
-    font: 600 12.5px 'Segoe UI', sans-serif;
+    font: 600 12.5px 'Encode Sans', 'Segoe UI', sans-serif;
   }
   .ag-mes button:hover { background: var(--card-hover); }
   .ag-filtros { display: flex; align-items: center; gap: 12px; margin-left: auto; flex-wrap: wrap; }
@@ -96,7 +96,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
   .ag-tipo-btn {
     display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 8px; cursor: pointer;
     border: 1px solid rgba(var(--tipo), .45); background: rgba(var(--tipo), .16);
-    color: var(--text-primary); font: 600 12.5px 'Segoe UI', sans-serif;
+    color: var(--text-primary); font: 600 12.5px 'Encode Sans', 'Segoe UI', sans-serif;
   }
   .ag-tipo-btn::before { content: ''; width: 11px; height: 11px; border-radius: 3px; background: rgb(var(--tipo)); }
   .ag-tipo-btn[aria-pressed="false"] { background: none; border-color: var(--border); color: var(--text-muted); text-decoration: line-through; }
@@ -134,7 +134,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
   .ag-fila header p { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; line-height: 1.4; }
   .ag-fila-lista { padding: 9px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; min-height: 90px; }
   .ag-fila-vazia { padding: 18px 10px; text-align: center; font-size: 12px; color: var(--text-muted); line-height: 1.5; }
-  .ag-fila-vazia a { color: #7db3ff; }
+  .ag-fila-vazia a { color: var(--blue-light); }
   .ag-contador { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 20px; background: var(--card-hover); color: var(--text-muted); }
 
   .ag-pend {
@@ -159,7 +159,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
   .ag-dia.outro-mes > * { opacity: .55; }
   .ag-dia.fds { background: rgba(127,127,127,.05); }
   .ag-dia.hoje { box-shadow: inset 0 0 0 2px var(--blue-light); }
-  .ag-dia.alvo { background: rgba(45,106,255,.16); }
+  .ag-dia.alvo { background: rgba(12,183,242,.16); }
   .ag-arrastando .ag-dia.passado { opacity: .35; }
   .ag-arrastando .ag-card { pointer-events: none; }
   .ag-dia-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 0 3px; min-height: 18px; }
@@ -189,7 +189,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
   .ag-card {
     position: relative; overflow: hidden; display: block; width: 100%; padding: 4px 6px 4px 8px;
     border-radius: 6px; background: var(--card-bg); color: var(--text-primary); text-align: left;
-    border: 1px solid rgba(var(--tipo), .6); cursor: pointer; font-family: 'Segoe UI', sans-serif;
+    border: 1px solid rgba(var(--tipo), .6); cursor: pointer; font-family: 'Encode Sans', 'Segoe UI', sans-serif;
   }
   .ag-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: rgb(var(--tipo)); }
   .ag-card .ag-enche { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(var(--tipo), .3); }
@@ -230,7 +230,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
 
   .ag-toast {
     position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 16px); z-index: 600; max-width: calc(100vw - 32px);
-    padding: 9px 16px; border-radius: 9px; background: var(--modal-bg, #152845); border: 1px solid var(--border); box-shadow: var(--shadow);
+    padding: 9px 16px; border-radius: 9px; background: var(--modal-bg, #22365d); border: 1px solid var(--border); box-shadow: var(--shadow);
     font-size: 12.5px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s;
   }
   .ag-toast.visivel { opacity: 1; transform: translate(-50%, 0); }
@@ -242,7 +242,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
   .ag-btn-cheia {
     height: 32px; padding: 0 12px; border-radius: 8px; cursor: pointer; white-space: nowrap;
     border: 1px solid var(--border); background: var(--card-bg); color: var(--text-primary);
-    font: 600 12.5px 'Segoe UI', sans-serif;
+    font: 600 12.5px 'Encode Sans', 'Segoe UI', sans-serif;
   }
   .ag-btn-cheia:hover { background: var(--card-hover); }
   .ag-btn-cheia:focus-visible { outline: 2px solid var(--blue-light); outline-offset: 1px; }
@@ -285,7 +285,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
       --text-primary: #111; --text-muted: #555; --border: #bbb; --card-bg: #fff; --card-hover: #f1f1f1;
     }
     html, body { background: #fff; color: #111; overflow: visible; height: auto; }
-    .tipo-BAG { --tipo-txt: #1e4fc9; } .tipo-SACARIA { --tipo-txt: #a16207; }
+    .tipo-BAG { --tipo-txt: #007aa0; } .tipo-SACARIA { --tipo-txt: #a16207; }
     .app-wrapper, .main { display: block; height: auto; overflow: visible; }
     .sidebar, .topbar, .ag-fila, .ag-filtros, .ag-mes button, .ag-toast, .alert-error, .mobile-topbar { display: none !important; }
     .content.ag-content { overflow: visible; padding: 0; }

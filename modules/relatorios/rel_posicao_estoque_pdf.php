@@ -156,7 +156,7 @@ body { font-family:Arial,sans-serif; font-size:9px; color:#111; background:#fff;
 .kpi-val { font-size:13px; font-weight:bold; }
 
 table { width:100%; border-collapse:collapse; font-size:8px; }
-th { background:#1a1a2e; color:#fff; padding:4px 6px; text-align:left; font-size:7.5px; font-weight:bold; text-transform:uppercase; letter-spacing:.04em; white-space:nowrap; }
+th { background:#324a78; color:#fff; padding:4px 6px; text-align:left; font-size:7.5px; font-weight:bold; text-transform:uppercase; letter-spacing:.04em; white-space:nowrap; }
 th.r { text-align:right; }
 td { padding:3px 6px; border-bottom:1px solid #e5e5e5; vertical-align:middle; white-space:nowrap; }
 td.r { text-align:right; }
@@ -178,11 +178,13 @@ tr.bloqueado td { opacity:.45; }
     @page { margin:10mm 8mm; size:A4 landscape; }
 }
 </style>
+<?php include $_SERVER['DOCUMENT_ROOT'] . '/shared/marca_impressao.php'; ?>
 </head>
 <body>
 
 <div class="header">
   <div>
+    <?= dombagLogoImpressao() ?>
     <div class="header-title">DOMBAG — Posição de Estoque</div>
     <div class="header-sub">Saldo atual por local · Grupos 4, 7, 20, 23 · ERP Yzidro</div>
     <div class="header-sub" style="margin-top:3px;">Filtros: <?= pdfEsc($filtroStr) ?></div>

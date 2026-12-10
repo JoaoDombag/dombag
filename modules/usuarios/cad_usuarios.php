@@ -181,12 +181,12 @@ $titulo_pagina = $editando
     : 'Novo Usuário';
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?= $editando ? 'Editar Usuário' : 'Novo Usuário' ?> | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
 .content { flex: 1; overflow: hidden; display: flex; flex-direction: column; padding: 20px 24px; }
@@ -196,8 +196,8 @@ $titulo_pagina = $editando
 
 .cad-card { flex: 1; min-height: 0; background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 4px 28px rgba(0,0,0,.22); display: flex; flex-direction: column; }
 
-.cad-head { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 14px; background: linear-gradient(120deg, rgba(30,79,201,.1) 0%, transparent 70%); border-top: 3px solid var(--blue-accent); flex-shrink: 0; }
-.cad-icon { width: 40px; height: 40px; border-radius: 10px; background: rgba(30,79,201,.15); border: 1px solid rgba(30,79,201,.25); color: #7db3ff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.cad-head { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 14px; background: linear-gradient(120deg, rgba(0,122,160,.1) 0%, transparent 70%); border-top: 3px solid var(--blue-accent); flex-shrink: 0; }
+.cad-icon { width: 40px; height: 40px; border-radius: 10px; background: rgba(0,122,160,.15); border: 1px solid rgba(0,122,160,.25); color: var(--blue-light); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .cad-head-info { flex: 1; }
 .cad-head-info h2 { font-size: 15px; font-weight: 700; }
 .cad-head-info p  { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }

@@ -4,7 +4,7 @@ $h = static fn (string $t): string => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
 ?>
 <style>
   /* A linha de costura e o tecido de ráfia vêm do produto: é o caminho do pedido. */
-  .doc { --doc-fio: rgba(255,255,255,.03); --doc-linha: var(--amber); --doc-titulo: Bahnschrift, 'Segoe UI', system-ui, sans-serif; }
+  .doc { --doc-fio: rgba(255,255,255,.03); --doc-linha: var(--amber); --doc-titulo: 'Encode Sans SemiExpanded', 'Encode Sans', 'Segoe UI', system-ui, sans-serif; }
   :root[data-theme="claro"] .doc { --doc-fio: rgba(15,23,42,.04); --doc-linha: #b45309; }
 
   .content.doc { display: block; overflow: auto; padding: 0 !important; scroll-behavior: smooth; }
@@ -72,11 +72,11 @@ $h = static fn (string $t): string => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
   .doc-guia li::marker { font-weight: 700; color: var(--doc-linha); }
 
   .doc-versao { margin-top: 18px; padding: 0 0 0 0; font: 700 17px/1.2 var(--doc-titulo); font-stretch: 75%; }
-  .doc-versao span { font: 400 13px 'Segoe UI', system-ui, sans-serif; color: var(--text-muted); }
+  .doc-versao span { font: 400 13px 'Encode Sans', 'Segoe UI', system-ui, sans-serif; color: var(--text-muted); }
   .doc-secao > .doc-versao + .doc-linha { margin-top: 6px; border-top: 1px solid var(--border); }
   .doc-tipo { display: inline-block; justify-self: start; align-self: start; padding: 1px 9px; border-radius: 20px; font-size: 11.5px; font-weight: 700; }
   .doc-tipo-novo     { background: rgba(0,201,167,.14);  color: var(--teal); }
-  .doc-tipo-melhoria { background: rgba(45,106,255,.15); color: var(--blue-light); }
+  .doc-tipo-melhoria { background: rgba(12,183,242,.15); color: var(--blue-light); }
   .doc-tipo-correcao { background: rgba(245,158,11,.15); color: var(--amber); }
   :root[data-theme="claro"] .doc-tipo-novo { color: #047857; }
   :root[data-theme="claro"] .doc-tipo-correcao { color: #b45309; }

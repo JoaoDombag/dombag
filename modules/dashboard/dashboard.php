@@ -117,7 +117,7 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard | DOMBAG</title>
-  <link rel="stylesheet" href="/public/css/unified_admin.css">
+  <link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
   <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <style>
@@ -136,7 +136,7 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
     .kpi-sub   { font-size:11.5px; color:var(--text-muted); margin-top:2px; }
     .kpi-sub b { color:var(--text-primary); font-weight:600; }
     .kpi-meta-bar { height:5px; background:rgba(255,255,255,.07); border-radius:3px; overflow:hidden; margin:8px 0 6px; }
-    .kpi-meta-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,#2d6aff,#00c9a7); }
+    .kpi-meta-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,#0cb7f2,#00c9a7); }
     .kpi-footer a { font-weight:600; text-decoration:none; }
     .dash-sec { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin:4px 2px -6px; }
     .kpi-value-full { font-size:22px; letter-spacing:-.5px; white-space:nowrap; }
@@ -163,10 +163,10 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
     .dash-row-t { font-size:12.5px; font-weight:600; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .dash-row-s { font-size:11px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
     .dash-row-r { display:flex; flex-direction:column; align-items:flex-end; gap:2px; flex-shrink:0; }
-    .dash-row-v { font-size:12.5px; font-weight:700; color:#7db3ff; white-space:nowrap; font-variant-numeric:tabular-nums; }
-    .dash-num   { font-weight:700; color:#7db3ff; font-size:12.5px; white-space:nowrap; flex-shrink:0; }
+    .dash-row-v { font-size:12.5px; font-weight:700; color:var(--blue-light); white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .dash-num   { font-weight:700; color:var(--blue-light); font-size:12.5px; white-space:nowrap; flex-shrink:0; }
     .dash-bar   { height:5px; background:rgba(255,255,255,.06); border-radius:3px; overflow:hidden; margin-top:6px; }
-    .dash-bar-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,#3aa7ff,#00c9a7); }
+    .dash-bar-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,#0cb7f2,#00c9a7); }
     .dash-bar-fill.over { background:linear-gradient(90deg,#f0a638,#fbbf24); }
     .dash-live  { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--teal); box-shadow:0 0 6px var(--teal); margin-right:6px; vertical-align:middle; }
     .dash-dev   { font-size:10px; font-weight:700; padding:1px 6px; border-radius:8px; background:rgba(239,68,68,.12); color:var(--red); margin-left:6px; }
@@ -201,7 +201,7 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
     .maq-bar-item  { display:flex; flex-direction:column; gap:4px; }
     .maq-bar-label { display:flex; justify-content:space-between; align-items:center; }
     .maq-bar-name  { font-size:12.5px; font-weight:500; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:200px; }
-    .maq-bar-val   { font-size:12px; font-weight:700; color:#7db3ff; white-space:nowrap; }
+    .maq-bar-val   { font-size:12px; font-weight:700; color:var(--blue-light); white-space:nowrap; }
     .maq-bar-bg    { height:6px; background:rgba(255,255,255,.06); border-radius:3px; overflow:hidden; }
     .maq-bar-fill  { height:100%; border-radius:3px; transition:width .6s ease; }
     .trello-inner-grid { display:grid; grid-template-columns:1fr 180px; gap:0; align-items:start; }
@@ -280,7 +280,7 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
               <div class="kpi-meta-bar"><div class="kpi-meta-fill" style="width:<?= min(100, round($pctMeta)) ?>%"></div></div>
               <div class="kpi-footer"><b><?= number_format($pctMeta, 0, ',', '.') ?>%</b>&nbsp;da meta de <?= fmtNum($metaMes) ?></div>
             <?php else: ?>
-              <div class="kpi-footer">sem meta definida &nbsp;<a href="/pcp/bi" style="color:#7db3ff;">Definir no BI →</a></div>
+              <div class="kpi-footer">sem meta definida &nbsp;<a href="/pcp/bi" style="color:var(--blue-light);">Definir no BI →</a></div>
             <?php endif; ?>
           </div>
 
@@ -475,7 +475,7 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
       </div>
     <?php endif; ?>
     <?php if (!$_active): ?>
-      <div class="panel"><div class="empty-row">Nenhum widget ativo. <a href="/dashboard/widgets" style="color:#7db3ff;">Escolher widgets →</a></div></div>
+      <div class="panel"><div class="empty-row">Nenhum widget ativo. <a href="/dashboard/widgets" style="color:var(--blue-light);">Escolher widgets →</a></div></div>
     <?php endif; ?>
     <?php
     for ($_i = 0; $_i < count($_active); $_i++) {
@@ -678,7 +678,7 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
     data: {
       labels: serie.labels,
       datasets: [
-        { label: 'Bags produzidos', data: serie.producao, backgroundColor: 'rgba(45,106,255,.55)', borderColor: '#2d6aff', borderWidth: 1, borderRadius: 4 },
+        { label: 'Bags produzidos', data: serie.producao, backgroundColor: 'rgba(12,183,242,.55)', borderColor: '#0cb7f2', borderWidth: 1, borderRadius: 4 },
         { label: 'Saída (bags)', data: serie.saida, backgroundColor: 'rgba(0,201,167,.6)', borderColor: '#00c9a7', borderWidth: 1, borderRadius: 4 },
       ]
     },
@@ -686,12 +686,12 @@ function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { labels: { color: '#7a90b0', boxWidth: 12, font: { size: 11 } } },
+        legend: { labels: { color: dombagCor('--text-muted'), boxWidth: 12, font: { size: 11 } } },
         tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmt(c.raw) } }
       },
       scales: {
-        x: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { color: '#7a90b0', font: { size: 11 } } },
-        y: { grid: { color: 'rgba(255,255,255,.05)' }, ticks: { color: '#7a90b0', font: { size: 11 }, callback: v => v >= 1000 ? (v / 1000).toLocaleString('pt-BR') + 'k' : v } }
+        x: { grid: { color: dombagCor('--border') }, ticks: { color: dombagCor('--text-muted'), font: { size: 11 } } },
+        y: { grid: { color: dombagCor('--border') }, ticks: { color: dombagCor('--text-muted'), font: { size: 11 }, callback: v => v >= 1000 ? (v / 1000).toLocaleString('pt-BR') + 'k' : v } }
       }
     }
   });

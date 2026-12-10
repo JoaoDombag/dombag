@@ -115,12 +115,12 @@ $inativos = $total - $ativos;
 $admins  = count(array_filter($usuarios, fn($u) => ($u['USU_PERFIL'] ?? '') === 'admin'));
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Usuários | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
 /* ─── Exclusivos desta página ───────────────────────────── */
@@ -133,8 +133,8 @@ $admins  = count(array_filter($usuarios, fn($u) => ($u['USU_PERFIL'] ?? '') === 
 .td-actions    { display:flex;align-items:center;gap:5px;flex-wrap:wrap; }
 
 .btn-sm        { padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:600;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:all .15s;border:1px solid transparent;text-decoration:none; }
-.btn-sm-edit   { background:rgba(45,106,255,.1);border-color:rgba(45,106,255,.2);color:#7db3ff; }
-.btn-sm-edit:hover   { background:rgba(45,106,255,.2); }
+.btn-sm-edit   { background:rgba(12,183,242,.1);border-color:rgba(12,183,242,.2);color:var(--blue-light); }
+.btn-sm-edit:hover   { background:rgba(12,183,242,.2); }
 .btn-sm-pwd    { background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.2);color:var(--amber); }
 .btn-sm-pwd:hover    { background:rgba(245,158,11,.2); }
 .btn-sm-danger { background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.2);color:var(--red); }
@@ -152,7 +152,7 @@ $admins  = count(array_filter($usuarios, fn($u) => ($u['USU_PERFIL'] ?? '') === 
 /* Modais */
 .modal-overlay{ position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(4px);z-index:500;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s; }
 .modal-overlay.open{ opacity:1;pointer-events:all; }
-.modal-box{ background:#152845;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:26px 26px 20px;width:440px;max-width:calc(100vw - 32px);transform:translateY(10px) scale(.98);transition:transform .2s;box-shadow:0 20px 60px rgba(0,0,0,.5); }
+.modal-box{ background:#22365d;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:26px 26px 20px;width:440px;max-width:calc(100vw - 32px);transform:translateY(10px) scale(.98);transition:transform .2s;box-shadow:0 20px 60px rgba(0,0,0,.5); }
 .modal-overlay.open .modal-box{ transform:translateY(0) scale(1); }
 .modal-box h3{ font-size:15px;font-weight:600;margin-bottom:8px; }
 .modal-box p { font-size:12.5px;color:var(--text-muted);line-height:1.55;margin-bottom:4px; }
@@ -160,7 +160,7 @@ $admins  = count(array_filter($usuarios, fn($u) => ($u['USU_PERFIL'] ?? '') === 
 .modal-field{ display:flex;flex-direction:column;gap:5px;margin-bottom:12px; }
 .modal-field label{ font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted); }
 .modal-field input{ height:38px;padding:0 12px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:8px;color:var(--text-primary);font-family:inherit;font-size:13px;outline:none; }
-.modal-field input:focus{ border-color:rgba(45,106,255,.5);background:rgba(45,106,255,.06); }
+.modal-field input:focus{ border-color:rgba(12,183,242,.5);background:rgba(12,183,242,.06); }
 
 /* Senha strength */
 .pwd-strength{ height:3px;border-radius:2px;margin-top:5px;transition:all .2s; }
@@ -273,7 +273,7 @@ $admins  = count(array_filter($usuarios, fn($u) => ($u['USU_PERFIL'] ?? '') === 
             </thead>
             <tbody>
             <?php
-            $cores = ['#2d6aff','#00c9a7','#f59e0b','#a78bfa','#ef4444','#38bdf8'];
+            $cores = ['#0cb7f2','#00c9a7','#f59e0b','#a78bfa','#ef4444','#22ffe4'];
             foreach ($usuarios as $u):
                 $cor    = $cores[$u['USU_CODIGO'] % count($cores)];
                 $ini    = mb_strtoupper(mb_substr($u['USU_NOME'], 0, 1));

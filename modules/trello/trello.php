@@ -254,19 +254,19 @@ function renderKanbanBoard(array $bd, array $cbl, array $lhex, array $lname): st
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Trello | DOMBAG</title>
-  <link rel="stylesheet" href="/public/css/unified_admin.css">
+  <link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
   <style>
 /* ══ Abas de board ════════════════════════════════ */
 .board-tabs-bar{display:flex;align-items:center;gap:4px;margin-bottom:20px;border-bottom:1px solid var(--border);padding-bottom:0;}
-.board-tab-btn{padding:8px 18px;border:none;background:transparent;color:var(--text-muted);font-family:'Segoe UI',sans-serif;font-size:13px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s;}
+.board-tab-btn{padding:8px 18px;border:none;background:transparent;color:var(--text-muted);font-family:'Encode Sans', 'Segoe UI',sans-serif;font-size:13px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s;}
 .board-tab-btn:hover{color:var(--text-primary);}
-.board-tab-btn.active{color:#7db3ff;border-bottom-color:#2d6aff;font-weight:600;}
+.board-tab-btn.active{color:var(--blue-light);border-bottom-color:#0cb7f2;font-weight:600;}
 .board-tab-content{display:none;}
 .board-tab-content.active{display:block;}
 
@@ -279,15 +279,15 @@ function renderKanbanBoard(array $bd, array $cbl, array $lhex, array $lname): st
   color: var(--text-primary); border-radius: 8px; padding: 8px 14px;
   font-size: 13px; cursor: pointer; outline: none; min-width: 220px;
 }
-.trello-board-select:focus { border-color: #2d6aff; }
+.trello-board-select:focus { border-color: #0cb7f2; }
 .trello-open-btn {
   display: inline-flex; align-items: center; gap: 6px;
-  background: rgba(45,106,255,.12); color: #7db3ff;
-  border: 1px solid rgba(45,106,255,.25); border-radius: 8px;
+  background: rgba(12,183,242,.12); color: var(--blue-light);
+  border: 1px solid rgba(12,183,242,.25); border-radius: 8px;
   padding: 7px 14px; font-size: 12px; font-weight: 600;
   text-decoration: none; transition: background .15s;
 }
-.trello-open-btn:hover { background: rgba(45,106,255,.2); }
+.trello-open-btn:hover { background: rgba(12,183,242,.2); }
 .trello-stats { margin-left: auto; display: flex; gap: 16px; font-size: 12px; color: var(--text-muted); }
 .trello-stats span strong { color: var(--text-primary); }
 .config-toggle-btn {
@@ -296,7 +296,7 @@ function renderKanbanBoard(array $bd, array $cbl, array $lhex, array $lname): st
   cursor: pointer; transition: color .15s, border-color .15s;
   display: inline-flex; align-items: center; gap: 4px; text-decoration: none;
 }
-.config-toggle-btn:hover { color: var(--text-primary); border-color: rgba(45,106,255,.4); }
+.config-toggle-btn:hover { color: var(--text-primary); border-color: rgba(12,183,242,.4); }
 
 /* ══ Kanban ═══════════════════════════════════════ */
 .kanban-scroll { overflow-x: auto; padding-bottom: 16px; }
@@ -331,7 +331,7 @@ function renderKanbanBoard(array $bd, array $cbl, array $lhex, array $lname): st
   touch-action: none;
 }
 .kanban-card:active { cursor: grabbing; }
-.kanban-card:hover { border-color: rgba(45,106,255,.5); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+.kanban-card:hover { border-color: rgba(12,183,242,.5); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.25); }
 .card-cover { border-radius: 8px 8px 0 0; overflow: hidden; max-height: 120px; }
 .card-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .card-cover.solid { height: 32px; }
@@ -345,22 +345,22 @@ function renderKanbanBoard(array $bd, array $cbl, array $lhex, array $lname): st
 .card-due.ok   { background: rgba(0,201,167,.1);  color: #00c9a7; }
 .card-due.late { background: rgba(239,68,68,.12);  color: #ef4444; }
 .card-due.soon { background: rgba(245,158,11,.12); color: #f59e0b; }
-.card-due.done { background: rgba(45,106,255,.1);  color: #7db3ff; text-decoration: line-through; }
+.card-due.done { background: rgba(12,183,242,.1);  color: var(--blue-light); text-decoration: line-through; }
 .card-desc-icon { color: var(--text-muted); flex-shrink:0; }
 .card-members  { display: flex; gap: 3px; margin-left: auto; }
 .card-avatar {
   width: 22px; height: 22px; border-radius: 50%;
-  background: linear-gradient(135deg,#1e4fc9,#2d6aff);
+  background: var(--blue-accent);
   color: #fff; font-size: 9px; font-weight: 700;
   display: flex; align-items: center; justify-content: center;
   border: 1px solid rgba(255,255,255,.15); flex-shrink: 0; cursor: default;
 }
 
 /* Drag & Drop */
-.card-ghost    { opacity: 0.3 !important; border: 2px dashed rgba(45,106,255,.5) !important; background: rgba(45,106,255,.06) !important; }
+.card-ghost    { opacity: 0.3 !important; border: 2px dashed rgba(12,183,242,.5) !important; background: rgba(12,183,242,.06) !important; }
 .card-chosen   { box-shadow: 0 4px 14px rgba(0,0,0,.4) !important; }
 .card-dragging { box-shadow: 0 10px 28px rgba(0,0,0,.55) !important; transform: rotate(1.5deg) !important; z-index: 99999 !important; opacity: 0.95 !important; pointer-events: none !important; }
-.kanban-cards.sortable-over { background: rgba(45,106,255,.06); border-radius: 8px; }
+.kanban-cards.sortable-over { background: rgba(12,183,242,.06); border-radius: 8px; }
 
 /* ══ Modal ════════════════════════════════════════ */
 .modal-overlay {
@@ -371,7 +371,7 @@ function renderKanbanBoard(array $bd, array $cbl, array $lhex, array $lname): st
 }
 .modal-overlay.open { opacity: 1; pointer-events: all; }
 .modal-card {
-  background: #1a2744; border: 1px solid var(--border);
+  background: var(--modal-bg); border: 1px solid var(--border);
   border-radius: 14px; width: 100%; max-width: 760px;
   position: relative; flex-shrink: 0;
 }
@@ -445,7 +445,7 @@ function renderKanbanBoard(array $bd, array $cbl, array $lhex, array $lname): st
 
 /* Modal: due date */
 .modal-due-row { display: flex; align-items: center; gap: 8px; }
-.modal-due-row input[type=checkbox] { width: 15px; height: 15px; accent-color: #2d6aff; cursor: pointer; }
+.modal-due-row input[type=checkbox] { width: 15px; height: 15px; accent-color: #0cb7f2; cursor: pointer; }
 
 /* Modal: description */
 .modal-desc-wrap {
@@ -457,14 +457,14 @@ function renderKanbanBoard(array $bd, array $cbl, array $lhex, array $lname): st
 .modal-desc-text { font-size: 13px; color: var(--text-primary); line-height: 1.6; white-space: pre-wrap; }
 .modal-desc-placeholder { font-size: 13px; color: var(--text-muted); }
 .modal-desc-editor {
-  width: 100%; background: rgba(255,255,255,.04); border: 1px solid #2d6aff;
+  width: 100%; background: rgba(255,255,255,.04); border: 1px solid #0cb7f2;
   color: var(--text-primary); border-radius: 8px; padding: 10px 12px;
   font-size: 13px; font-family: inherit; line-height: 1.6; resize: vertical;
   min-height: 100px; outline: none; box-sizing: border-box;
 }
 .desc-actions { display: flex; gap: 8px; margin-top: 8px; }
 .btn-sm {
-  background: linear-gradient(135deg,#1e4fc9,#2d6aff); color: #fff;
+  background: var(--blue-accent); color: #fff;
   border: none; border-radius: 7px; padding: 7px 14px; font-size: 12.5px;
   font-weight: 600; cursor: pointer; transition: opacity .15s;
 }
@@ -483,7 +483,7 @@ function renderKanbanBoard(array $bd, array $cbl, array $lhex, array $lname): st
   border-radius: 8px; padding: 8px 10px; text-decoration: none;
   transition: border-color .15s;
 }
-.attach-item:hover { border-color: rgba(45,106,255,.4); }
+.attach-item:hover { border-color: rgba(12,183,242,.4); }
 .attach-thumb { width: 52px; height: 40px; border-radius: 5px; object-fit: cover; background: rgba(255,255,255,.06); flex-shrink: 0; }
 .attach-icon { width: 52px; height: 40px; border-radius: 5px; background: rgba(255,255,255,.06); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .attach-name { font-size: 12.5px; font-weight: 500; color: var(--text-primary); }
@@ -500,7 +500,7 @@ function renderKanbanBoard(array $bd, array $cbl, array $lhex, array $lname): st
   transition: background .12s;
 }
 .checklist-item:hover { background: rgba(255,255,255,.04); }
-.checklist-item input[type=checkbox] { width: 15px; height: 15px; margin-top: 1px; accent-color: #2d6aff; cursor: pointer; flex-shrink: 0; }
+.checklist-item input[type=checkbox] { width: 15px; height: 15px; margin-top: 1px; accent-color: #0cb7f2; cursor: pointer; flex-shrink: 0; }
 .checklist-item-name { font-size: 13px; color: var(--text-primary); line-height: 1.4; }
 .checklist-item-name.done { text-decoration: line-through; color: var(--text-muted); }
 
@@ -524,11 +524,11 @@ function renderKanbanBoard(array $bd, array $cbl, array $lhex, array $lname): st
   color: var(--text-primary); border-radius: 7px; padding: 7px 9px;
   font-size: 12.5px; outline: none; cursor: pointer; margin-bottom: 6px;
 }
-.modal-move-select:focus { border-color: #2d6aff; }
+.modal-move-select:focus { border-color: #0cb7f2; }
 
 /* ══ Label Picker ═════════════════════════════════ */
 .label-picker {
-  position: fixed; z-index: 1100; background: #1a2744;
+  position: fixed; z-index: 1100; background: var(--modal-bg);
   border: 1px solid var(--border); border-radius: 10px;
   padding: 0; width: 240px; box-shadow: 0 8px 32px rgba(0,0,0,.5);
 }
@@ -551,7 +551,7 @@ function renderKanbanBoard(array $bd, array $cbl, array $lhex, array $lname): st
 .label-picker-item:hover { background: rgba(255,255,255,.06); }
 .label-picker-swatch { width: 36px; height: 22px; border-radius: 4px; flex-shrink: 0; }
 .label-picker-name { font-size: 12.5px; color: var(--text-primary); flex: 1; }
-.label-picker-check { color: #2d6aff; font-size: 14px; font-weight: 700; }
+.label-picker-check { color: #0cb7f2; font-size: 14px; font-weight: 700; }
 
 /* ══ Alert ════════════════════════════════════════ */
 .alert-warn {
@@ -571,14 +571,14 @@ function renderKanbanBoard(array $bd, array $cbl, array $lhex, array $lname): st
   resize: vertical; min-height: 70px; outline: none; box-sizing: border-box;
   transition: border-color .15s;
 }
-.modal-comment-textarea:focus { border-color: #2d6aff; }
+.modal-comment-textarea:focus { border-color: #0cb7f2; }
 .modal-action-btn.danger { color: #ef4444; }
 .modal-action-btn.danger:hover { background: rgba(239,68,68,.1); color: #ef4444; }
 
 /* Toast */
 .toast {
   position: fixed; bottom: 24px; right: 24px; z-index: 2000;
-  background: #1e4fc9; color: #fff; border-radius: 10px;
+  background: var(--blue-accent); color: #fff; border-radius: 10px;
   padding: 11px 18px; font-size: 13px; font-weight: 500;
   box-shadow: 0 4px 20px rgba(0,0,0,.4);
   transform: translateY(80px); opacity: 0;
@@ -657,7 +657,7 @@ function renderKanbanBoard(array $bd, array $cbl, array $lhex, array $lname): st
         <p style="font-size:14px;font-weight:600;color:var(--text-primary);margin-bottom:8px;">Integração não configurada</p>
         <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px;">Configure a API Key e o Token do Trello em Parâmetros do Sistema.</p>
         <a href="/modules/parametros/parametros.php?aba=integracoes"
-           style="display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,#1e4fc9,#2d6aff);color:#fff;border-radius:8px;padding:10px 22px;font-size:13px;font-weight:600;text-decoration:none;">
+           style="display:inline-flex;align-items:center;gap:7px;background:var(--blue-accent);color:#fff;border-radius:8px;padding:10px 22px;font-size:13px;font-weight:600;text-decoration:none;">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
           Ir para Parâmetros → Integrações
         </a>
@@ -1006,7 +1006,7 @@ function renderModal(card) {
     const done    = items.filter(i => i.state === 'complete').length;
     const total   = items.length;
     const pct     = total > 0 ? Math.round(done / total * 100) : 0;
-    const barColor = pct === 100 ? '#00c9a7' : '#2d6aff';
+    const barColor = pct === 100 ? '#00c9a7' : '#0cb7f2';
     const itemsHtml = items.map(item => {
       const isDone = item.state === 'complete';
       return `<div class="checklist-item" onclick="toggleCheck('${escHtml(card.id)}','${escHtml(item.id)}','${isDone ? 'incomplete' : 'complete'}',this)">
@@ -1330,7 +1330,7 @@ function updateCheckProgress(clEl) {
   const done  = clEl.querySelectorAll('.checklist-item-name.done').length;
   const pct   = items.length > 0 ? Math.round(done / items.length * 100) : 0;
   const bar   = clEl.querySelector('.checklist-progress-fill');
-  if (bar) { bar.style.width = pct + '%'; bar.style.background = pct === 100 ? '#00c9a7' : '#2d6aff'; }
+  if (bar) { bar.style.width = pct + '%'; bar.style.background = pct === 100 ? '#00c9a7' : '#0cb7f2'; }
   const counter = clEl.querySelector('.modal-section-title-row span');
   if (counter) counter.textContent = `${done}/${items.length}`;
 }

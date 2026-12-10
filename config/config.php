@@ -102,12 +102,17 @@ if (!function_exists('dbPDO')) {
         return $conn;
     }
 
-    // Tema visual do sistema (claro/escuro), configurado em Parâmetros do Sistema
-    // e aplicado globalmente — vale para todos os usuários.
+    // Tema visual (claro/escuro). Quem usa o botão da sidebar grava a escolha
+    // no cookie "dombag_tema" (vale para aquele navegador); sem cookie, vale o
+    // padrão definido em Parâmetros do Sistema → Aparência.
     function dombagTema(): string
     {
         static $tema = null;
         if ($tema === null) {
+            $cookie = $_COOKIE['dombag_tema'] ?? '';
+            if (in_array($cookie, ['claro', 'escuro'], true)) {
+                return $tema = $cookie;
+            }
             $tema = 'escuro';
             try {
                 $v = dbPDO()->query("SELECT PAR_VALOR FROM PARAMETROS WHERE PAR_CHAVE = 'tema_sistema'")->fetchColumn();

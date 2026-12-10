@@ -9,7 +9,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Acesso Negado | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <style>
 .err-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;}
 .err-box{background:var(--card-bg);border:1px solid var(--border);border-radius:18px;padding:48px 40px;max-width:460px;width:100%;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,.35);}

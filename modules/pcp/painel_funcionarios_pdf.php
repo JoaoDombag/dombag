@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/pcp/producao_tipo.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/marca.php';
 require $_SERVER['DOCUMENT_ROOT'] . '/vendor/autoload.php';
 
 use Dompdf\Dompdf;
@@ -180,26 +181,27 @@ ob_start();
 <style>
 @page { margin: 14mm 12mm 12mm 12mm; }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: Helvetica, Arial, sans-serif; color: #1a2438; font-size: 10.5px; }
+<?= dombagPdfFontesCss() ?>
+body { font-family: "Encode Sans", Helvetica, Arial, sans-serif; color: #14213d; font-size: 10.5px; }
 
-.header { display: table; width: 100%; margin-bottom: 14px; border-bottom: 2px solid #1e4fc9; padding-bottom: 10px; }
+.header { display: table; width: 100%; margin-bottom: 14px; border-bottom: 2px solid #324a78; padding-bottom: 10px; }
 .header-l { display: table-cell; vertical-align: bottom; }
 .header-r { display: table-cell; vertical-align: bottom; text-align: right; }
-.header h1 { font-size: 18px; color: #0d1e3a; }
+.header h1 { font-family: "Encode Sans SemiExpanded", "Encode Sans", Helvetica, sans-serif; font-size: 18px; color: #324a78; }
 .header p { font-size: 10.5px; color: #556; margin-top: 2px; }
-.header-r .periodo { font-size: 12px; font-weight: 700; color: #1e4fc9; }
+.header-r .periodo { font-size: 12px; font-weight: 700; color: #324a78; }
 .header-r .gerado { font-size: 9px; color: #778; margin-top: 3px; }
 
 .kpi-row { display: table; width: 100%; table-layout: fixed; margin-bottom: 16px; }
 .kpi-cell { display: table-cell; padding: 10px 12px; border: 1px solid #dde3ef; background: #f6f8fc; }
 .kpi-cell + .kpi-cell { border-left: none; }
-.kpi-val { font-size: 15px; font-weight: 700; color: #0d1e3a; }
+.kpi-val { font-size: 15px; font-weight: 700; color: #324a78; }
 .kpi-lbl { font-size: 8.5px; color: #667; text-transform: uppercase; letter-spacing: .03em; margin-top: 2px; }
 
-h2.section-title { font-size: 12px; color: #0d1e3a; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #dde3ef; }
+h2.section-title { font-size: 12px; color: #324a78; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #dde3ef; }
 
 table.rank { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
-table.rank th { background: #112240; color: #fff; font-size: 8.5px; text-transform: uppercase; padding: 6px 6px; text-align: left; }
+table.rank th { background: #324a78; color: #fff; font-size: 8.5px; text-transform: uppercase; padding: 6px 6px; text-align: left; }
 table.rank th.r, table.rank td.r { text-align: right; }
 table.rank td { padding: 5px 6px; border-bottom: 1px solid #e6eaf2; font-size: 9.5px; }
 table.rank tr:nth-child(even) td { background: #f8f9fc; }
@@ -207,14 +209,14 @@ table.rank tr:nth-child(even) td { background: #f8f9fc; }
 .bar-cell { display: table-cell; vertical-align: middle; }
 .bar-cell.track { width: 100%; padding-right: 6px; }
 .bar-bg { height: 6px; background: #e6eaf2; border-radius: 3px; }
-.bar-fill { height: 6px; background: #1e4fc9; border-radius: 3px; }
+.bar-fill { height: 6px; background: #324a78; border-radius: 3px; }
 .bar-cell.val { white-space: nowrap; font-size: 9px; color: #556; }
 
 .func-block { page-break-inside: avoid; margin-bottom: 14px; border: 1px solid #dde3ef; border-radius: 3px; }
 .func-head { background: #eef2fa; padding: 7px 10px; display: table; width: 100%; }
-.func-head .nome { display: table-cell; font-size: 11px; font-weight: 700; color: #0d1e3a; }
+.func-head .nome { display: table-cell; font-size: 11px; font-weight: 700; color: #324a78; }
 .func-head .stats { display: table-cell; text-align: right; font-size: 9px; color: #445; }
-.func-head .stats b { color: #1e4fc9; }
+.func-head .stats b { color: #324a78; }
 
 table.dias { width: 100%; border-collapse: collapse; }
 table.dias th { background: #f6f8fc; color: #556; font-size: 8px; text-transform: uppercase; padding: 4px 6px; text-align: left; border-bottom: 1px solid #dde3ef; }
@@ -232,6 +234,7 @@ table.dias td { padding: 4px 6px; font-size: 9px; border-bottom: 1px solid #eef1
 
 <div class="header">
   <div class="header-l">
+    <img src="<?= dombagLogoDataUri('logo-iso-pdf.jpg') ?>" style="height:30px;width:auto;margin-bottom:8px;" alt="Dom Bag Embalagens Industriais">
     <h1>Relatório Completo de Produção por Funcionário</h1>
     <p>DOMBAG — Dados do ERP (apontamentos de atividades), somente leitura</p>
   </div>
@@ -385,7 +388,7 @@ table.dias td { padding: 4px 6px; font-size: 9px; border-bottom: 1px solid #eef1
 $html = ob_get_clean();
 
 // ── Renderiza PDF ─────────────────────────────────────────────────────────────
-$options = new Options();
+$options = dombagPdfOpcoes(new Options());
 $options->set('isRemoteEnabled', false);
 $options->set('defaultFont', 'Helvetica');
 $options->set('isPhpEnabled', false);

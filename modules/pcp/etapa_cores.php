@@ -7,18 +7,18 @@ declare(strict_types=1);
 // ══════════════════════════════════════════════════════════════════════════════
 
 // Cor de quem ainda não escolheu nenhuma (cinza do tema)
-const ETP_COR_PADRAO = '#7a90b0';
+const ETP_COR_PADRAO = '#93a5c4';
 
 // Sugestões no cadastro; o usuário pode escolher qualquer outra no seletor
 const ETP_PALETA = [
-    '#f59e0b', '#3b82f6', '#22c55e', '#ef4444', '#a855f7',
-    '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#64748b',
+    '#f59e0b', '#0cb7f2', '#22c55e', '#ef4444', '#a855f7',
+    '#22ffe4', '#ec4899', '#84cc16', '#f97316', '#64748b',
 ];
 
 // Cores iniciais das etapas que já vêm cadastradas
 const ETP_CORES_INICIAIS = [
     'Pendente de produção' => '#f59e0b',
-    'Em produção'          => '#3b82f6',
+    'Em produção'          => '#0cb7f2',
     'Produção finalizada'  => '#22c55e',
 ];
 

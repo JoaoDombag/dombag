@@ -83,7 +83,7 @@ const DOC_TELAS = [
     '/minha-senha'       => ['conta', 'Altere a sua senha de acesso.'],
     '/usuarios'          => ['conta', 'Gerencie quem acessa o sistema.'],
     '/usuarios/grupos'   => ['conta', 'Organize os usuários em grupos para controlar as permissões.'],
-    '/modules/parametros/parametros.php' => ['conta', 'Na aba Aplicativo, cada usuário escolhe o ícone do sistema instalado e pode instalá-lo. Na aba Avisos, quem tem acesso ao Relatório de Defeitos liga ou desliga o aviso de defeitos do Dashboard (vem desligado); o administrador também define, para cada usuário, se o aviso fica a critério dele, sempre ligado ou desligado. Integrações, tema e Assistente IA aparecem só para administradores.'],
+    '/modules/parametros/parametros.php' => ['conta', 'Na aba Aplicativo, cada usuário escolhe o ícone do sistema instalado e pode instalá-lo. Na aba Avisos, quem tem acesso ao Relatório de Defeitos liga ou desliga o aviso de defeitos do Dashboard (vem desligado); o administrador também define, para cada usuário, se o aviso fica a critério dele, sempre ligado ou desligado. Integrações, tema padrão e Assistente IA aparecem só para administradores (cada pessoa troca o próprio tema no botão Modo claro da barra lateral).'],
 
     '/admin/migrations'  => ['admin', 'Histórico das atualizações do banco de dados.'],
     '/admin/atualiza-bd' => ['admin', 'Executa SQL direto no banco. Use com cuidado: a alteração é imediata.'],
@@ -160,6 +160,12 @@ const DOC_GUIAS = [
         'Abra Parâmetros do Sistema, aba Avisos.',
         'Na linha da pessoa, escolha "Sempre vê", "Nunca vê" ou "O usuário escolhe" e clique em Salvar. Para mudar todos de uma vez, use "Mudar todos para".',
         'Com "Sempre vê" ou "Nunca vê", a pessoa não consegue mudar em Widgets. O aviso só aparece para quem tem acesso ao Relatório de Defeitos.',
+    ]],
+    ['Trocar entre modo claro e modo escuro', [
+        'Na barra lateral, embaixo, clique em Modo claro. A tela troca na hora; clique de novo para voltar ao escuro.',
+        'No celular, o botão Modo claro fica no fim do menu do topo (role para a direita).',
+        'A escolha fica guardada no navegador e vale só para você. Quem nunca escolheu vê o tema padrão, que o administrador define em Parâmetros do Sistema, aba Aparência.',
+        'Os BIs de Produção e Individual existem só no escuro e não mostram o botão.',
     ]],
     ['Liberar uma tela para alguém', [
         'Em Grupos de Usuários, confira em qual grupo a pessoa está.',

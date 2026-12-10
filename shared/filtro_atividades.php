@@ -99,18 +99,18 @@ function filtroAtividadesRender(array $lista): void
   .fa-seta { transition: transform .15s; }
   .fa-botao[aria-expanded="true"] .fa-seta { transform: rotate(180deg); }
   .fa-painel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 1200; width: 290px; max-height: min(70vh, 520px); overflow-y: auto;
-    background: var(--modal-bg, #152845); color: var(--text-primary, #e8edf5); border: 1px solid var(--border, rgba(255,255,255,.1));
+    background: var(--modal-bg, #22365d); color: var(--text-primary, #eef2f8); border: 1px solid var(--border, rgba(255,255,255,.1));
     border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.35); padding: 10px 12px 12px; text-align: left; }
   .fa-topo strong { white-space: nowrap; }
   .fa-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border, rgba(255,255,255,.1)); font-size: 13px; }
   .fa-acoes { display: inline-flex; gap: 4px; }
   .fa-painel button { font: inherit; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; cursor: pointer;
-    border: 1px solid var(--border, rgba(255,255,255,.1)); background: transparent; color: var(--text-muted, #7a90b0); }
-  .fa-painel button:hover { color: var(--text-primary, #e8edf5); border-color: var(--teal, #00c9a7); }
+    border: 1px solid var(--border, rgba(255,255,255,.1)); background: transparent; color: var(--text-muted, #93a5c4); }
+  .fa-painel button:hover { color: var(--text-primary, #eef2f8); border-color: var(--teal, #00c9a7); }
   .fa-url { margin: 8px 0 0; font-size: 11px; color: var(--amber, #f59e0b); }
-  .fa-vazio { margin: 10px 0 0; font-size: 12px; color: var(--text-muted, #7a90b0); }
+  .fa-vazio { margin: 10px 0 0; font-size: 12px; color: var(--text-muted, #93a5c4); }
   .fa-grupo { margin-top: 10px; }
-  .fa-grupo-tit { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted, #7a90b0); margin-bottom: 4px; }
+  .fa-grupo-tit { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted, #93a5c4); margin-bottom: 4px; }
   .fa-grupo-tit button { text-transform: none; letter-spacing: 0; font-size: 10px; padding: 2px 7px; }
   .fa-item { display: flex; align-items: center; gap: 9px; min-height: 32px; padding: 2px 6px; border-radius: 7px; cursor: pointer; font-size: 13px; }
   .fa-item:hover { background: var(--card-hover, rgba(255,255,255,.06)); }

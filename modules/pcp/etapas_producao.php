@@ -117,22 +117,22 @@ unset($__e);
 $total = count($etapas);
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Etapas de Produção | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
 .td-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
 .btn-sm{padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:600;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:all .15s;border:1px solid transparent;text-decoration:none;background:none;}
-.btn-sm-edit{background:rgba(45,106,255,.1);border-color:rgba(45,106,255,.2);color:#7db3ff;}
-.btn-sm-edit:hover{background:rgba(45,106,255,.2);}
+.btn-sm-edit{background:rgba(12,183,242,.1);border-color:rgba(12,183,242,.2);color:var(--blue-light);}
+.btn-sm-edit:hover{background:rgba(12,183,242,.2);}
 .btn-sm-danger{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.2);color:var(--red);}
 .btn-sm-danger:hover{background:rgba(239,68,68,.2);}
 
-.count-pedidos{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(45,106,255,.1);color:#7db3ff;}
+.count-pedidos{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(12,183,242,.1);color:var(--blue-light);}
 
 .table-panel{background:var(--panel-bg);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
 .table-panel .panel-header{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border);}
@@ -141,7 +141,7 @@ $total = count($etapas);
 
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(4px);z-index:500;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
 .modal-overlay.open{opacity:1;pointer-events:all;}
-.modal-box{background:#152845;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:26px 26px 20px;width:440px;max-width:calc(100vw - 32px);transform:translateY(10px) scale(.98);transition:transform .2s;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+.modal-box{background:#22365d;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:26px 26px 20px;width:440px;max-width:calc(100vw - 32px);transform:translateY(10px) scale(.98);transition:transform .2s;box-shadow:0 20px 60px rgba(0,0,0,.5);}
 .modal-overlay.open .modal-box{transform:translateY(0) scale(1);}
 .modal-box h3{font-size:15px;font-weight:600;margin-bottom:8px;}
 .modal-box p{font-size:12.5px;color:var(--text-muted);line-height:1.55;margin-bottom:4px;}
@@ -153,7 +153,7 @@ $total = count($etapas);
 .etp-paleta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;}
 .etp-paleta button{width:26px;height:26px;border-radius:7px;border:2px solid transparent;background:var(--etp);cursor:pointer;padding:0;}
 .etp-paleta button[aria-pressed="true"]{border-color:var(--text-primary);}
-.etp-paleta button:focus-visible{outline:2px solid #7db3ff;outline-offset:2px;}
+.etp-paleta button:focus-visible{outline:2px solid var(--blue-light);outline-offset:2px;}
 .etp-paleta input[type=color]{width:34px;height:28px;padding:0 2px;border:1px solid var(--border);border-radius:7px;background:transparent;cursor:pointer;}
 .etp-paleta .etp-outra{font-size:11px;color:var(--text-muted);margin-left:2px;}
 .etp-previa{display:inline-block;margin-top:10px;font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:999px;color:var(--text-primary);background:color-mix(in srgb, var(--etp) 22%, transparent);border:1px solid color-mix(in srgb, var(--etp) 55%, transparent);}

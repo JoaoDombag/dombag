@@ -69,7 +69,7 @@
   border-radius: 7px;
   font-size: 13px;
   font-weight: 600;
-  font-family: 'Segoe UI', sans-serif;
+  font-family: 'Encode Sans', 'Segoe UI', sans-serif;
   cursor: pointer;
   transition: background 0.15s;
   display: flex;
@@ -78,7 +78,7 @@
   white-space: nowrap;
 }
 
-.btn-primary:hover { background: var(--blue-light); }
+.btn-primary:hover { background: var(--blue-accent-hover); }
 
 .icon-btn {
   width: 36px;

@@ -297,12 +297,12 @@ foreach ($plan['prog'] as $pr) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agenda de Produção | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
 /* ── Layout ────────────────────────────────────────────────── */
@@ -319,7 +319,7 @@ foreach ($plan['prog'] as $pr) {
 /* Segmented control tipo */
 .seg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
 .seg-btn{flex:1;padding:9px;background:transparent;border:none;color:var(--text-secondary);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;}
-.seg-btn.on{background:var(--primary,#2d6aff);color:#fff;}
+.seg-btn.on{background:var(--primary,#0cb7f2);color:#fff;}
 .seg-sep{width:1px;background:var(--border);}
 
 /* Toggle */
@@ -329,10 +329,10 @@ foreach ($plan['prog'] as $pr) {
 .tog input{opacity:0;width:0;height:0;}
 .tog-sl{position:absolute;inset:0;background:rgba(255,255,255,.1);border-radius:20px;cursor:pointer;transition:.2s;}
 .tog-sl::before{content:'';position:absolute;width:14px;height:14px;left:3px;top:3px;background:var(--text-muted);border-radius:50%;transition:.2s;}
-.tog input:checked+.tog-sl{background:var(--primary,#2d6aff);}
+.tog input:checked+.tog-sl{background:var(--primary,#0cb7f2);}
 .tog input:checked+.tog-sl::before{transform:translateX(18px);background:#fff;}
 
-.btn-consultar{width:100%;padding:12px;background:var(--primary,#2d6aff);border:none;border-radius:8px;color:#fff;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s;}
+.btn-consultar{width:100%;padding:12px;background:var(--primary,#0cb7f2);border:none;border-radius:8px;color:#fff;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s;}
 .btn-consultar:hover{opacity:.88;}
 .btn-consultar.loading{opacity:.6;pointer-events:none;}
 .spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;}
@@ -343,7 +343,7 @@ foreach ($plan['prog'] as $pr) {
 .result-card.ok{background:rgba(0,201,167,.07);border-color:rgba(0,201,167,.3);}
 .result-card.risco{background:rgba(245,158,11,.07);border-color:rgba(245,158,11,.3);}
 .result-card.inviavel{background:rgba(239,68,68,.07);border-color:rgba(239,68,68,.3);}
-.result-card.sem_prazo{background:rgba(45,106,255,.07);border-color:rgba(45,106,255,.2);}
+.result-card.sem_prazo{background:rgba(12,183,242,.07);border-color:rgba(12,183,242,.2);}
 .result-title{font-size:17px;font-weight:800;margin-bottom:4px;}
 .result-msg{font-size:13px;color:var(--text-secondary);margin-bottom:16px;}
 
@@ -372,7 +372,7 @@ foreach ($plan['prog'] as $pr) {
 .agenda-table{border-collapse:collapse;font-size:11.5px;min-width:100%;}
 .agenda-table th{padding:8px 10px;text-align:center;border-bottom:2px solid var(--border);background:var(--card-bg);white-space:nowrap;position:sticky;top:0;z-index:2;}
 .agenda-table th.maq-head{text-align:left;min-width:160px;position:sticky;left:0;z-index:3;background:var(--card-bg);}
-.agenda-table th.today{background:rgba(45,106,255,.08);}
+.agenda-table th.today{background:rgba(12,183,242,.08);}
 .agenda-table td{padding:0;border-right:1px solid var(--border);vertical-align:middle;}
 .agenda-table td.maq-cell{padding:10px 14px;font-weight:700;font-size:12px;white-space:nowrap;border-right:2px solid var(--border);position:sticky;left:0;background:var(--card-bg);z-index:1;}
 .agenda-table tr:not(:last-child) td{border-bottom:1px solid var(--border);}
@@ -391,8 +391,8 @@ foreach ($plan['prog'] as $pr) {
 .c3{background-color:rgba(107,114,128,.4);}  /* zero/sem vel */
 
 /* Highlight etapa simulada */
-.slot.sim-range{outline:2px solid rgba(45,106,255,.7);outline-offset:-1px;background:rgba(45,106,255,.1);}
-.slot.sim-start{outline:2px solid rgba(45,106,255,1);background:rgba(45,106,255,.15);}
+.slot.sim-range{outline:2px solid rgba(12,183,242,.7);outline-offset:-1px;background:rgba(12,183,242,.1);}
+.slot.sim-start{outline:2px solid rgba(12,183,242,1);background:rgba(12,183,242,.15);}
 
 /* Cabeçalho dia */
 .day-hd{display:flex;flex-direction:column;align-items:center;gap:1px;}
@@ -579,7 +579,7 @@ foreach ($plan['prog'] as $pr) {
                          data-pct="<?= $pct ?>"
                          data-livres="<?= $sl['unid_livres'] ?>"
                          title="<?= htmlspecialchars($ttip) ?>"
-                         style="<?= $isToday ? 'background:rgba(45,106,255,.06);' : '' ?>">
+                         style="<?= $isToday ? 'background:rgba(12,183,242,.06);' : '' ?>">
                       <div class="slot-bar"><div class="slot-fill <?= $colorClass ?>" style="width:<?= $pct ?>%;"></div></div>
                       <?php if (!$semVel): ?>
                         <span class="slot-num" style="color:<?= $pct >= 90 ? '#f87171' : ($pct >= 50 ? '#fbbf24' : '#06d6a0') ?>">
@@ -619,7 +619,7 @@ const VCOLORS = {
   OK:        { cls:'ok',       icon:'✓', label:'Disponível',              color:'#06d6a0' },
   RISCO:     { cls:'risco',    icon:'⚠', label:'Disponível com atenção',  color:'#fbbf24' },
   INVIAVEL:  { cls:'inviavel', icon:'✗', label:'Prazo indisponível',       color:'#f87171' },
-  SEM_PRAZO: { cls:'sem_prazo',icon:'ℹ', label:'Próxima disponibilidade', color:'#3b82f6' },
+  SEM_PRAZO: { cls:'sem_prazo',icon:'ℹ', label:'Próxima disponibilidade', color:'#0cb7f2' },
 };
 
 function setTipo(t) {

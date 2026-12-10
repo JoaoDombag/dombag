@@ -447,12 +447,12 @@ if (!$pg && $error === '') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Reunião de Planejamento | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   .p2-cod { color: var(--text-muted); font-size: 11px; }
@@ -467,7 +467,7 @@ if (!$pg && $error === '') {
   /* a lista aberta é nativa e não aceita fundo transparente: usa cor sólida do tema */
   .status-sel { color-scheme: dark; }
   :root[data-theme="claro"] .status-sel { color-scheme: light; }
-  .status-sel option { background: var(--modal-bg, #152845); color: var(--text-primary); }
+  .status-sel option { background: var(--modal-bg, #22365d); color: var(--text-primary); }
 
   /* Big Bag e Sacaria: as mesmas cores do Agendamento */
   .tipo-BAG     { --tipo: 34,197,94;  --tipo-txt: #4ade80; }
@@ -478,13 +478,13 @@ if (!$pg && $error === '') {
   .p2-tipo-btn {
     display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px; border-radius: 8px; cursor: pointer;
     border: 1px solid rgba(var(--tipo), .45); background: rgba(var(--tipo), .16);
-    color: var(--text-primary); font: 600 12px 'Segoe UI', sans-serif;
+    color: var(--text-primary); font: 600 12px 'Encode Sans', 'Segoe UI', sans-serif;
   }
   .p2-tipo-btn::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: rgb(var(--tipo)); }
   .p2-tipo-btn b { font-weight: 700; color: var(--text-muted); }
   .p2-tipo-btn[aria-pressed="false"] { background: none; border-color: var(--border); color: var(--text-muted); text-decoration: line-through; }
   .p2-tipo-btn[aria-pressed="false"]::before { opacity: .3; }
-  .p2-tipo-btn:focus-visible { outline: 2px solid #7db3ff; outline-offset: 2px; }
+  .p2-tipo-btn:focus-visible { outline: 2px solid var(--blue-light); outline-offset: 2px; }
   /* Tipo do produto: faixa na borda esquerda da linha (metade de cada cor quando a OP tem os dois) */
   #p2Tbody td.p2-cod { padding-left: 16px; background: linear-gradient(rgb(var(--t1)) 0 50%, rgb(var(--t2)) 50% 100%) left / 5px 100% no-repeat; }
   .p2-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -494,16 +494,16 @@ if (!$pg && $error === '') {
   .p2-filtros { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; padding: 12px 18px; border-bottom: 1px solid var(--border); }
   .p2-filtro { display: flex; flex-direction: column; gap: 5px; }
   .p2-filtro label { font-size: 11px; font-weight: 600; color: var(--text-muted); }
-  .p2-filtro select, .p2-filtro input { height: 32px; padding: 0 9px; font-size: 12.5px; font-family: 'Segoe UI', sans-serif; border-radius: 7px; color-scheme: dark; }
+  .p2-filtro select, .p2-filtro input { height: 32px; padding: 0 9px; font-size: 12.5px; font-family: 'Encode Sans', 'Segoe UI', sans-serif; border-radius: 7px; color-scheme: dark; }
   :root[data-theme="claro"] .p2-filtro select, :root[data-theme="claro"] .p2-filtro input { color-scheme: light; }
-  .p2-filtro select option { background: var(--modal-bg, #152845); color: var(--text-primary); }
+  .p2-filtro select option { background: var(--modal-bg, #22365d); color: var(--text-primary); }
   .p2-filtro select { min-width: 150px; }
   .p2-filtro input[type="search"] { width: 230px; }
-  .p2-filtro select.ativo, .p2-filtro input.ativo { border-color: #7db3ff; box-shadow: 0 0 0 1px #7db3ff inset; }
-  .p2-limpar { height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font: 600 12px 'Segoe UI', sans-serif; cursor: pointer; }
-  .p2-limpar:hover { color: var(--text-primary); border-color: #7db3ff; }
+  .p2-filtro select.ativo, .p2-filtro input.ativo { border-color: var(--blue-light); box-shadow: 0 0 0 1px var(--blue-light) inset; }
+  .p2-limpar { height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font: 600 12px 'Encode Sans', 'Segoe UI', sans-serif; cursor: pointer; }
+  .p2-limpar:hover { color: var(--text-primary); border-color: var(--blue-light); }
   .p2-limpar[hidden] { display: none; }
-  .p2-filtro select:focus-visible, .p2-filtro input:focus-visible, .p2-limpar:focus-visible { outline: 2px solid #7db3ff; outline-offset: 2px; }
+  .p2-filtro select:focus-visible, .p2-filtro input:focus-visible, .p2-limpar:focus-visible { outline: 2px solid var(--blue-light); outline-offset: 2px; }
   .p2-nada td { text-align: center; padding: 28px 16px; color: var(--text-muted); font-size: 12.5px; }
   @media (max-width: 700px) { .p2-filtro, .p2-filtro select, .p2-filtro input[type="search"] { width: 100%; } }
 
@@ -513,15 +513,15 @@ if (!$pg && $error === '') {
   .p2-filter-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 14px; }
   .p2-filter-field { display: flex; flex-direction: column; gap: 6px; }
   .p2-filter-field label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
-  .p2-filter-field input { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Segoe UI', sans-serif; width: 170px; }
+  .p2-filter-field input { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Encode Sans', 'Segoe UI', sans-serif; width: 170px; }
   #p2ResultsBody td:nth-child(2) { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .p2-progresso { min-width: 190px; font-size: 12px; line-height: 1.5; }
   .p2-progresso a { white-space: nowrap; }
   #p2ResultsBody input[type="date"], #p2Tbody input[type="date"] { width: 130px; height: 30px; padding: 0 6px; font-size: 11.5px; }
-  .p2-add-btn { padding: 5px 12px; height: 28px; border-radius: 7px; border: none; background: var(--blue-accent, #1e4fc9); color: #fff; font-family: 'Segoe UI', sans-serif; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .p2-add-btn { padding: 5px 12px; height: 28px; border-radius: 7px; border: none; background: var(--blue-accent, #007aa0); color: #fff; font-family: 'Encode Sans', 'Segoe UI', sans-serif; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .p2-add-btn:hover { background: var(--blue-light); }
   .p2-add-btn:disabled { opacity: .5; cursor: default; }
-  .p2-finalizar-btn { padding: 5px 12px; height: 28px; border-radius: 7px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-family: 'Segoe UI', sans-serif; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .p2-finalizar-btn { padding: 5px 12px; height: 28px; border-radius: 7px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-family: 'Encode Sans', 'Segoe UI', sans-serif; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .p2-finalizar-btn:hover { background: rgba(0,201,167,.12); color: var(--teal); border-color: rgba(0,201,167,.3); }
 </style>
 </head>
@@ -565,7 +565,7 @@ if (!$pg && $error === '') {
       <div class="panel-table">
         <div class="panel-header">
           <span class="panel-title">Pedidos Programados <span class="p2-ordem">pela entrega esperada</span></span>
-          <span class="filter-count-badge" id="p2CountBadge" style="background:rgba(45,106,255,.12);color:#7db3ff;"><?= count($programacao) ?></span>
+          <span class="filter-count-badge" id="p2CountBadge" style="background:rgba(12,183,242,.12);color:var(--blue-light);"><?= count($programacao) ?></span>
           <div class="p2-tipos" role="group" aria-label="Mostrar Big Bag ou Sacaria">
             <?php foreach ($nomeTipo as $tipo => $nome): ?>
               <button type="button" class="p2-tipo-btn tipo-<?= $tipo ?>" data-tipo="<?= $tipo ?>" aria-pressed="true"><?= $nome ?> <b><?= (int) ($qtdPorTipo[$tipo] ?? 0) ?></b></button>

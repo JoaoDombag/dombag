@@ -104,12 +104,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <title>DOMBAG — Entrar</title>
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
+/* Identidade visual (Guia, dez/2026): fundo Azul Escuro, logo V1 em cor sobre branco,
+   mascote de braços abertos (recepção) e família Encode Sans. */
+@font-face{font-family:'Encode Sans';src:url('/public/fonts/EncodeSans-Regular.ttf') format('truetype');font-weight:400;font-display:swap;}
+@font-face{font-family:'Encode Sans';src:url('/public/fonts/EncodeSans-SemiBold.ttf') format('truetype');font-weight:600;font-display:swap;}
+@font-face{font-family:'Encode Sans';src:url('/public/fonts/EncodeSans-Bold.ttf') format('truetype');font-weight:700 900;font-display:swap;}
+@font-face{font-family:'Encode Sans SemiExpanded';src:url('/public/fonts/EncodeSansSemiExpanded-ExtraBold.ttf') format('truetype');font-weight:700 900;font-display:swap;}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
 html,body{height:100%;width:100%;}
 body{
-  font-family:'Segoe UI',system-ui,sans-serif;
-  background:#0a1628;
-  color:#e8edf5;
+  font-family:'Encode Sans', 'Segoe UI',system-ui,sans-serif;
+  background:linear-gradient(160deg,#324A78 0%,#22365c 100%);
+  color:#14213d;
   overflow:hidden;
 }
 
@@ -118,8 +124,8 @@ body{
 .bg-deco::before{
   content:'';position:absolute;inset:0;
   background-image:
-    linear-gradient(rgba(45,106,255,.035) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(45,106,255,.035) 1px,transparent 1px);
+    linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
   background-size:52px 52px;
   animation:gridMove 32s linear infinite;
 }
@@ -128,13 +134,13 @@ body{
   content:'';position:absolute;
   left:50%;top:50%;transform:translate(-50%,-50%);
   width:900px;height:900px;
-  background:radial-gradient(circle,rgba(30,79,201,.12) 0%,transparent 65%);
+  background:radial-gradient(circle,rgba(12,183,242,.16) 0%,transparent 65%);
   border-radius:50%;
 }
 
 /* ── Layout ────────────────────────────────────── */
 .page{
-  display:flex;align-items:center;justify-content:center;
+  display:flex;align-items:center;justify-content:center;gap:24px;
   height:100vh;
   padding:20px 16px;
   position:relative;z-index:1;
@@ -142,10 +148,10 @@ body{
 
 /* ── Card ──────────────────────────────────────── */
 .form-card{
-  background:#112240;
-  border:1px solid rgba(255,255,255,.08);
+  background:#ffffff;
+  border:none;
   border-radius:18px;
-  box-shadow:0 32px 80px rgba(0,0,0,.55),0 8px 24px rgba(0,0,0,.3);
+  box-shadow:0 32px 80px rgba(8,18,40,.45),0 8px 24px rgba(8,18,40,.25);
   width:100%;
   max-width:480px;
   overflow:hidden;
@@ -155,37 +161,35 @@ body{
 
 /* ── Topo accent ───────────────────────────────── */
 .card-top{
-  border-top:3px solid #2d6aff;
-  padding:36px 44px 28px;
-  background:linear-gradient(135deg,rgba(30,79,201,.14) 0%,transparent 60%);
-  border-bottom:1px solid rgba(255,255,255,.06);
+  padding:36px 44px 30px;
+  position:relative;
+}
+/* Faixa com as três cores na proporção do guia (60/30/10), como no cartão de visita */
+.card-top::after{
+  content:'';position:absolute;left:0;right:0;bottom:0;height:4px;
+  background:linear-gradient(90deg,#324A78 0 60%,#0CB7F2 60% 90%,#22FFE4 90% 100%);
 }
 .brand{
   display:flex;align-items:center;gap:10px;
-  margin-bottom:28px;
+  margin-bottom:26px;
 }
-.brand-dot{
-  width:9px;height:9px;
-  background:#2d6aff;border-radius:50%;
-  box-shadow:0 0 12px rgba(45,106,255,.8);
-}
-.brand-name{
-  font-size:20px;font-weight:800;
-  letter-spacing:3px;text-transform:uppercase;
-  color:#e8edf5;
-}
-.brand-name span{color:#2d6aff;}
-.card-title{font-size:22px;font-weight:700;letter-spacing:-.3px;color:#e8edf5;}
-.card-sub{font-size:13px;color:#7a90b0;margin-top:5px;line-height:1.5;}
+.brand img{display:block;width:200px;height:auto;}
+.card-title{font-family:'Encode Sans SemiExpanded','Encode Sans','Segoe UI',sans-serif;font-size:22px;font-weight:800;letter-spacing:-.2px;color:#324A78;}
+.card-sub{font-size:13.5px;color:#55627a;margin-top:5px;line-height:1.5;}
+
+/* Mascote de braços abertos: só onde há espaço ao lado do cartão */
+.mascote{display:none;width:300px;height:auto;flex-shrink:0;filter:drop-shadow(0 24px 40px rgba(8,18,40,.35));animation:fadeUp .5s .1s cubic-bezier(.4,0,.2,1) both;}
+@media(min-width:900px){.mascote{display:block;}}
+@media(prefers-reduced-motion:reduce){.bg-deco::before,.form-card,.mascote,.alert-err{animation:none!important;}}
 
 /* ── Corpo ─────────────────────────────────────── */
 .card-body{padding:28px 44px 36px;}
 
 /* ── Alerta de erro ────────────────────────────── */
 .alert-err{
-  background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);
+  background:#fef3f2;border:1px solid #fecdca;
   border-radius:10px;padding:11px 14px;
-  font-size:13px;color:#ef4444;
+  font-size:13px;color:#b42318;
   display:flex;align-items:center;gap:8px;
   margin-bottom:22px;
   animation:errShake .35s ease;
@@ -203,30 +207,30 @@ body{
 .field label{
   font-size:10.5px;font-weight:700;
   letter-spacing:.7px;text-transform:uppercase;
-  color:#7a90b0;
+  color:#55627a;
 }
 .input-wrap{position:relative;}
 .input-ico{
   position:absolute;left:13px;top:50%;transform:translateY(-50%);
-  color:#7a90b0;pointer-events:none;transition:color .2s;
+  color:#55627a;pointer-events:none;transition:color .2s;
 }
-.input-wrap:focus-within .input-ico{color:#2d6aff;}
+.input-wrap:focus-within .input-ico{color:#0079a3;}
 input[type=text],input[type=password]{
   width:100%;
-  background:rgba(255,255,255,.04);
-  border:1px solid rgba(255,255,255,.08);
+  background:#f3f6fb;
+  border:1px solid rgba(50,74,120,.18);
   border-radius:10px;
   padding:11px 40px 11px 40px;
-  font-size:14px;font-family:'Segoe UI',system-ui,sans-serif;
-  color:#e8edf5;
+  font-size:14px;font-family:'Encode Sans', 'Segoe UI',system-ui,sans-serif;
+  color:#14213d;
   outline:none;
   transition:border-color .2s,background .2s,box-shadow .2s;
 }
-input::placeholder{color:#4a607a;}
+input::placeholder{color:#8a96ab;}
 input:focus{
-  border-color:rgba(45,106,255,.55);
-  background:rgba(45,106,255,.06);
-  box-shadow:0 0 0 3px rgba(45,106,255,.1);
+  border-color:#0079a3;
+  background:#fff;
+  box-shadow:0 0 0 3px rgba(12,183,242,.22);
 }
 input.has-error{border-color:rgba(239,68,68,.5)!important;background:rgba(239,68,68,.04)!important;}
 
@@ -234,33 +238,34 @@ input.has-error{border-color:rgba(239,68,68,.5)!important;background:rgba(239,68
 .btn-eye{
   position:absolute;right:12px;top:50%;transform:translateY(-50%);
   background:none;border:none;cursor:pointer;
-  color:#4a607a;padding:4px;transition:color .15s;line-height:0;
+  color:#8a96ab;padding:4px;transition:color .15s;line-height:0;
 }
-.btn-eye:hover{color:#2d6aff;}
+.btn-eye:hover{color:#0079a3;}
 
 /* ── Botão submit ──────────────────────────────── */
 .btn-login{
   width:100%;margin-top:10px;
   padding:13px 20px;
-  background:#1e4fc9;
+  background:#324A78;
   border:none;border-radius:10px;color:#fff;
-  font-family:'Segoe UI',system-ui,sans-serif;
+  font-family:'Encode Sans', 'Segoe UI',system-ui,sans-serif;
   font-size:14px;font-weight:700;
   cursor:pointer;letter-spacing:.3px;
   transition:background .15s,transform .12s,box-shadow .15s;
-  box-shadow:0 4px 16px rgba(30,79,201,.4);
+  box-shadow:0 4px 16px rgba(50,74,120,.35);
   display:flex;align-items:center;justify-content:center;gap:8px;
 }
-.btn-login:hover{background:#2d6aff;transform:translateY(-1px);box-shadow:0 8px 24px rgba(45,106,255,.45);}
+.btn-login:hover{background:#263a62;transform:translateY(-1px);box-shadow:0 8px 24px rgba(50,74,120,.45);}
+.btn-login:focus-visible{outline:3px solid #0CB7F2;outline-offset:2px;}
 .btn-login:active{transform:none;}
 
 /* ── Footer ────────────────────────────────────── */
 .card-footer{
   padding:16px 44px;
-  border-top:1px solid rgba(255,255,255,.06);
-  background:rgba(0,0,0,.12);
+  border-top:1px solid rgba(50,74,120,.10);
+  background:#f3f6fb;
   text-align:center;
-  font-size:11.5px;color:#4a607a;
+  font-size:12px;color:#55627a;
 }
 
 /* ── Responsivo ────────────────────────────────── */
@@ -274,7 +279,7 @@ input.has-error{border-color:rgba(239,68,68,.5)!important;background:rgba(239,68
 /* ── Razão social (verificação da empresa na Meta) ── */
 body{overflow-y:auto;}
 .page{height:auto;min-height:calc(100vh - 84px);}
-.empresa-rodape{position:relative;z-index:1;padding:10px 16px 16px;text-align:center;font-size:12px;line-height:1.5;color:#6b7f99;}
+.empresa-rodape{position:relative;z-index:1;padding:10px 16px 16px;text-align:center;font-size:12px;line-height:1.5;color:rgba(255,255,255,.78);}
 .empresa-rodape a{color:inherit;text-decoration:underline;display:inline-block;padding:6px 2px;}
 </style>
 </head>
@@ -296,12 +301,12 @@ body{overflow-y:auto;}
 <?php endif; ?>
 
 <div class="page">
+  <img class="mascote" src="/public/img/marca/mascote-bracos-abertos.webp" width="300" height="372" alt="">
   <div class="form-card">
 
     <div class="card-top">
       <div class="brand">
-        <span class="brand-dot"></span>
-        <span class="brand-name">DOM<span>BAG</span></span>
+        <img src="/public/img/marca/logo-horizontal.png" width="200" height="39" alt="Dom Bag Embalagens Industriais">
       </div>
       <h2 class="card-title">Faça seu login</h2>
       <p class="card-sub">Insira suas credenciais para acessar o sistema.</p>

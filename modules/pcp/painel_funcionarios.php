@@ -535,13 +535,13 @@ $jsDefeitosPorFuncionario = pfJz($defeitosPorFuncionario);
 $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTotaisHoje]);
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Painel de Produção por Funcionário | DOMBAG</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   .kpi-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 20px; }
@@ -554,7 +554,7 @@ $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTot
   .filter-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; }
   .filter-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; user-select: none; }
   .filter-card-head h2 { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-  .filter-count-badge { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 20px; background: rgba(45,106,255,.12); color: #7db3ff; }
+  .filter-count-badge { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 20px; background: rgba(12,183,242,.12); color: var(--blue-light); }
   .filter-toggle-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .15s, color .15s, transform .2s; flex-shrink: 0; }
   .filter-toggle-btn:hover { background: var(--card-hover); color: var(--text-primary); }
   .filter-toggle-btn svg { transition: transform .2s ease; }
@@ -564,16 +564,16 @@ $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTot
   .filter-grid { display: grid; grid-template-columns: 150px 150px minmax(200px,1fr) minmax(200px,1fr) minmax(200px,1fr); gap: 16px; align-items: end; }
   .filter-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .filter-field label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
-  .filter-field input, .filter-field select { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Segoe UI', sans-serif; width: 100%; min-width: 0; }
+  .filter-field input, .filter-field select { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Encode Sans', 'Segoe UI', sans-serif; width: 100%; min-width: 0; }
   .filter-field select option { background: var(--blue-mid); }
   .filter-actions { margin-top: 16px; display: flex; gap: 12px; }
   @media (max-width: 1200px) { .filter-grid { grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 700px) { .filter-grid { grid-template-columns: 1fr 1fr; } }
 
   .tabs-bar { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--border); padding-bottom: 0; margin-bottom: 18px; flex-shrink: 0; }
-  .tab-btn { padding: 8px 18px; border: none; background: transparent; color: var(--text-muted); font-family: 'Segoe UI', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .15s, border-color .15s; }
+  .tab-btn { padding: 8px 18px; border: none; background: transparent; color: var(--text-muted); font-family: 'Encode Sans', 'Segoe UI', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .15s, border-color .15s; }
   .tab-btn:hover { color: var(--text-primary); }
-  .tab-btn.active { color: #7db3ff; border-bottom-color: var(--blue-light); font-weight: 600; }
+  .tab-btn.active { color: var(--blue-light); border-bottom-color: var(--blue-light); font-weight: 600; }
   .tab-content { display: none; }
   .tab-content.active { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
 
@@ -599,10 +599,10 @@ $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTot
   /* ── Visão Simples ────────────────────────────────────────────────────────── */
   .pf-simples-controls { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
   .pf-simples-toggle { display: inline-flex; gap: 4px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 4px; }
-  .pf-toggle-btn { padding: 8px 22px; border: none; background: transparent; color: var(--text-muted); font-family: 'Segoe UI', sans-serif; font-size: 13px; font-weight: 600; border-radius: 7px; cursor: pointer; transition: background .15s, color .15s; }
+  .pf-toggle-btn { padding: 8px 22px; border: none; background: transparent; color: var(--text-muted); font-family: 'Encode Sans', 'Segoe UI', sans-serif; font-size: 13px; font-weight: 600; border-radius: 7px; cursor: pointer; transition: background .15s, color .15s; }
   .pf-toggle-btn:hover { color: var(--text-primary); }
-  .pf-toggle-btn.active { background: var(--blue-accent, #1e4fc9); color: #fff; }
-  .pf-simples-mes-input { height: 38px; padding: 0 12px; font-size: 13px; font-family: 'Segoe UI', sans-serif; border-radius: 8px; }
+  .pf-toggle-btn.active { background: var(--blue-accent, #007aa0); color: #fff; }
+  .pf-simples-mes-input { height: 38px; padding: 0 12px; font-size: 13px; font-family: 'Encode Sans', 'Segoe UI', sans-serif; border-radius: 8px; }
 
   .pf-simples-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
   @media (max-width: 900px) { .pf-simples-kpis { grid-template-columns: 1fr; } }
@@ -624,7 +624,7 @@ $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTot
   /* ── Painel lateral (drawer) ─────────────────────────────────────────────── */
   .pf-drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .2s ease; z-index: 300; }
   .pf-drawer-overlay.open { opacity: 1; pointer-events: all; }
-  .pf-drawer { position: fixed; top: 0; right: 0; height: 100vh; width: 440px; max-width: calc(100vw - 24px); background: #0d1e3a; border-left: 1px solid var(--border); box-shadow: -12px 0 40px rgba(0,0,0,.45); transform: translateX(100%); transition: transform .25s ease; z-index: 301; display: flex; flex-direction: column; }
+  .pf-drawer { position: fixed; top: 0; right: 0; height: 100vh; width: 440px; max-width: calc(100vw - 24px); background: var(--modal-bg); border-left: 1px solid var(--border); box-shadow: -12px 0 40px rgba(0,0,0,.45); transform: translateX(100%); transition: transform .25s ease; z-index: 301; display: flex; flex-direction: column; }
   .pf-drawer.open { transform: translateX(0); }
   .pf-drawer-head { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-shrink: 0; }
   .pf-drawer-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
@@ -1151,7 +1151,7 @@ const POR_DIA = <?= $jsPorDia ?: '{}' ?>;
 const PROD_PAUSA = <?= $jsProdutivoPausado ?: '{}' ?>;
 const DEF_POR_TIPO = <?= $jsDefeitosPorTipo ?: '{}' ?>;
 const DEF_POR_FUNC = <?= $jsDefeitosPorFuncionario ?: '{}' ?>;
-const RAB_PALETTE = ['#2d6aff','#00c9a7','#f59e0b','#ef4444','#a78bfa','#38bdf8','#fb7185','#34d399','#fbbf24','#60a5fa','#f472b6','#4ade80'];
+const RAB_PALETTE = ['#0cb7f2','#00c9a7','#f59e0b','#ef4444','#a78bfa','#22ffe4','#fb7185','#34d399','#fbbf24','#7dd3fc','#f472b6','#4ade80'];
 
 // ── Visão Simples (Hoje / Mês) ────────────────────────────────────────────────
 const SIMPLES_HOJE_INICIAL = <?= $jsSimplesHoje ?: 'null' ?>;
@@ -1260,15 +1260,15 @@ function pfBarChart(canvasId, bodyId, dataObj, label) {
   }
   new Chart(document.getElementById(canvasId), {
     type: 'bar',
-    data: { labels, datasets: [{ label, data: values, backgroundColor: '#2d6affcc', borderColor: '#2d6aff', borderWidth: 1, borderRadius: 4 }] },
+    data: { labels, datasets: [{ label, data: values, backgroundColor: '#2d6affcc', borderColor: '#0cb7f2', borderWidth: 1, borderRadius: 4 }] },
     options: {
       indexAxis: 'y', responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false },
-        tooltip: { backgroundColor: '#1a3a6a', titleColor: '#e8edf5', bodyColor: '#b0c4de',
+        tooltip: { backgroundColor: dombagCor('--modal-bg'), titleColor: dombagCor('--text-primary'), bodyColor: dombagCor('--text-muted'),
           callbacks: { label: ctx => ' ' + Number(ctx.raw).toLocaleString('pt-BR') } } },
       scales: {
-        x: { grid: { color: 'rgba(255,255,255,.06)' }, ticks: { color: '#7a90b0', font: { size: 10 }, callback: v => v.toLocaleString('pt-BR') } },
-        y: { grid: { display: false }, ticks: { color: '#7a90b0', font: { size: 10 } } }
+        x: { grid: { color: dombagCor('--border') }, ticks: { color: dombagCor('--text-muted'), font: { size: 10 }, callback: v => v.toLocaleString('pt-BR') } },
+        y: { grid: { display: false }, ticks: { color: dombagCor('--text-muted'), font: { size: 10 } } }
       }
     }
   });
@@ -1292,16 +1292,16 @@ function pfBarChart(canvasId, bodyId, dataObj, label) {
     new Chart(document.getElementById('chartPorDia'), {
       type: 'line',
       data: { labels, datasets: [{ label: 'Bags analisados', data: valores,
-        backgroundColor: 'rgba(45,106,255,.15)', borderColor: '#2d6aff', borderWidth: 2,
-        fill: true, tension: 0.35, pointRadius: 3, pointHoverRadius: 5, pointBackgroundColor: '#2d6aff' }] },
+        backgroundColor: 'rgba(12,183,242,.15)', borderColor: '#0cb7f2', borderWidth: 2,
+        fill: true, tension: 0.35, pointRadius: 3, pointHoverRadius: 5, pointBackgroundColor: '#0cb7f2' }] },
       options: {
         responsive: true, maintainAspectRatio: false,
         plugins: { legend: { display: false },
-          tooltip: { backgroundColor: '#1a3a6a', titleColor: '#e8edf5', bodyColor: '#b0c4de',
+          tooltip: { backgroundColor: '#22365d', titleColor: '#eef2f8', bodyColor: '#c3cfe2',
             callbacks: { label: ctx => ' ' + Number(ctx.raw).toLocaleString('pt-BR') } } },
         scales: {
-          x: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { color: '#7a90b0', font: { size: 10 } } },
-          y: { grid: { color: 'rgba(255,255,255,.06)' }, ticks: { color: '#7a90b0', font: { size: 10 }, callback: v => v.toLocaleString('pt-BR') } }
+          x: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { color: '#93a5c4', font: { size: 10 } } },
+          y: { grid: { color: 'rgba(255,255,255,.06)' }, ticks: { color: '#93a5c4', font: { size: 10 }, callback: v => v.toLocaleString('pt-BR') } }
         }
       }
     });
@@ -1320,8 +1320,8 @@ function pfBarChart(canvasId, bodyId, dataObj, label) {
       data: { labels, datasets: [{ data: values, backgroundColor: ['#00c9a7', '#f59e0b'] }] },
       options: {
         responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom', labels: { color: '#7a90b0', font: { size: 11 }, padding: 12, boxWidth: 12 } },
-          tooltip: { backgroundColor: '#1a3a6a', titleColor: '#e8edf5', bodyColor: '#b0c4de',
+        plugins: { legend: { position: 'bottom', labels: { color: '#93a5c4', font: { size: 11 }, padding: 12, boxWidth: 12 } },
+          tooltip: { backgroundColor: '#22365d', titleColor: '#eef2f8', bodyColor: '#c3cfe2',
             callbacks: { label: ctx => ' ' + Number(ctx.raw).toLocaleString('pt-BR') + 'h' } } }
       }
     });

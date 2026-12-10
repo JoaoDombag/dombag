@@ -77,7 +77,7 @@ $__nv_n = 0; // ordem dos itens, para a entrada em sequência
   }
   .nv-janela {
     position: relative; display: flex; flex-direction: column; width: 100%; max-width: 600px; max-height: calc(100vh - 32px);
-    background: var(--modal-bg, #152845); color: var(--text-primary); border: 1px solid var(--border);
+    background: var(--modal-bg, #22365d); color: var(--text-primary); border: 1px solid var(--border);
     border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.03) inset;
     overflow: hidden; animation: nv-sobe .32s cubic-bezier(.2,.8,.2,1) both;
   }
@@ -87,19 +87,19 @@ $__nv_n = 0; // ordem dos itens, para a entrada em sequência
     position: relative; flex-shrink: 0; padding: 26px 64px 22px 26px; overflow: hidden;
     background:
       radial-gradient(120% 140% at 100% 0%, rgba(0,201,167,.22) 0%, transparent 55%),
-      linear-gradient(135deg, rgba(45,106,255,.28) 0%, rgba(45,106,255,.08) 60%, transparent 100%);
+      linear-gradient(135deg, rgba(12,183,242,.28) 0%, rgba(12,183,242,.08) 60%, transparent 100%);
     border-bottom: 1px solid var(--border);
   }
   .nv-topo::after {
     content: ''; position: absolute; right: -40px; bottom: -60px; width: 180px; height: 180px; border-radius: 50%;
-    border: 24px solid rgba(45,106,255,.10); pointer-events: none;
+    border: 24px solid rgba(12,183,242,.10); pointer-events: none;
   }
   .nv-selo {
     display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 6px; border-radius: 999px;
-    background: rgba(45,106,255,.16); color: var(--blue-light); font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+    background: rgba(12,183,242,.16); color: var(--blue-light); font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
   }
   .nv-selo span { display: flex; width: 20px; height: 20px; border-radius: 50%; align-items: center; justify-content: center;
-                  background: var(--blue-light); color: #fff; }
+                  background: var(--blue-accent); color: #fff; }
   .nv-topo h2 { position: relative; z-index: 1; margin-top: 12px; font-size: 22px; line-height: 1.25; font-weight: 750; letter-spacing: -.3px; }
   .nv-resumo { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
   .nv-resumo span {
@@ -108,7 +108,7 @@ $__nv_n = 0; // ordem dos itens, para a entrada em sequência
   }
   .nv-resumo i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   .nv-resumo .nv-r-novo     { color: var(--teal); background: rgba(0,201,167,.12); }
-  .nv-resumo .nv-r-melhoria { color: var(--blue-light); background: rgba(45,106,255,.12); }
+  .nv-resumo .nv-r-melhoria { color: var(--blue-light); background: rgba(12,183,242,.12); }
   .nv-resumo .nv-r-correcao { color: var(--amber); background: rgba(245,158,11,.13); }
   .nv-fechar {
     position: absolute; top: 14px; right: 14px; z-index: 2; width: 38px; height: 38px; border-radius: 10px; border: 0; cursor: pointer;
@@ -130,10 +130,10 @@ $__nv_n = 0; // ordem dos itens, para a entrada em sequência
     animation: nv-item .35s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(80ms + var(--i, 0) * 55ms);
     transition: border-color .15s, transform .15s;
   }
-  .nv-item:hover { border-color: rgba(45,106,255,.35); }
+  .nv-item:hover { border-color: rgba(12,183,242,.35); }
   .nv-ico { flex-shrink: 0; width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
   .nv-ico-novo     { background: rgba(0,201,167,.14);  color: var(--teal); }
-  .nv-ico-melhoria { background: rgba(45,106,255,.15); color: var(--blue-light); }
+  .nv-ico-melhoria { background: rgba(12,183,242,.15); color: var(--blue-light); }
   .nv-ico-correcao { background: rgba(245,158,11,.15); color: var(--amber); }
   .nv-corpo { flex: 1; min-width: 0; }
   .nv-tipo { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: .9px; text-transform: uppercase; margin-bottom: 3px; }
@@ -141,7 +141,7 @@ $__nv_n = 0; // ordem dos itens, para a entrada em sequência
   .nv-texto { font-size: 13.5px; line-height: 1.55; color: var(--text-primary); }
   .nv-midia {
     display: block; width: 100%; margin-top: 10px; padding: 0; border: 1px solid var(--border); border-radius: 10px;
-    overflow: hidden; background: var(--blue-deep, #0b1628); cursor: zoom-in; position: relative;
+    overflow: hidden; background: var(--blue-deep, #172440); cursor: zoom-in; position: relative;
   }
   .nv-midia img { display: block; width: 100%; height: auto; max-height: 240px; object-fit: cover; object-position: top center; }
   .nv-midia::after {
@@ -156,9 +156,9 @@ $__nv_n = 0; // ordem dos itens, para a entrada em sequência
   .nv-zoom img { max-width: min(1100px, 100%); max-height: 100%; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
   .nv-abrir {
     display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; padding: 5px 11px; border-radius: 8px;
-    font-size: 12.5px; font-weight: 600; text-decoration: none; color: var(--blue-light); background: rgba(45,106,255,.10);
+    font-size: 12.5px; font-weight: 600; text-decoration: none; color: var(--blue-light); background: rgba(12,183,242,.10);
   }
-  .nv-abrir:hover { background: rgba(45,106,255,.18); }
+  .nv-abrir:hover { background: rgba(12,183,242,.18); }
   .nv-abrir svg { transition: transform .15s; }
   .nv-abrir:hover svg { transform: translateX(2px); }
 
@@ -171,11 +171,11 @@ $__nv_n = 0; // ordem dos itens, para a entrada em sequência
   .nv-acoes a:hover { color: var(--text-primary); }
   .nv-acoes button {
     min-height: 42px; padding: 0 26px; border: 0; border-radius: 10px; cursor: pointer;
-    background: linear-gradient(135deg, var(--blue-light), var(--blue-accent)); color: #fff;
-    font-size: 14px; font-weight: 700; font-family: inherit; box-shadow: 0 6px 18px rgba(45,106,255,.35);
+    background: var(--blue-accent); color: #fff;
+    font-size: 14px; font-weight: 700; font-family: inherit; box-shadow: 0 6px 18px rgba(12,183,242,.35);
     transition: transform .15s, box-shadow .15s;
   }
-  .nv-acoes button:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(45,106,255,.45); }
+  .nv-acoes button:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(12,183,242,.45); }
   .nv-janela :focus-visible { outline: 2px solid var(--blue-light); outline-offset: 2px; }
 
   @keyframes nv-entra { from { opacity: 0; } }

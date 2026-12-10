@@ -2,6 +2,7 @@
 require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require $_SERVER['DOCUMENT_ROOT'] . '/vendor/autoload.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/pcp/producao_tipo.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/marca.php';
 
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -166,13 +167,14 @@ ob_start();
 <head>
 <meta charset="UTF-8">
 <style>
+<?= dombagPdfFontesCss() ?>
 @page { margin: 14mm 12mm 12mm 12mm; }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-  font-family: Helvetica, Arial, sans-serif;
+  font-family: "Encode Sans", Helvetica, Arial, sans-serif;
   font-size: 8.5px;
-  color: #0f172a;
-  background: #f1f5f9;
+  color: #14213d;
+  background: #f3f6fb;
   line-height: 1.35;
 }
 
@@ -180,7 +182,7 @@ body {
 .top-banner {
   width: 100%;
   display: table;
-  background: #0f172a;
+  background: #324a78;
   padding: 11px 14px;
   margin-bottom: 0;
   border-radius: 8px 8px 0 0;
@@ -194,7 +196,7 @@ body {
   letter-spacing: -.6px;
   line-height: 1;
 }
-.logo span { color: #3b82f6; }
+.logo span { color: #0cb7f2; }
 .logo-sub {
   font-size: 6.5px;
   color: #64748b;
@@ -220,7 +222,7 @@ body {
 .sub-hdr {
   width: 100%;
   display: table;
-  background: #1e3a8a;
+  background: #263a62;
   padding: 6px 14px;
   margin-bottom: 14px;
   border-radius: 0 0 6px 6px;
@@ -230,13 +232,13 @@ body {
 .doc-title {
   font-size: 8px;
   font-weight: 800;
-  color: #bfdbfe;
+  color: #b6e7fa;
   text-transform: uppercase;
   letter-spacing: 1.2px;
 }
 .meta-inline {
   font-size: 6.8px;
-  color: #93c5fd;
+  color: #7fd6f6;
 }
 
 .summary-row {
@@ -249,7 +251,7 @@ body {
 .summary-cell { display: table-cell; width: 25%; }
 .summary-box {
   border: 1px solid #e2e8f0;
-  border-left: 3px solid #2563eb;
+  border-left: 3px solid #007aa0;
   background: #ffffff;
   border-radius: 7px;
   padding: 7px 9px;
@@ -265,7 +267,7 @@ body {
 .summary-val {
   font-size: 9.2px;
   font-weight: 800;
-  color: #0f172a;
+  color: #14213d;
 }
 
 /* KPIs */
@@ -301,13 +303,13 @@ body {
   border-radius: 999px;
   background: rgba(59,130,246,.06);
 }
-.k-blue   { background: #eff6ff; border-color: #bfdbfe; }
+.k-blue   { background: #eef9fe; border-color: #b6e7fa; }
 .k-teal   { background: #f0fdf4; border-color: #bbf7d0; }
 .k-amber  { background: #fffbeb; border-color: #fde68a; }
 .k-purple { background: #faf5ff; border-color: #e9d5ff; }
 .k-green  { background: #f0fdf4; border-color: #bbf7d0; }
 .k-red    { background: #fef2f2; border-color: #fecaca; }
-.k-blue::before   { background: #2563eb; }
+.k-blue::before   { background: #007aa0; }
 .k-teal::before   { background: #0f766e; }
 .k-amber::before  { background: #d97706; }
 .k-purple::before { background: #7c3aed; }
@@ -329,7 +331,7 @@ body {
   font-size: 17px;
   font-weight: 900;
   letter-spacing: -.7px;
-  color: #0f172a;
+  color: #14213d;
   line-height: 1.02;
 }
 .kpi-sub {
@@ -344,8 +346,8 @@ body {
 .sec {
   margin: 15px 0 8px;
   padding: 7px 10px 7px 13px;
-  border-left: 4px solid #3b82f6;
-  background: #1e3a8a;
+  border-left: 4px solid #0cb7f2;
+  background: #324a78;
   border-radius: 5px;
   font-size: 7.5px;
   font-weight: 800;
@@ -362,8 +364,8 @@ body {
 .tbl { margin-bottom: 2px; }
 .tbl th {
   padding: 6px 8px;
-  background: #0f172a;
-  border: 1px solid #0f172a;
+  background: #14213d;
+  border: 1px solid #14213d;
   color: #ffffff;
   font-size: 6.8px;
   text-transform: uppercase;
@@ -386,7 +388,7 @@ body {
   width: 92px;
   height: 8px;
   border-radius: 999px;
-  background: #dbeafe;
+  background: #dcf3fc;
   overflow: hidden;
   vertical-align: middle;
 }
@@ -394,7 +396,7 @@ body {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: #2563eb;
+  background: #007aa0;
 }
 
 /* Tabela resumo máquinas */
@@ -406,8 +408,8 @@ body {
 }
 .sum-tbl th {
   padding: 7px 8px;
-  background: #0f172a;
-  border: 1px solid #0f172a;
+  background: #14213d;
+  border: 1px solid #14213d;
   color: #ffffff;
   font-size: 6.7px;
   text-transform: uppercase;
@@ -424,10 +426,10 @@ body {
 .sum-tbl tbody tr:nth-child(even) td { background: #f8fafc; }
 .sum-tbl .r { text-align: right; font-weight: 700; }
 .sum-tbl .c { text-align: center; }
-.sum-tbl .maq-n { font-weight: 800; color: #1e3a8a; }
+.sum-tbl .maq-n { font-weight: 800; color: #324a78; }
 .sum-tbl .dp { font-size: 6.9px; color: #64748b; }
 .sum-tbl .tot-r td {
-  background: #0f172a !important;
+  background: #14213d !important;
   color: #ffffff;
   font-weight: 800;
 }
@@ -459,7 +461,7 @@ body {
   width: 100%;
   display: table;
   padding: 9px 13px;
-  background: #0f172a;
+  background: #14213d;
   color: #ffffff;
 }
 .blk-hd-l, .blk-hd-r { display: table-cell; vertical-align: middle; }
@@ -474,7 +476,7 @@ body {
   padding: 2px 7px;
   margin-left: 6px;
   border-radius: 999px;
-  background: #2563eb;
+  background: #007aa0;
   font-size: 6.7px;
   font-weight: 700;
 }
@@ -487,7 +489,7 @@ body {
   width: 100%;
   display: table;
   border-bottom: 1px solid #e2e8f0;
-  background: #f8fbff;
+  background: #f5fbfe;
 }
 .bk {
   display: table-cell;
@@ -508,7 +510,7 @@ body {
 .bk-val {
   font-size: 12px;
   font-weight: 900;
-  color: #0f172a;
+  color: #14213d;
   line-height: 1.05;
 }
 .bk-sub {
@@ -520,8 +522,8 @@ body {
 /* Tabela detalhe */
 .det th {
   padding: 6px 8px;
-  background: #1e293b;
-  border-bottom: 1px solid #1e293b;
+  background: #14213d;
+  border-bottom: 1px solid #14213d;
   color: #e2e8f0;
   font-size: 6.6px;
   text-transform: uppercase;
@@ -535,21 +537,21 @@ body {
   vertical-align: middle;
   background: #ffffff;
 }
-.det tbody tr:nth-child(even) td { background: #f8fbff; }
+.det tbody tr:nth-child(even) td { background: #f5fbfe; }
 .det tr:last-child td { border-bottom: none; }
 .det .r { text-align: right; }
 .det .c { text-align: center; }
 .det .qv {
   font-size: 8.9px;
   font-weight: 900;
-  color: #1e3a8a;
+  color: #324a78;
 }
 .det .obs { color: #64748b; font-style: italic; }
 .blk-ft {
   padding: 6px 13px;
-  border-top: 2px solid #2563eb;
-  background: #eff6ff;
-  color: #1e3a8a;
+  border-top: 2px solid #007aa0;
+  background: #eef9fe;
+  color: #324a78;
   font-size: 7px;
 }
 .empty-state {
@@ -559,7 +561,7 @@ body {
   font-size: 10.5px;
   border: 1px dashed #cbd5e1;
   border-radius: 8px;
-  background: #fafcff;
+  background: #f8fbfd;
 }
 
 /* Rodapé */
@@ -568,7 +570,7 @@ body {
   display: table;
   margin-top: 18px;
   padding-top: 8px;
-  border-top: 2px solid #1e3a8a;
+  border-top: 2px solid #324a78;
 }
 .footer-l, .footer-r {
   display: table-cell;
@@ -583,8 +585,7 @@ body {
 <!-- ─ BANNER ────────────────────────────────────────────────────────────── -->
 <div class="top-banner">
   <div class="tb-l">
-    <div class="logo">DOM<span>BAG</span></div>
-    <div class="logo-sub">Sistema de Gestão Industrial</div>
+    <img src="<?= dombagLogoDataUri('logo-iso-branco-pdf.jpg') ?>" style="height:34px;width:auto;" alt="Dom Bag Embalagens Industriais">
   </div>
   <div class="tb-r">
     <div class="banner-date"><?= $dia_semana ?>, <?= $data_fmt ?></div>
@@ -602,7 +603,7 @@ body {
 
 <div class="summary-row">
   <div class="summary-cell">
-    <div class="summary-box" style="border-left-color:#2563eb;">
+    <div class="summary-box" style="border-left-color:#007aa0;">
       <div class="summary-lbl">Referência</div>
       <div class="summary-val"><?= $dia_semana ?>, <?= $data_fmt ?></div>
     </div>
@@ -708,7 +709,7 @@ $efic_klass = $efic_global === null ? 'k-blue' : ($efic_global >= 90 ? 'k-green'
         ?>
     <tr>
       <td style="font-weight:700;"><?= $h['hora'] ?></td>
-      <td class="r" style="font-weight:800;color:#1e3a8a;"><?= fmtN($q) ?></td>
+      <td class="r" style="font-weight:800;color:#324a78;"><?= fmtN($q) ?></td>
       <td class="c">
         <span class="bar-bg"><span class="bar-fill" style="width:<?= $bw ?>px;"></span></span>
       </td>
@@ -762,7 +763,7 @@ $efic_klass = $efic_global === null ? 'k-blue' : ($efic_global >= 90 ? 'k-green'
     <tr>
       <td class="maq-n"><?= htmlspecialchars($m['maq_descricao']) ?></td>
       <td class="dp"><?= htmlspecialchars($m['dp_descricao'] ?? '—') ?></td>
-      <td class="r" style="font-weight:800;color:#1e3a8a;"><?= fmtN($und) ?></td>
+      <td class="r" style="font-weight:800;color:#324a78;"><?= fmtN($und) ?></td>
       <td class="r" style="color:#64748b;"><?= $cap_max > 0 ? fmtN($cap_max) : '—' ?></td>
       <td class="r" style="color:#64748b;"><?= $esp_tempo > 0 ? fmtN($esp_tempo) : '—' ?></td>
       <td class="c">
@@ -847,7 +848,7 @@ $efic_klass = $efic_global === null ? 'k-blue' : ($efic_global >= 90 ? 'k-green'
     </div>
     <div class="bk">
       <div class="bk-lbl">Meta Dia</div>
-      <div class="bk-val" style="font-size:10px;color:#1e3a8a;"><?= $cap_max > 0 ? fmtN($cap_max) : '—' ?></div>
+      <div class="bk-val" style="font-size:10px;color:#324a78;"><?= $cap_max > 0 ? fmtN($cap_max) : '—' ?></div>
       <div class="bk-sub">capacidade máx.</div>
     </div>
     <div class="bk">
@@ -935,7 +936,7 @@ $efic_klass = $efic_global === null ? 'k-blue' : ($efic_global >= 90 ? 'k-green'
     $html = ob_get_clean();
 
 // ── Renderiza PDF ─────────────────────────────────────────────────────────────
-$options = new Options();
+$options = dombagPdfOpcoes(new Options());
 $options->set('isRemoteEnabled', false);
 $options->set('defaultFont', 'Helvetica');
 $options->set('isPhpEnabled', false);

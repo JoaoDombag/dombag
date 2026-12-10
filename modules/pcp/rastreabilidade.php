@@ -94,21 +94,21 @@ function rtTabelaLotes(array $lotes, array $busca): void
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rastreabilidade | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   .rt-busca { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; }
   .rt-busca form { display: flex; gap: 12px; }
-  .rt-busca select { width: 130px; flex: none; height: 40px; padding: 0 10px; font-size: 14px; font-family: 'Segoe UI', sans-serif; }
-  .rt-busca input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; font-size: 14px; font-family: 'Segoe UI', sans-serif; }
+  .rt-busca select { width: 130px; flex: none; height: 40px; padding: 0 10px; font-size: 14px; font-family: 'Encode Sans', 'Segoe UI', sans-serif; }
+  .rt-busca input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; font-size: 14px; font-family: 'Encode Sans', 'Segoe UI', sans-serif; }
   .rt-dica { font-size: 11.5px; color: var(--text-muted); margin-top: 8px; }
 
   .rt-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
   .rt-cab h2 { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
-  .rt-voltar { font-size: 12px; color: #7db3ff; text-decoration: none; margin-bottom: 10px; display: inline-block; }
+  .rt-voltar { font-size: 12px; color: var(--blue-light); text-decoration: none; margin-bottom: 10px; display: inline-block; }
   .rt-dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 16px; }
   .rt-dado { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; min-width: 0; }
-  .rt-dado.destaque { border-color: rgba(79,123,255,.35); background: rgba(36,83,212,.08); }
+  .rt-dado.destaque { border-color: rgba(12,183,242,.35); background: rgba(36,83,212,.08); }
   .rt-dado span { display: block; font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
   .rt-dado b { display: block; font-size: 14px; margin-top: 3px; overflow-wrap: anywhere; }
   .rt-nota { font-size: 11.5px; color: var(--text-muted); margin: -6px 0 16px; }
@@ -121,7 +121,7 @@ function rtTabelaLotes(array $lotes, array $busca): void
   .rt-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .rt-nowrap { white-space: nowrap; }
   .rt-muted { color: var(--text-muted); }
-  .rt-link { color: #7db3ff; font-weight: 600; text-decoration: none; }
+  .rt-link { color: var(--blue-light); font-weight: 600; text-decoration: none; }
   .rt-link:hover { text-decoration: underline; }
   .rt-vazio { padding: 22px; text-align: center; color: var(--text-muted); font-size: 13px; }
   .rt-mais { display: block; padding: 10px; text-align: center; font-size: 12.5px; }

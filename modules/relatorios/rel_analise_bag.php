@@ -392,13 +392,13 @@ $js_por_status    = jz($porStatus);
 $js_por_dia       = jz($porDia);
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Análise de Apontamento de Atividades | DOMBAG</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   .kpi-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
@@ -416,7 +416,7 @@ $js_por_dia       = jz($porDia);
   .filter-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; flex-shrink: 0; }
   .filter-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; user-select: none; }
   .filter-card-head h2 { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-  .filter-count-badge { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 20px; background: rgba(45,106,255,.12); color: #7db3ff; }
+  .filter-count-badge { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 20px; background: rgba(12,183,242,.12); color: var(--blue-light); }
   .filter-toggle-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .15s, color .15s, transform .2s; flex-shrink: 0; }
   .filter-toggle-btn:hover { background: var(--card-hover); color: var(--text-primary); }
   .filter-toggle-btn svg { transition: transform .2s ease; }
@@ -431,19 +431,19 @@ $js_por_dia       = jz($porDia);
   }
   .filter-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .filter-field label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
-  .filter-field input, .filter-field select { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Segoe UI', sans-serif; width: 100%; min-width: 0; }
+  .filter-field input, .filter-field select { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Encode Sans', 'Segoe UI', sans-serif; width: 100%; min-width: 0; }
   .filter-field select option { background: var(--blue-mid); }
   .filter-actions { margin-top: 16px; display: flex; gap: 12px; }
 
   .rab-cod { color: var(--text-muted); font-size: 11.5px; }
 
   /* NSU: botão compacto que abre um popover flutuante (fixed) com a lista completa */
-  .rab-nsu-toggle { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,.03); color: var(--text-muted); font-size: 11px; font-weight: 600; font-family: 'Segoe UI', sans-serif; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
+  .rab-nsu-toggle { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,.03); color: var(--text-muted); font-size: 11px; font-weight: 600; font-family: 'Encode Sans', 'Segoe UI', sans-serif; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
   .rab-nsu-toggle:hover { background: var(--card-hover); color: var(--text-primary); }
   .rab-nsu-toggle svg { transition: transform .2s ease; flex-shrink: 0; }
   .rab-nsu-toggle.open svg { transform: rotate(180deg); }
-  .rab-nsu-toggle.open { background: rgba(45,106,255,.12); border-color: rgba(79,123,255,.35); color: #7db3ff; }
-  .rab-nsu-popover { display: none; position: fixed; z-index: 200; min-width: 160px; max-width: 260px; max-height: 240px; overflow-y: auto; background: #152845; border: 1px solid rgba(255,255,255,.1); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.45); padding: 8px; }
+  .rab-nsu-toggle.open { background: rgba(12,183,242,.12); border-color: rgba(12,183,242,.35); color: var(--blue-light); }
+  .rab-nsu-popover { display: none; position: fixed; z-index: 200; min-width: 160px; max-width: 260px; max-height: 240px; overflow-y: auto; background: var(--modal-bg); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.45); padding: 8px; }
   .rab-nsu-popover.open { display: block; }
   .rab-nsu-item { display: block; padding: 5px 8px; border-radius: 6px; font-size: 12px; color: var(--text-primary); word-break: break-all; }
   .rab-nsu-item:hover { background: rgba(255,255,255,.05); }
@@ -453,9 +453,9 @@ $js_por_dia       = jz($porDia);
   /* Abas: cada aba ocupa o espaço restante da viewport e rola por dentro,
      mantendo a grade com tamanho fixo e scroll vertical próprio. */
   .tabs-bar { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--border); padding-bottom: 0; margin-bottom: 18px; flex-shrink: 0; }
-  .tab-btn { padding: 8px 18px; border: none; background: transparent; color: var(--text-muted); font-family: 'Segoe UI', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .15s, border-color .15s; }
+  .tab-btn { padding: 8px 18px; border: none; background: transparent; color: var(--text-muted); font-family: 'Encode Sans', 'Segoe UI', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .15s, border-color .15s; }
   .tab-btn:hover { color: var(--text-primary); }
-  .tab-btn.active { color: #7db3ff; border-bottom-color: var(--blue-light); font-weight: 600; }
+  .tab-btn.active { color: var(--blue-light); border-bottom-color: var(--blue-light); font-weight: 600; }
   .tab-content { display: none; }
   .tab-content.active { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
 
@@ -863,7 +863,7 @@ const POR_OPERADOR = <?= $js_por_operador ?>;
 const POR_STATUS   = <?= $js_por_status ?>;
 const POR_DIA      = <?= $js_por_dia ?>;
 
-const RAB_PALETTE = ['#2d6aff','#00c9a7','#f59e0b','#ef4444','#a78bfa','#38bdf8','#fb7185','#34d399','#fbbf24','#60a5fa','#f472b6','#4ade80'];
+const RAB_PALETTE = ['#0cb7f2','#00c9a7','#f59e0b','#ef4444','#a78bfa','#22ffe4','#fb7185','#34d399','#fbbf24','#7dd3fc','#f472b6','#4ade80'];
 
 function rabSwitchTab(id, btn) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -881,15 +881,15 @@ function rabBarChart(canvasId, bodyId, dataObj, label) {
   }
   new Chart(document.getElementById(canvasId), {
     type: 'bar',
-    data: { labels, datasets: [{ label, data: values, backgroundColor: '#2d6affcc', borderColor: '#2d6aff', borderWidth: 1, borderRadius: 4 }] },
+    data: { labels, datasets: [{ label, data: values, backgroundColor: '#0cb7f2cc', borderColor: '#0cb7f2', borderWidth: 1, borderRadius: 4 }] },
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false },
-        tooltip: { backgroundColor: '#1a3a6a', titleColor: '#e8edf5', bodyColor: '#b0c4de',
+        tooltip: { backgroundColor: dombagCor('--modal-bg'), titleColor: dombagCor('--text-primary'), bodyColor: dombagCor('--text-muted'),
           callbacks: { label: ctx => ' ' + Number(ctx.raw).toLocaleString('pt-BR') } } },
       scales: {
-        x: { grid: { display: false }, ticks: { color: '#7a90b0', font: { size: 10 }, maxRotation: 40, minRotation: 0 } },
-        y: { grid: { color: 'rgba(255,255,255,.06)' }, ticks: { color: '#7a90b0', font: { size: 10 }, callback: v => v.toLocaleString('pt-BR') } }
+        x: { grid: { display: false }, ticks: { color: dombagCor('--text-muted'), font: { size: 10 }, maxRotation: 40, minRotation: 0 } },
+        y: { grid: { color: dombagCor('--border') }, ticks: { color: dombagCor('--text-muted'), font: { size: 10 }, callback: v => v.toLocaleString('pt-BR') } }
       }
     }
   });
@@ -912,8 +912,8 @@ function rabBarChart(canvasId, bodyId, dataObj, label) {
       data: { labels, datasets: [{ data: values, backgroundColor: labels.map((_, i) => RAB_PALETTE[i % RAB_PALETTE.length]) }] },
       options: {
         responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom', labels: { color: '#7a90b0', font: { size: 11 }, padding: 12, boxWidth: 12 } },
-          tooltip: { backgroundColor: '#1a3a6a', titleColor: '#e8edf5', bodyColor: '#b0c4de' } }
+        plugins: { legend: { position: 'bottom', labels: { color: dombagCor('--text-muted'), font: { size: 11 }, padding: 12, boxWidth: 12 } },
+          tooltip: { backgroundColor: dombagCor('--modal-bg'), titleColor: dombagCor('--text-primary'), bodyColor: dombagCor('--text-muted') } }
       }
     });
   })();
@@ -930,16 +930,16 @@ function rabBarChart(canvasId, bodyId, dataObj, label) {
     new Chart(document.getElementById('chartDia'), {
       type: 'line',
       data: { labels, datasets: [{ label: 'Qtd. produzida', data: valores,
-        backgroundColor: 'rgba(45,106,255,.15)', borderColor: '#2d6aff', borderWidth: 2,
-        fill: true, tension: 0.35, pointRadius: 3, pointHoverRadius: 5, pointBackgroundColor: '#2d6aff' }] },
+        backgroundColor: 'rgba(12,183,242,.15)', borderColor: '#0cb7f2', borderWidth: 2,
+        fill: true, tension: 0.35, pointRadius: 3, pointHoverRadius: 5, pointBackgroundColor: '#0cb7f2' }] },
       options: {
         responsive: true, maintainAspectRatio: false,
         plugins: { legend: { display: false },
-          tooltip: { backgroundColor: '#1a3a6a', titleColor: '#e8edf5', bodyColor: '#b0c4de',
+          tooltip: { backgroundColor: dombagCor('--modal-bg'), titleColor: dombagCor('--text-primary'), bodyColor: dombagCor('--text-muted'),
             callbacks: { label: ctx => ' ' + Number(ctx.raw).toLocaleString('pt-BR') } } },
         scales: {
-          x: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { color: '#7a90b0', font: { size: 10 } } },
-          y: { grid: { color: 'rgba(255,255,255,.06)' }, ticks: { color: '#7a90b0', font: { size: 10 }, callback: v => v.toLocaleString('pt-BR') } }
+          x: { grid: { color: dombagCor('--border') }, ticks: { color: dombagCor('--text-muted'), font: { size: 10 } } },
+          y: { grid: { color: dombagCor('--border') }, ticks: { color: dombagCor('--text-muted'), font: { size: 10 }, callback: v => v.toLocaleString('pt-BR') } }
         }
       }
     });

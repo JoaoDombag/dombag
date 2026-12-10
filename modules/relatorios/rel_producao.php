@@ -242,7 +242,7 @@ $js_data_sel = json_encode($data_sel);
 $js_mes_label = json_encode(date('m/Y'));
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -251,7 +251,7 @@ $js_mes_label = json_encode(date('m/Y'));
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);color:var(--text-primary);overflow:hidden;height:100vh;}
+body{font-family:'Encode Sans', 'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);color:var(--text-primary);overflow:hidden;height:100vh;}
 .app-wrapper{display:flex;height:100vh;overflow:hidden;}
 .main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
 
@@ -263,9 +263,9 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .page-title h1{font-size:17px;font-weight:600;letter-spacing:-.2px;white-space:nowrap;}
 .page-title p{font-size:11.5px;color:var(--text-muted);margin-top:1px;white-space:nowrap;}
 .topbar-actions{display:flex;align-items:center;gap:10px;flex-shrink:0;}
-.btn-primary{background:var(--blue-accent);color:white;border:none;padding:8px 16px;border-radius:7px;font-size:13px;font-weight:600;font-family:'Segoe UI',sans-serif;cursor:pointer;transition:background .15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
-.btn-primary:hover{background:var(--blue-light);}
-.btn-teal{background:rgba(0,201,167,.15);color:var(--teal);border:1px solid rgba(0,201,167,.3);padding:8px 16px;border-radius:7px;font-size:13px;font-weight:600;font-family:'Segoe UI',sans-serif;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:var(--blue-accent);color:white;border:none;padding:8px 16px;border-radius:7px;font-size:13px;font-weight:600;font-family:'Encode Sans', 'Segoe UI',sans-serif;cursor:pointer;transition:background .15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.btn-primary:hover{background:var(--blue-accent-hover);}
+.btn-teal{background:rgba(0,201,167,.15);color:var(--teal);border:1px solid rgba(0,201,167,.3);padding:8px 16px;border-radius:7px;font-size:13px;font-weight:600;font-family:'Encode Sans', 'Segoe UI',sans-serif;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:6px;}
 .btn-teal:hover{background:rgba(0,201,167,.25);}
 .icon-btn{width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s;}
 .icon-btn:hover{background:var(--card-hover);color:var(--text-primary);}
@@ -278,9 +278,9 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 
 /* ── Abas ── */
 .tabs-bar{display:flex;align-items:center;gap:4px;margin-bottom:0;border-bottom:1px solid var(--border);padding-bottom:0;flex-shrink:0;}
-.tab-btn{padding:8px 18px;border:none;background:transparent;color:var(--text-muted);font-family:'Segoe UI',sans-serif;font-size:13px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s;}
+.tab-btn{padding:8px 18px;border:none;background:transparent;color:var(--text-muted);font-family:'Encode Sans', 'Segoe UI',sans-serif;font-size:13px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s;}
 .tab-btn:hover{color:var(--text-primary);}
-.tab-btn.active{color:#7db3ff;border-bottom-color:var(--blue-light);font-weight:600;}
+.tab-btn.active{color:var(--blue-light);border-bottom-color:var(--blue-light);font-weight:600;}
 .tab-content{display:none;}
 .tab-content.active{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;padding-top:22px;}
 
@@ -292,13 +292,13 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .chart-sub{font-size:11px;color:var(--text-muted);}
 .chart-body{padding:16px 16px 12px;}
 .chart-empty{text-align:center;padding:48px 20px;color:var(--text-muted);font-size:12.5px;opacity:.6;}
-.chart-export-btn{background:transparent;border:1px solid var(--border);color:var(--text-muted);padding:4px 10px;border-radius:6px;font-size:11px;font-family:'Segoe UI',sans-serif;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:4px;}
+.chart-export-btn{background:transparent;border:1px solid var(--border);color:var(--text-muted);padding:4px 10px;border-radius:6px;font-size:11px;font-family:'Encode Sans', 'Segoe UI',sans-serif;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:4px;}
 .chart-export-btn:hover{background:var(--card-hover);color:var(--text-primary);}
 
 /* ── Cards de máquina ── */
 .maq-cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:18px;}
 .maq-card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:border-color .2s,transform .2s;}
-.maq-card:hover{border-color:rgba(45,106,255,.25);transform:translateY(-2px);}
+.maq-card:hover{border-color:rgba(12,183,242,.25);transform:translateY(-2px);}
 
 /* Card header */
 .maq-card-head{padding:14px 18px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
@@ -343,7 +343,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 .report-head{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;flex-shrink:0;}
 .report-head h2{font-size:14px;font-weight:600;}
 .report-table{width:100%;border-collapse:collapse;}
-.report-table th{padding:9px 16px;text-align:left;font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:.7px;text-transform:uppercase;border-bottom:1px solid var(--border);background:#112240;white-space:nowrap;position:sticky;top:0;z-index:2;}
+.report-table th{padding:9px 16px;text-align:left;font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:.7px;text-transform:uppercase;border-bottom:1px solid var(--border);background:#1f3156;white-space:nowrap;position:sticky;top:0;z-index:2;}
 .report-table td{padding:11px 16px;font-size:12.5px;border-bottom:1px solid var(--border);color:var(--text-primary);vertical-align:middle;}
 .report-table tbody tr:last-child td{border-bottom:none;}
 .report-table tfoot td{border-top:2px solid var(--border);border-bottom:none;}
@@ -369,11 +369,11 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
   .app-wrapper{display:block;}.sidebar,.topbar,.tabs-bar,.btn-primary,.btn-teal,.icon-btn,.chart-export-btn{display:none!important;}
   .main{display:block;}.content{overflow:visible;padding:0;}
   .report-panel,.maq-card{border:1px solid #ccc;}
-  .report-table th{background:#f0f4ff;color:#333;}.report-table td{color:#111;}
+  .report-table th{background:#eef2f8;color:#14213d;}.report-table td{color:#111;}
 }
 </style>
 
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 </head>
 <body>
@@ -515,7 +515,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--blue-deep);col
 
 <!-- Modal exportação -->
 <div id="exportModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:999;align-items:center;justify-content:center;">
-  <div style="background:#152845;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:28px 32px;text-align:center;min-width:280px;">
+  <div style="background:#22365d;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:28px 32px;text-align:center;min-width:280px;">
     <div style="font-size:14px;font-weight:600;margin-bottom:8px;">Gerando relatório…</div>
     <div style="font-size:12px;color:var(--text-muted);">Aguarde um momento</div>
   </div>
@@ -541,8 +541,8 @@ const MES_LABEL  = <?= $js_mes_label ?>;
 
 // Paleta de cores — uma cor por máquina (consistente em todos os gráficos)
 const PALETTE = [
-  '#2d6aff','#00c9a7','#f59e0b','#ef4444','#a78bfa',
-  '#38bdf8','#fb7185','#34d399','#fbbf24','#60a5fa','#f472b6','#4ade80'
+  '#0cb7f2','#00c9a7','#f59e0b','#ef4444','#a78bfa',
+  '#22ffe4','#fb7185','#34d399','#fbbf24','#7dd3fc','#f472b6','#4ade80'
 ];
 
 // ── Topbar date ──────────────────────────────────
@@ -737,9 +737,9 @@ function buildMiniChart(canvasId, horasPorHora, cor) {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#1a3a6a',
-          titleColor: '#e8edf5',
-          bodyColor: '#b0c4de',
+          backgroundColor: dombagCor('--modal-bg'),
+          titleColor: dombagCor('--text-primary'),
+          bodyColor: dombagCor('--text-muted'),
           callbacks: {
             label: ctx => ' ' + Number(ctx.raw).toLocaleString('pt-BR') + ' un'
           }
@@ -748,11 +748,11 @@ function buildMiniChart(canvasId, horasPorHora, cor) {
       scales: {
         x: {
           grid: { display: false },
-          ticks: { color: '#7a90b0', font: { size: 9 }, maxRotation: 0 }
+          ticks: { color: dombagCor('--text-muted'), font: { size: 9 }, maxRotation: 0 }
         },
         y: {
-          grid: { color: 'rgba(255,255,255,.04)' },
-          ticks: { color: '#7a90b0', font: { size: 9 },
+          grid: { color: dombagCor('--border') },
+          ticks: { color: dombagCor('--text-muted'), font: { size: 9 },
             callback: v => v >= 1000 ? (v/1000).toFixed(0)+'k' : v }
         }
       }
@@ -779,12 +779,12 @@ function initGraficosGlobais() {
     new Chart(ctx, {
       type: 'bar', data: { labels: HORAS, datasets },
       options: { responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { position:'bottom', labels:{ color:'#7a90b0', font:{size:11}, padding:12, boxWidth:12 } },
-          tooltip: { backgroundColor:'#1a3a6a', titleColor:'#e8edf5', bodyColor:'#b0c4de',
+        plugins: { legend: { position:'bottom', labels:{ color:dombagCor('--text-muted'), font:{size:11}, padding:12, boxWidth:12 } },
+          tooltip: { backgroundColor: dombagCor('--modal-bg'), titleColor: dombagCor('--text-primary'), bodyColor: dombagCor('--text-muted'),
             callbacks: { label: ctx => ' '+ctx.dataset.label+': '+ctx.raw.toLocaleString('pt-BR')+' un' } } },
         scales: {
-          x:{ stacked:true, grid:{color:'rgba(255,255,255,.04)'}, ticks:{color:'#7a90b0',font:{size:11}} },
-          y:{ stacked:true, grid:{color:'rgba(255,255,255,.06)'}, ticks:{color:'#7a90b0',font:{size:11},callback:v=>v.toLocaleString('pt-BR')} }
+          x:{ stacked:true, grid:{color: dombagCor('--border')}, ticks:{color:dombagCor('--text-muted'),font:{size:11}} },
+          y:{ stacked:true, grid:{color: dombagCor('--border')}, ticks:{color:dombagCor('--text-muted'),font:{size:11},callback:v=>v.toLocaleString('pt-BR')} }
         }
       }
     });
@@ -804,20 +804,20 @@ function initGraficosGlobais() {
     new Chart(ctx, {
       type:'line', data:{ labels, datasets:[
         { label:'Produção diária (Bag + Sacaria)', data:qtds, yAxisID:'y',
-          backgroundColor:'rgba(45,106,255,.15)', borderColor:'#2d6aff',
-          borderWidth:2, fill:true, tension:0.35, pointRadius:4, pointHoverRadius:6, pointBackgroundColor:'#2d6aff' },
+          backgroundColor:'rgba(12,183,242,.15)', borderColor:'#0cb7f2',
+          borderWidth:2, fill:true, tension:0.35, pointRadius:4, pointHoverRadius:6, pointBackgroundColor:'#0cb7f2' },
         { label:'Acumulado', data:acum, yAxisID:'y2',
           backgroundColor:'transparent', borderColor:'rgba(0,201,167,.7)',
           borderWidth:1.5, borderDash:[4,4], fill:false, tension:0.35,
           pointRadius:2, pointHoverRadius:5, pointBackgroundColor:'#00c9a7' }
       ]},
       options:{ responsive:true, maintainAspectRatio:false,
-        plugins:{ legend:{position:'bottom',labels:{color:'#7a90b0',font:{size:11},padding:12,boxWidth:12}},
-          tooltip:{backgroundColor:'#1a3a6a',titleColor:'#e8edf5',bodyColor:'#b0c4de',
+        plugins:{ legend:{position:'bottom',labels:{color:dombagCor('--text-muted'),font:{size:11},padding:12,boxWidth:12}},
+          tooltip:{backgroundColor: dombagCor('--modal-bg'),titleColor: dombagCor('--text-primary'),bodyColor: dombagCor('--text-muted'),
             callbacks:{label:ctx=>' '+ctx.dataset.label+': '+Number(ctx.raw).toLocaleString('pt-BR')+' un'}} },
         scales:{
-          x:{ grid:{color:'rgba(255,255,255,.04)'}, ticks:{color:'#7a90b0',font:{size:11}} },
-          y:{ position:'left', grid:{color:'rgba(255,255,255,.06)'},ticks:{color:'#7a90b0',font:{size:11},callback:v=>v.toLocaleString('pt-BR')} },
+          x:{ grid:{color: dombagCor('--border')}, ticks:{color:dombagCor('--text-muted'),font:{size:11}} },
+          y:{ position:'left', grid:{color: dombagCor('--border')},ticks:{color:dombagCor('--text-muted'),font:{size:11},callback:v=>v.toLocaleString('pt-BR')} },
           y2:{position:'right',grid:{drawOnChartArea:false},ticks:{color:'rgba(0,201,167,.6)',font:{size:10},callback:v=>v.toLocaleString('pt-BR')}}
         }
       }
@@ -968,7 +968,7 @@ function renderFinalizados() {
 
   // Badge de origem
   function origemBadge(o) {
-    if (o === 'erp') return '<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:8px;background:rgba(45,106,255,.15);color:#7db3ff;">ERP</span>';
+    if (o === 'erp') return '<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:8px;background:rgba(12,183,242,.15);color:var(--blue-light);">ERP</span>';
     return '<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:8px;background:rgba(0,201,167,.12);color:var(--teal);">Web</span>';
   }
 
@@ -1017,7 +1017,7 @@ function exportarCanvas(canvasId, nome) {
   const off = document.createElement('canvas');
   off.width = canvas.width; off.height = canvas.height;
   const ctx2 = off.getContext('2d');
-  ctx2.fillStyle = '#0a1628';
+  ctx2.fillStyle = dombagCor('--blue-deep');
   ctx2.fillRect(0,0,off.width,off.height);
   ctx2.drawImage(canvas,0,0);
   const link = document.createElement('a');
@@ -1033,7 +1033,7 @@ async function exportarGraficos() {
   modal.style.display = 'flex';
   try {
     const el = document.getElementById('chartsRow');
-    const canvas = await html2canvas(el, {backgroundColor:'#0a1628',scale:2,useCORS:true,logging:false});
+    const canvas = await html2canvas(el, {backgroundColor:dombagCor('--blue-deep'),scale:2,useCORS:true,logging:false});
     const link = document.createElement('a');
     link.download = 'graficos_producao_'+DATA_HOJE.replace(/\//g,'-')+'.png';
     link.href = canvas.toDataURL('image/png'); link.click();

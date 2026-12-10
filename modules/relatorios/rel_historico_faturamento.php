@@ -265,7 +265,7 @@ $qsPdf = http_build_query(array_filter([
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Histórico de Pedidos Finalizados | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
   .kpi-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(220px, 320px)); gap: 14px; margin-bottom: 20px; }
@@ -286,7 +286,7 @@ $qsPdf = http_build_query(array_filter([
   }
   .filter-field input, .filter-field select {
     height: 36px; padding: 0 10px; font-size: 12.5px; width: 100%; min-width: 0;
-    font-family: 'Segoe UI', sans-serif;
+    font-family: 'Encode Sans', 'Segoe UI', sans-serif;
   }
   .filter-field select option { background: var(--blue-mid); }
 
@@ -298,7 +298,7 @@ $qsPdf = http_build_query(array_filter([
     background: var(--card-bg); border: 1px solid var(--border);
     border-radius: var(--radius); padding: 12px 16px;
   }
-  .tot-card.tot-main { border-color: rgba(79,123,255,.35); background: rgba(36,83,212,.08); }
+  .tot-card.tot-main { border-color: rgba(12,183,242,.35); background: rgba(36,83,212,.08); }
   .tot-lbl { font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
   .tot-val { font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
   .filter-actions { margin-top: 16px; display: flex; gap: 12px; }
@@ -306,7 +306,7 @@ $qsPdf = http_build_query(array_filter([
   .hf-right  { text-align: right; white-space: nowrap; }
   .hf-nowrap { white-space: nowrap; }
   .hf-num    { text-align: right; color: var(--text-muted); font-size: 12px; }
-  .hf-pedido-col  { font-weight: 700; color: #7db3ff; white-space: nowrap; }
+  .hf-pedido-col  { font-weight: 700; color: var(--blue-light); white-space: nowrap; }
   .hf-cliente-col { min-width: 200px; font-weight: 500; }
   .hf-doc { font-variant-numeric: tabular-nums; white-space: nowrap; }
 

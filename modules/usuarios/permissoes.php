@@ -107,12 +107,12 @@ if ($grupo_sel) {
 $total_paginas = count($paths_validos);
 ?>
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Permissões por Grupo | DOMBAG</title>
-<link rel="stylesheet" href="/public/css/unified_admin.css">
+<link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
 .content{overflow-y:auto;overflow-x:hidden;}
@@ -123,10 +123,10 @@ $total_paginas = count($paths_validos);
 .group-list{display:flex;flex-direction:column;gap:5px;}
 .group-card{display:flex;align-items:center;gap:10px;padding:10px 13px;border-radius:10px;border:1px solid var(--border);background:var(--card-bg);cursor:pointer;text-decoration:none;color:var(--text-primary);transition:all .15s;}
 .group-card:hover{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1);}
-.group-card.selected{background:rgba(45,106,255,.1);border-color:rgba(45,106,255,.3);}
+.group-card.selected{background:rgba(12,183,242,.1);border-color:rgba(12,183,242,.3);}
 .group-card-name{font-size:13px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .group-card-meta{font-size:10.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.group-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;font-size:10px;font-weight:700;background:rgba(45,106,255,.15);color:#7db3ff;flex-shrink:0;}
+.group-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;font-size:10px;font-weight:700;background:rgba(12,183,242,.15);color:var(--blue-light);flex-shrink:0;}
 
 /* Painel de permissões */
 .perm-panel{display:flex;flex-direction:column;gap:12px;}
@@ -145,14 +145,14 @@ $total_paginas = count($paths_validos);
 .perm-item .page-path{font-size:10px;color:var(--text-muted);font-family:monospace;line-height:1;}
 
 /* Barra de ações fixa */
-.save-bar{position:sticky;bottom:16px;background:#152845;border:1px solid rgba(45,106,255,.25);border-radius:12px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 32px rgba(0,0,0,.45);margin-top:12px;}
+.save-bar{position:sticky;bottom:16px;background:#22365d;border:1px solid rgba(12,183,242,.25);border-radius:12px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 32px rgba(0,0,0,.45);margin-top:12px;}
 .save-bar-info{font-size:12.5px;color:var(--text-muted);}
 .save-bar-info strong{color:var(--text-primary);}
 
 /* Empty states */
 .empty-perm{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:60px 24px;text-align:center;color:var(--text-muted);}
 .empty-perm p{font-size:13.5px;line-height:1.6;}
-.empty-perm a{color:#7db3ff;}
+.empty-perm a{color:var(--blue-light);}
 </style>
 </head>
 <body>

@@ -93,11 +93,13 @@ tfoot td { border: 1px solid #bbb; padding: 5px 6px; font-weight: bold; backgrou
   tr { page-break-inside: avoid; }
 }
 </style>
+<?php include $_SERVER['DOCUMENT_ROOT'] . '/shared/marca_impressao.php'; ?>
 </head>
 <body>
 
 <div class="header">
   <div>
+    <?= dombagLogoImpressao() ?>
     <div class="header-title"><?= rdEscape($titulo) ?></div>
     <div class="header-sub">Período: <?= rdEscape($periodo) ?></div>
     <?php if ($detalhe && $porOp): ?>
