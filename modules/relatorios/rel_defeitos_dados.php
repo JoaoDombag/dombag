@@ -18,7 +18,23 @@ declare(strict_types=1);
 //  (ATV ANALISAR BIG BAG); somar todas as etapas contaria a peça repetida.
 // ══════════════════════════════════════════════════════════════
 
+//  Etapa do defeito: o ERP guarda a etapa em que ele foi apontado (quase sempre
+//  a Análise) e a etapa que o gerou (OIAD.OIA_CODIGO → OP_ITENS_ATIVIDADES),
+//  onde trabalha quem o gerou. O detalhe da OP agrupa pela etapa que gerou.
+// ══════════════════════════════════════════════════════════════
+
+require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/pcp/producao_tipo.php';
+
 const RD_ATP_ANALISE = 7;
+
+// Nome da etapa para tela; a ATP 7 ("Analisar big bag") vira "Análise"
+function rdEtapaNome(?string $atp, ?string $descricao): string
+{
+    if ((int) $atp === RD_ATP_ANALISE) {
+        return 'Análise';
+    }
+    return prodEtapaNome($descricao) ?: 'Etapa não informada';
+}
 
 function rdEscape($value): string
 {
@@ -79,6 +95,7 @@ function rdBaseCte(): string
                  ,O.OIAD_QUANTIDADE, O.OIAD_DATA_HORA, O.OIAD_DATA_HORA_CORRECAO_FIM
                  ,O.FU_CODIGO_GEROU, O.FU_CODIGO_APONTOU, O.FU_CODIGO_CORRIGIU
                  ,DF.DF_DESCRICAO, TRIM(DF.DF_PERMITE_CORRECAO) <> 'N' AS CORRIGIVEL
+                 ,O.OIA_CODIGO, A.ATP_CODIGO AS ATP_APONTADO
              FROM OP_ITENS_ATIVIDADES_DEFEITOS O
             INNER JOIN DEFEITOS_FABRICACAO DF ON DF.DF_CODIGO = O.DF_CODIGO
             INNER JOIN OP_ITENS_ATIVIDADES_APONTADAS A ON A.OIAP_CODIGO = O.OIAP_CODIGO
@@ -172,8 +189,13 @@ function rdFetchDetalheOp($pg, array $filters, int $op, int $pro): array
               ,D.DF_DESCRICAO AS TIPO, D.OIAD_QUANTIDADE AS QTD
               ,D.OIAD_DATA_HORA AS DATA_HORA, D.OIAD_DATA_HORA_CORRECAO_FIM AS CORRECAO_FIM
               ,F1.FU_NOME AS GERADO_POR, F2.FU_NOME AS APONTADO_POR, F3.FU_NOME AS CORRIGIDO_POR
+              ,COALESCE(OIA.ATP_CODIGO, D.ATP_APONTADO) AS ATP_ORIGEM, TRIM(AO.ATP_DESCRICAO) AS ETAPA_ORIGEM
+              ,D.ATP_APONTADO, TRIM(AA.ATP_DESCRICAO) AS ETAPA_APONTADA
           FROM DEF D
          INNER JOIN PECAS P ON P.PROD_CODIGO = D.PROD_CODIGO AND P.PRO_CODIGO = D.PRO_CODIGO AND P.PECA = D.PECA
+          LEFT JOIN OP_ITENS_ATIVIDADES OIA ON OIA.OIA_CODIGO = D.OIA_CODIGO
+          LEFT JOIN ATIVIDADE_PRODUCAO AO ON AO.ATP_CODIGO = COALESCE(OIA.ATP_CODIGO, D.ATP_APONTADO)
+          LEFT JOIN ATIVIDADE_PRODUCAO AA ON AA.ATP_CODIGO = D.ATP_APONTADO
           LEFT JOIN FUNCIONARIO F1 ON F1.FU_CODIGO = D.FU_CODIGO_GEROU
           LEFT JOIN FUNCIONARIO F2 ON F2.FU_CODIGO = D.FU_CODIGO_APONTOU
           LEFT JOIN FUNCIONARIO F3 ON F3.FU_CODIGO = D.FU_CODIGO_CORRIGIU
@@ -203,7 +225,24 @@ function rdFetchDetalheOp($pg, array $filters, int $op, int $pro): array
             'apontado_por'  => $r['apontado_por'] ?? '—',
             'corrigido_por' => $corrigido ? ($r['corrigido_por'] ?? '—') : '',
             'corrigido_em'  => $corrigido ? rdFmtDateTime($r['correcao_fim']) : '',
+            'etapa'         => rdEtapaNome($r['atp_origem'], $r['etapa_origem']),
+            'etapa_ordem'   => prodAtpOrdem((int) $r['atp_origem']),
+            'apontado_em'   => rdEtapaNome($r['atp_apontado'], $r['etapa_apontada']),
         ];
     }
     return array_values($pecas);
+}
+
+// Linhas [peça, defeito] ordenadas pela etapa que gerou o defeito (PDF do detalhe)
+function rdLinhasPorEtapa(array $pecas): array
+{
+    $linhas = [];
+    foreach ($pecas as $i => $peca) {
+        foreach ($peca['defeitos'] as $j => $d) {
+            $linhas[] = [$peca, $d, $i, $j];
+        }
+    }
+    usort($linhas, static fn ($a, $b) => [$a[1]['etapa_ordem'], $a[1]['etapa'], $a[2], $a[3]]
+                                       <=> [$b[1]['etapa_ordem'], $b[1]['etapa'], $b[2], $b[3]]);
+    return array_map(static fn ($l) => [$l[0], $l[1]], $linhas);
 }

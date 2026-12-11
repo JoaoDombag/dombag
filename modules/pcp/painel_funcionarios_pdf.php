@@ -58,23 +58,11 @@ function pfpBuildBaseCte(string $dataIni, string $dataFim): array
                  " . prodApontExtrasSql('IAA') . "
              FROM OP_ITENS_ATIVIDADES_APONTADAS IAA
             WHERE NOT IAA.OIAP_EXCLUIDO
+              AND TRIM(IAA.OIAP_STATUS) <> 'C'
               AND IAA.OIAP_DATA_HORA_INICIO::date >= $1
               AND IAA.OIAP_DATA_HORA_INICIO::date <= $2
         ),
-        TEMPO AS (
-           SELECT OIAL.OIAP_CODIGO
-                 ,SUM(CASE WHEN TRIM(OIAL.OIAL_STATUS) = 'EP'
-                           THEN GREATEST(COALESCE(OIAL.OIAL_DATA_HORA_FIM, CURRENT_TIMESTAMP) - OIAL.OIAL_DATA_HORA_INICIO, interval '0')
-                           ELSE interval '0' END)                              AS PRODUTIVO
-                 ,SUM(CASE WHEN TRIM(OIAL.OIAL_STATUS) = 'P' AND (OIAL.MPP_CODIGO IS NULL OR OIAL.MPP_CODIGO NOT IN (1, 2))
-                           THEN GREATEST(COALESCE(OIAL.OIAL_DATA_HORA_FIM, CURRENT_TIMESTAMP) - OIAL.OIAL_DATA_HORA_INICIO, interval '0')
-                           ELSE interval '0' END)                              AS PAUSADO
-                 ,COUNT(CASE WHEN TRIM(OIAL.OIAL_STATUS) = 'P' AND (OIAL.MPP_CODIGO IS NULL OR OIAL.MPP_CODIGO NOT IN (1, 2)) THEN 1 END) AS PAUSAS
-             FROM OP_ITENS_ATIVIDADES_LOGS OIAL
-            INNER JOIN APONT ON APONT.OIAP_CODIGO = OIAL.OIAP_CODIGO
-            WHERE NOT OIAL.OIAL_EXCLUIDO
-            GROUP BY OIAL.OIAP_CODIGO
-        )
+        " . prodTempoApontSql() . "
     ";
     return [$sql, [$dataIni, $dataFim]];
 }

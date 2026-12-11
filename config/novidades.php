@@ -16,6 +16,18 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-11' => [
+        'titulo' => 'Produção por Funcionário com todos os setores, defeitos por etapa e ajustes de tela',
+        'itens'  => [
+            ['melhoria', 'Produção por Funcionário mostra a produção completa: cada pessoa em todos os setores que apontam (impressão, cortes, costuras, Análise de bag e de sacaria), cada um na sua unidade e com a média por hora, e o total de cada setor no período.', '/pcp/painel-funcionarios'],
+            ['melhoria', 'Clicando numa pessoa, abre o detalhe com as OPs que ela produziu (cliente, produto, quantidade, horas e dias) e o dia a dia por setor e OP. Na Visão Simples os cartões também abrem o detalhe.', '/pcp/painel-funcionarios'],
+            ['correcao', 'Produção por Funcionário (e o PDF) contava a sacaria passada na Análise como bag analisado. Agora só bag entra em Bags prontos e na média por hora; a sacaria aparece como setor próprio, a Análise de sacaria.', '/pcp/painel-funcionarios'],
+            ['correcao', 'Produção por Funcionário: apontamento esquecido aberto não soma mais a noite como hora produtiva, o tempo pausado conta só pausas com motivo e apontamentos cancelados ficam de fora.', '/pcp/painel-funcionarios'],
+            ['correcao', 'O BI da Produção volta a caber inteiro na tela do computador, sem barra de rolagem, em qualquer tamanho de janela.', '/pcp/bi'],
+            ['melhoria', 'No Relatório de Defeitos, as tabelas Totais por O.P e Apontamentos por tipo ocupam a tela até embaixo e rolam por dentro, com o cabeçalho sempre visível.', '/relatorios/defeitos'],
+            ['melhoria', 'No detalhe da O.P do Relatório de Defeitos, as peças ficam agrupadas pela etapa que gerou o defeito (Costura alça, Corte, Análise...), cada etapa abre e fecha com um clique (ou Expandir todas), e cada defeito mostra a etapa em que foi gerado e em que foi apontado. O PDF da O.P ganhou a coluna Etapa que gerou.', '/relatorios/defeitos'],
+        ],
+    ],
     '2026-12-10' => [
         'titulo' => 'Nova identidade visual e modo claro',
         'itens'  => [

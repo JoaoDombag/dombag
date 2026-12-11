@@ -90,7 +90,14 @@ $qsPdf = http_build_query($filters);
   .tot-val { font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
   .tot-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
 
-  .rd-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  /* A grade ocupa toda a altura que sobra abaixo dos totais e as duas tabelas
+     esticam até o fim da tela, mesmo com poucas linhas; a rolagem fica dentro
+     de cada tabela (cabeçalho fixo). Filtros e totais não encolhem. Em janela
+     muito baixa a grade guarda 320px e a página rola. */
+  .content { overflow-y: auto; }
+  .filter-card, .totalizador, .alert-error { flex-shrink: 0; }
+  .rd-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: minmax(0, 1fr); gap: 16px; align-items: stretch; flex: 1 1 0; min-height: 320px; }
+  .rd-grid > .panel-table { height: 100%; min-height: 0; }
   .rd-right  { text-align: right; white-space: nowrap; }
   .rd-num    { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .rd-zero   { color: var(--text-muted); }
@@ -138,6 +145,25 @@ $qsPdf = http_build_query($filters);
   .rd-def { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px; }
   .rd-def-tipo { font-weight: 600; }
   .rd-def-info { font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.5; }
+  .rd-def-etapa { display: inline-block; font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: rgba(12,183,242,.12); color: var(--blue-light); margin-left: 6px; vertical-align: 1px; }
+  .rd-etapa-grupo { margin-bottom: 14px; }
+  /* Cabeçalho da etapa é um botão que abre/fecha a lista de peças */
+  .rd-etapa-head { width: 100%; font: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; min-height: 44px; border: 1px solid var(--border); border-radius: 8px; background: var(--card-bg); color: var(--text-primary); position: sticky; top: -16px; z-index: 1; }
+  .rd-etapa-head:hover { background: var(--card-hover); }
+  .rd-etapa-head:focus-visible { outline: 2px solid var(--blue-light); outline-offset: 1px; }
+  .rd-etapa-head b { font-size: 13px; }
+  .rd-etapa-head span { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+  .rd-etapa-head svg { transition: transform .2s ease; color: var(--blue-light); }
+  .rd-etapa-grupo.aberto .rd-etapa-head svg { transform: rotate(180deg); }
+  .rd-etapa-grupo.aberto .rd-etapa-head { border-color: rgba(12,183,242,.4); }
+  .rd-etapa-lista { display: none; padding-top: 8px; }
+  .rd-etapa-grupo.aberto .rd-etapa-lista { display: block; }
+  .rd-etapas-acoes { display: flex; justify-content: flex-end; margin: -4px 0 8px; }
+  .rd-etapas-acoes button { font: inherit; font-size: 11.5px; font-weight: 600; color: var(--blue-light); background: none; border: none; cursor: pointer; padding: 6px 2px; min-height: 32px; }
+  .rd-etapas-acoes button:hover { text-decoration: underline; }
+  .rd-etapas-resumo { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 12px; font-size: 11.5px; color: var(--text-muted); }
+  .rd-etapas-resumo span { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); }
+  .rd-etapas-resumo b { color: var(--text-primary); margin-left: 3px; }
 
   .rd-empty-state { padding: 24px; text-align: center; color: var(--text-muted); font-size: 13px; }
   .alert-error {
@@ -147,7 +173,10 @@ $qsPdf = http_build_query($filters);
   }
 
   @media (max-width: 1100px) {
-    .rd-grid { grid-template-columns: minmax(0, 1fr); }
+    /* Uma coluna: a página rola e cada tabela tem altura limitada */
+    .content { overflow-y: auto; }
+    .rd-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; flex: none; }
+    .rd-grid > .panel-table { height: calc(100vh - 140px); }
   }
 </style>
 </head>
@@ -361,6 +390,7 @@ $qsPdf = http_build_query($filters);
   let rdOpAberta = null;
   let rdPecasOp = [];
   let rdSituacao = ''; // '' = todas; senão 'Pendente', 'Corrigida' ou 'Descartada'
+  let rdEtapasAbertas = new Set(); // etapas expandidas na O.P aberta (começam fechadas)
   const RD_SITUACOES = ['Pendente', 'Corrigida', 'Descartada'];
 
   // Botões de situação com a contagem de peças; mostra só as da situação escolhida
@@ -372,21 +402,63 @@ $qsPdf = http_build_query($filters);
     const filtro = botao('', 'Todas', rdPecasOp.length)
       + RD_SITUACOES.map(s => botao(s, s + 's', conta(s))).join('');
     const lista = rdPecasOp.filter(p => !rdSituacao || p.situacao === rdSituacao);
+    const grupos = rdAgrupaPorEtapa(lista);
+    const resumo = grupos.length > 1
+      ? `<div class="rd-etapas-resumo">${grupos.map(g => `<span>${rdEsc(g.etapa)}<b>${g.pecas.length}</b></span>`).join('')}</div>`
+      : '';
+    // Uma etapa só já vem aberta; com várias, começam fechadas
+    const aberta = g => grupos.length === 1 || rdEtapasAbertas.has(g.etapa);
+    const todasAbertas = grupos.every(aberta);
+    const acoes = grupos.length > 1
+      ? `<div class="rd-etapas-acoes"><button type="button" id="rdExpandirTodas">${todasAbertas ? 'Recolher todas' : 'Expandir todas'}</button></div>`
+      : '';
+    const seta = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
     pecasEl.className = '';
-    pecasEl.innerHTML = `<div class="rd-filtro" role="group" aria-label="Filtrar por situação">${filtro}</div>`
-      + (lista.length ? lista.map(rdHtmlPeca).join('') : '<div class="rd-empty-state">Nenhuma peça nesta situação.</div>');
+    pecasEl.innerHTML = `<div class="rd-filtro" role="group" aria-label="Filtrar por situação">${filtro}</div>` + resumo + acoes
+      + (lista.length ? grupos.map(g => `
+          <div class="rd-etapa-grupo${aberta(g) ? ' aberto' : ''}" data-etapa="${rdEsc(g.etapa)}">
+            <button type="button" class="rd-etapa-head" aria-expanded="${aberta(g)}"><b>${rdEsc(g.etapa)}</b><span>${g.pecas.length} peça${g.pecas.length !== 1 ? 's' : ''} · ${g.defeitos} defeito${g.defeitos !== 1 ? 's' : ''}${seta}</span></button>
+            <div class="rd-etapa-lista">${g.pecas.map(rdHtmlPeca).join('')}</div>
+          </div>`).join('') : '<div class="rd-empty-state">Nenhuma peça nesta situação.</div>');
+    pecasEl.querySelectorAll('.rd-etapa-head').forEach(b => b.addEventListener('click', () => {
+      const grupo = b.closest('.rd-etapa-grupo');
+      const etapa = grupo.dataset.etapa;
+      if (rdEtapasAbertas.has(etapa)) rdEtapasAbertas.delete(etapa); else rdEtapasAbertas.add(etapa);
+      rdRenderPecas();
+    }));
+    const btnTodas = document.getElementById('rdExpandirTodas');
+    if (btnTodas) btnTodas.addEventListener('click', () => {
+      rdEtapasAbertas = todasAbertas ? new Set() : new Set(grupos.map(g => g.etapa));
+      rdRenderPecas();
+    });
     pecasEl.querySelectorAll('.rd-filtro button').forEach(b => b.addEventListener('click', () => {
       rdSituacao = b.dataset.situacao;
       rdRenderPecas();
     }));
   }
 
+  // Agrupa pela etapa que gerou o defeito, na ordem da fábrica. Uma peça com
+  // defeitos de etapas diferentes aparece em cada uma, só com os defeitos dela.
+  function rdAgrupaPorEtapa(pecas) {
+    const grupos = new Map();
+    pecas.forEach(p => p.defeitos.forEach(d => {
+      const g = grupos.get(d.etapa) || { etapa: d.etapa, ordem: d.etapa_ordem, pecas: new Map(), defeitos: 0 };
+      if (!g.pecas.has(p.nsu + '|' + p.situacao)) g.pecas.set(p.nsu + '|' + p.situacao, { ...p, defeitos: [] });
+      g.pecas.get(p.nsu + '|' + p.situacao).defeitos.push(d);
+      g.defeitos++;
+      grupos.set(d.etapa, g);
+    }));
+    return [...grupos.values()]
+      .sort((a, b) => a.ordem - b.ordem || a.etapa.localeCompare(b.etapa))
+      .map(g => ({ ...g, pecas: [...g.pecas.values()] }));
+  }
+
   function rdHtmlPeca(p) {
     const defeitos = p.defeitos.map(d => `
       <div class="rd-def">
-        <div class="rd-def-tipo">${rdEsc(d.tipo)}</div>
+        <div class="rd-def-tipo">${rdEsc(d.tipo)}<span class="rd-def-etapa">${rdEsc(d.etapa)}</span></div>
         <div class="rd-def-info">
-          ${rdEsc(d.data)} · Gerado por ${rdEsc(d.gerado_por)} · Apontado por ${rdEsc(d.apontado_por)}
+          ${rdEsc(d.data)} · Gerado por ${rdEsc(d.gerado_por)} na ${rdEsc(d.etapa)} · Apontado por ${rdEsc(d.apontado_por)}${d.apontado_em !== d.etapa ? ' na ' + rdEsc(d.apontado_em) : ''}
           ${d.corrigido_em ? `<br>Corrigido por ${rdEsc(d.corrigido_por)} em ${rdEsc(d.corrigido_em)}` : ''}
         </div>
       </div>`).join('');
@@ -410,6 +482,7 @@ $qsPdf = http_build_query($filters);
     const aberta = { op, pro };
     rdOpAberta = aberta;
     rdPecasOp = [];
+    rdEtapasAbertas = new Set();
     document.getElementById('rdDrawerTitle').textContent = 'O.P ' + op;
     document.getElementById('rdDrawerSub').textContent = c[1].textContent + ' · ' + c[2].textContent;
     rdDrawerBody.innerHTML = `<div class="rd-resumo">${resumo}</div><div id="rdPecas" class="rd-drawer-loading">Carregando...</div>`;

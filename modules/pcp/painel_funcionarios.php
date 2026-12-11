@@ -128,7 +128,7 @@ function pfBuildBaseCte(array $filters): array
         $extras[] = 'IAA.ATP_CODIGO = $' . count($params);
     }
 
-    $where = 'NOT IAA.OIAP_EXCLUIDO';
+    $where = "NOT IAA.OIAP_EXCLUIDO AND TRIM(IAA.OIAP_STATUS) <> 'C'";
     if ($extras) {
         $where .= "\n          AND " . implode("\n          AND ", $extras);
     }
@@ -141,20 +141,7 @@ function pfBuildBaseCte(array $filters): array
              FROM OP_ITENS_ATIVIDADES_APONTADAS IAA
             WHERE {$where}
         ),
-        TEMPO AS (
-           SELECT OIAL.OIAP_CODIGO
-                 ,SUM(CASE WHEN TRIM(OIAL.OIAL_STATUS) = 'EP'
-                           THEN GREATEST(COALESCE(OIAL.OIAL_DATA_HORA_FIM, CURRENT_TIMESTAMP) - OIAL.OIAL_DATA_HORA_INICIO, interval '0')
-                           ELSE interval '0' END)                              AS PRODUTIVO
-                 ,SUM(CASE WHEN TRIM(OIAL.OIAL_STATUS) = 'P' AND (OIAL.MPP_CODIGO IS NULL OR OIAL.MPP_CODIGO NOT IN (1, 2))
-                           THEN GREATEST(COALESCE(OIAL.OIAL_DATA_HORA_FIM, CURRENT_TIMESTAMP) - OIAL.OIAL_DATA_HORA_INICIO, interval '0')
-                           ELSE interval '0' END)                              AS PAUSADO
-                 ,COUNT(CASE WHEN TRIM(OIAL.OIAL_STATUS) = 'P' AND (OIAL.MPP_CODIGO IS NULL OR OIAL.MPP_CODIGO NOT IN (1, 2)) THEN 1 END) AS PAUSAS
-             FROM OP_ITENS_ATIVIDADES_LOGS OIAL
-            INNER JOIN APONT ON APONT.OIAP_CODIGO = OIAL.OIAP_CODIGO
-            WHERE NOT OIAL.OIAL_EXCLUIDO
-            GROUP BY OIAL.OIAP_CODIGO
-        )
+        " . prodTempoApontSql() . "
     ";
 
     return [$sql, $params];
@@ -199,8 +186,8 @@ function pfFetchPorDia($pg, array $filters): array
     $sql = "
         {$baseSql}
         SELECT A.OIAP_DATA_HORA_INICIO::date                                   AS DIA
-              -- Produzido = só bags analisados (somar as etapas repetiria peças)
-              ,COALESCE(SUM(A.OIAP_QTD_PRODUZIDA) FILTER (WHERE A.ATP_CODIGO = " . PROD_ATP_BAG_PRONTO . "), 0) AS QTD_PRODUZIDA
+              -- Produzido = só bags analisados (a Análise também passa sacaria, que não é bag)
+              ,COALESCE(SUM(A.OIAP_QTD_PRODUZIDA) FILTER (WHERE A.ATP_CODIGO = " . PROD_ATP_BAG_PRONTO . " AND A.GRP_CODIGO = " . PROD_GRP_BAG . "), 0) AS QTD_PRODUZIDA
               ,COALESCE(SUM(EXTRACT(EPOCH FROM T.PRODUTIVO)), 0)              AS SEG_PRODUTIVO
           FROM APONT A
           LEFT JOIN TEMPO T ON T.OIAP_CODIGO = A.OIAP_CODIGO
@@ -216,35 +203,88 @@ function pfFetchPorDia($pg, array $filters): array
     return $rows;
 }
 
-// ── Detalhe diário de um funcionário (para o painel lateral) ─────────────────
-function pfFetchDetalheFuncionario($pg, array $filters, int $fuCodigo): array
+// ── Produção completa: cada setor (atividade + produto) na sua unidade ───────
+//  Um setor é a atividade apontada com o tipo do produto (bag, sacaria): a
+//  Análise de sacaria fica separada da Análise de bag. Somar setores diferentes
+//  contaria a mesma peça várias vezes, então cada setor tem o seu total.
+//  $nivel: 'pessoa' (pessoa × setor), 'setor' (fábrica × setor) ou
+//  'op' (pessoa × setor × OP × dia, para o detalhe de uma pessoa).
+function pfFetchSetores($pg, array $filters, string $nivel = 'pessoa'): array
 {
-    $filtersFu = $filters;
-    $filtersFu['fu_codigo'] = (string) $fuCodigo;
-    [$baseSql, $params] = pfBuildBaseCte($filtersFu);
+    [$baseSql, $params] = pfBuildBaseCte($filters);
+    $tipo = "CASE A.GRP_CODIGO WHEN " . PROD_GRP_BAG . " THEN '" . PROD_TIPO_BAG . "' WHEN " . PROD_GRP_SACARIA . " THEN '" . PROD_TIPO_SACARIA . "' END";
+    $grupo = ['A.ATP_CODIGO', 'A.ETAPA', 'A.GRP_CODIGO'];
+    $extraSel = '';
+    $join = '';
+    if ($nivel !== 'setor') {
+        $grupo[] = 'A.FU_CODIGO';
+    }
+    if ($nivel === 'op') {
+        $grupo = array_merge($grupo, ['A.OIAP_DATA_HORA_INICIO::date', 'A.PROD_CODIGO', 'A.PRO_CODIGO', 'P.PRO_DESCRICAO', 'C.CLI_NOME', 'C.CLI_NOME_FANTASIA']);
+        $extraSel = ",A.OIAP_DATA_HORA_INICIO::date AS DIA, A.PROD_CODIGO, A.PRO_CODIGO, P.PRO_DESCRICAO
+              ,COALESCE(NULLIF(TRIM(C.CLI_NOME_FANTASIA), ''), C.CLI_NOME, '') AS CLIENTE";
+        $join = "LEFT JOIN PRODUTO P ON P.PRO_CODIGO = A.PRO_CODIGO
+          LEFT JOIN CLIENTES C ON C.CLI_CODIGO = A.CLI_CODIGO";
+    }
+    $sel = implode(', ', array_slice($grupo, 0, $nivel !== 'setor' ? 4 : 3));
     $sql = "
         {$baseSql}
-        SELECT A.OIAP_DATA_HORA_INICIO::date                                   AS DIA
-              ,COUNT(DISTINCT A.OIAP_CODIGO)                                   AS QTD_APONTAMENTOS
-              ,COALESCE(SUM(A.OIAP_QTD_PRODUZIDA), 0)                         AS QTD_PRODUZIDA
-              ,COALESCE(SUM(EXTRACT(EPOCH FROM T.PRODUTIVO)), 0)              AS SEG_PRODUTIVO
-              ,COALESCE(SUM(EXTRACT(EPOCH FROM T.PAUSADO)), 0)                AS SEG_PAUSADO
-              " . prodSomasPessoaSql('A', 'T') . "
+        SELECT {$sel}, {$tipo} AS TIPO {$extraSel}
+              ,COALESCE(SUM(A.OIAP_QTD_PRODUZIDA), 0)                 AS QTD
+              ,COUNT(DISTINCT A.OIAP_CODIGO)                          AS APONTAMENTOS
+              ,COUNT(DISTINCT A.FU_CODIGO)                            AS PESSOAS
+              ,COUNT(DISTINCT (A.PROD_CODIGO, A.PRO_CODIGO))          AS OPS
+              ,COALESCE(SUM(EXTRACT(EPOCH FROM T.PRODUTIVO)), 0)      AS SEG_PRODUTIVO
+              ,COALESCE(SUM(EXTRACT(EPOCH FROM T.PAUSADO)), 0)        AS SEG_PAUSADO
+              ,BOOL_OR(A.OIAP_DATA_HORA_FIM IS NULL)                  AS EM_ABERTO
           FROM APONT A
           LEFT JOIN TEMPO T ON T.OIAP_CODIGO = A.OIAP_CODIGO
-         GROUP BY A.OIAP_DATA_HORA_INICIO::date
-         ORDER BY DIA DESC
+          {$join}
+         WHERE A.FU_CODIGO IS NOT NULL
+         GROUP BY " . implode(', ', $grupo) . "
     ";
     $res = @pg_query_params($pg, $sql, $params);
     if (!$res) {
-        return [];
+        throw new RuntimeException('Não foi possível consultar a produção por setor: ' . pg_last_error($pg));
     }
     $rows = pg_fetch_all($res) ?: [];
     pg_free_result($res);
-    return array_map('prodPessoaUnidade', $rows);
+    foreach ($rows as &$r) {
+        $r['setor']        = prodEtapaNome($r['etapa'] ?? '') ?: ('Atividade ' . ($r['atp_codigo'] ?? '?'));
+        $r['unidade']      = $r['tipo'] ? prodUnidade($r['tipo']) : 'peças';
+        $r['qtd']          = (float) $r['qtd'];
+        $r['seg_produtivo'] = (float) $r['seg_produtivo'];
+        $r['seg_pausado']  = (float) $r['seg_pausado'];
+        $r['por_hora']     = $r['seg_produtivo'] > 0 ? $r['qtd'] / ($r['seg_produtivo'] / 3600) : null;
+        $r['em_aberto']    = ($r['em_aberto'] ?? 'f') === 't';
+        $r['ordem']        = prodAtpOrdem((int) ($r['atp_codigo'] ?? 0)) * 10 + ($r['tipo'] === PROD_TIPO_SACARIA ? 1 : 0);
+    }
+    unset($r);
+    usort($rows, static fn ($a, $b) => [$a['ordem'], $b['qtd']] <=> [$b['ordem'], $a['qtd']]);
+    return $rows;
+}
+
+// Junta os setores de cada pessoa ao ranking e ordena por horas produzindo
+function pfAnexaSetores(array $ranking, array $setoresPessoa): array
+{
+    $porFu = [];
+    foreach ($setoresPessoa as $s) {
+        $porFu[(string) $s['fu_codigo']][] = [
+            'setor' => $s['setor'], 'unidade' => $s['unidade'], 'qtd' => $s['qtd'],
+            'por_hora' => $s['por_hora'], 'seg_produtivo' => $s['seg_produtivo'], 'ops' => (int) $s['ops'],
+            'em_aberto' => $s['em_aberto'],
+        ];
+    }
+    foreach ($ranking as &$r) {
+        $r['setores'] = $porFu[(string) $r['fu_codigo']] ?? [];
+    }
+    unset($r);
+    usort($ranking, static fn ($a, $b) => (float) $b['seg_produtivo'] <=> (float) $a['seg_produtivo']);
+    return $ranking;
 }
 
 // ── Grid de apontamentos individuais (aba "Apontamentos") ────────────────────
+const PF_LIMITE_APONTAMENTOS = 3000;
 function pfFetchApontamentos($pg, array $filters): array
 {
     [$baseSql, $params] = pfBuildBaseCte($filters);
@@ -260,12 +300,12 @@ function pfFetchApontamentos($pg, array $filters): array
               ,COALESCE(T.PAUSAS, 0)                                           AS QTD_PAUSAS
           FROM APONT A
          INNER JOIN FUNCIONARIO     F  ON F.FU_CODIGO  = A.FU_CODIGO
-         INNER JOIN CENTRO_TRABALHO CT ON CT.CT_CODIGO = A.CT_CODIGO
-         INNER JOIN PRODUTO         P  ON P.PRO_CODIGO = A.PRO_CODIGO
-         INNER JOIN CLIENTES        C  ON C.CLI_CODIGO = A.CLI_CODIGO
+          LEFT JOIN CENTRO_TRABALHO CT ON CT.CT_CODIGO = A.CT_CODIGO
+          LEFT JOIN PRODUTO         P  ON P.PRO_CODIGO = A.PRO_CODIGO
+          LEFT JOIN CLIENTES        C  ON C.CLI_CODIGO = A.CLI_CODIGO
           LEFT JOIN TEMPO T ON T.OIAP_CODIGO = A.OIAP_CODIGO
          ORDER BY A.OIAP_DATA_HORA_INICIO DESC
-         LIMIT 500
+         LIMIT " . PF_LIMITE_APONTAMENTOS . "
     ";
     $res = @pg_query_params($pg, $sql, $params);
     if (!$res) {
@@ -402,8 +442,10 @@ if (($_GET['action'] ?? '') === 'visao_simples') {
     $periodo = ($_GET['periodo'] ?? '') === 'mes' ? 'mes' : 'hoje';
     $mes = trim((string) ($_GET['mes'] ?? ''));
     try {
-        $simplesRanking = pfFetchRanking($pg, pfSimplesFiltros($periodo, $mes ?: null));
-        echo json_encode(['ranking' => $simplesRanking, 'totais' => pfComputeTotais($simplesRanking)], JSON_UNESCAPED_UNICODE);
+        $fSimples = pfSimplesFiltros($periodo, $mes ?: null);
+        $simplesRanking = pfAnexaSetores(pfFetchRanking($pg, $fSimples), pfFetchSetores($pg, $fSimples));
+        echo json_encode(['ranking' => $simplesRanking, 'totais' => pfComputeTotais($simplesRanking),
+                          'setores' => pfFetchSetores($pg, $fSimples, 'setor')], JSON_UNESCAPED_UNICODE);
     } catch (Throwable $e) {
         echo json_encode(['error' => $e->getMessage()]);
     }
@@ -419,8 +461,10 @@ if (($_GET['action'] ?? '') === 'detalhe_funcionario') {
     }
     $fu = (int) ($_GET['fu'] ?? 0);
     try {
-        $dias = $fu > 0 ? pfFetchDetalheFuncionario($pg, $filters, $fu) : [];
-        echo json_encode(['dias' => $dias], JSON_UNESCAPED_UNICODE);
+        $fFu = $filters;
+        $fFu['fu_codigo'] = (string) $fu;
+        $linhas = $fu > 0 ? pfFetchSetores($pg, $fFu, 'op') : [];
+        echo json_encode(['linhas' => $linhas], JSON_UNESCAPED_UNICODE);
     } catch (Throwable $e) {
         echo json_encode(['error' => $e->getMessage()]);
     }
@@ -433,6 +477,7 @@ $ranking = [];
 $porDia = [];
 $apontamentos = [];
 $defeitos = [];
+$setoresFabrica = [];
 $operadores = [];
 $centrosTrabalho = [];
 $atividades = [];
@@ -441,7 +486,8 @@ if (!$pg) {
     $error = 'Não foi possível conectar ao banco de dados do ERP (PostgreSQL).';
 } else {
     try {
-        $ranking = pfFetchRanking($pg, $filters);
+        $ranking = pfAnexaSetores(pfFetchRanking($pg, $filters), pfFetchSetores($pg, $filters));
+        $setoresFabrica = pfFetchSetores($pg, $filters, 'setor');
         $porDia = pfFetchPorDia($pg, $filters);
         $apontamentos = pfFetchApontamentos($pg, $filters);
         $defeitos = pfFetchDefeitos($pg, $filters);
@@ -455,9 +501,12 @@ if (!$pg) {
 
 // ── Visão Simples: estado inicial (Hoje), renderizado no servidor ────────────
 $simplesRankingHoje = [];
+$simplesSetoresHoje = [];
 if ($pg) {
     try {
-        $simplesRankingHoje = pfFetchRanking($pg, pfSimplesFiltros('hoje'));
+        $fHoje = pfSimplesFiltros('hoje');
+        $simplesRankingHoje = pfAnexaSetores(pfFetchRanking($pg, $fHoje), pfFetchSetores($pg, $fHoje));
+        $simplesSetoresHoje = pfFetchSetores($pg, $fHoje, 'setor');
     } catch (Throwable $e) {
         // silencioso — a aba mostra o estado vazio; o erro principal já aparece acima
     }
@@ -532,7 +581,7 @@ $jsPorDia = pfJz($porDiaLabels);
 $jsProdutivoPausado = pfJz(['Produtivo' => round($totalSegProdutivo / 3600, 2), 'Pausado' => round($totalSegPausado / 3600, 2)]);
 $jsDefeitosPorTipo = pfJz($defeitosPorTipo);
 $jsDefeitosPorFuncionario = pfJz($defeitosPorFuncionario);
-$jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTotaisHoje]);
+$jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTotaisHoje, 'setores' => $simplesSetoresHoje]);
 ?>
 <!DOCTYPE html>
 <html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
@@ -624,7 +673,7 @@ $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTot
   /* ── Painel lateral (drawer) ─────────────────────────────────────────────── */
   .pf-drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .2s ease; z-index: 300; }
   .pf-drawer-overlay.open { opacity: 1; pointer-events: all; }
-  .pf-drawer { position: fixed; top: 0; right: 0; height: 100vh; width: 440px; max-width: calc(100vw - 24px); background: var(--modal-bg); border-left: 1px solid var(--border); box-shadow: -12px 0 40px rgba(0,0,0,.45); transform: translateX(100%); transition: transform .25s ease; z-index: 301; display: flex; flex-direction: column; }
+  .pf-drawer { position: fixed; top: 0; right: 0; height: 100vh; width: 820px; max-width: calc(100vw - 24px); background: var(--modal-bg); border-left: 1px solid var(--border); box-shadow: -12px 0 40px rgba(0,0,0,.45); transform: translateX(100%); transition: transform .25s ease; z-index: 301; display: flex; flex-direction: column; }
   .pf-drawer.open { transform: translateX(0); }
   .pf-drawer-head { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-shrink: 0; }
   .pf-drawer-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
@@ -646,6 +695,28 @@ $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTot
   .pf-day-table th { text-align: left; padding: 7px 8px; color: var(--text-muted); font-weight: 600; font-size: 10.5px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
   .pf-day-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); color: var(--text-primary); }
   .pf-day-table td.td-right, .pf-day-table th.td-right { text-align: right; }
+  .pf-mini-kpis.k4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 640px) { .pf-mini-kpis.k4 { grid-template-columns: 1fr 1fr; } }
+  .pf-day-table td.td-muted { color: var(--text-muted); }
+  .pf-day-table tr.pf-sub td { padding-top: 12px; font-weight: 700; color: var(--blue-light); border-bottom: 1px solid var(--border); }
+
+  /* ── Produção por setor (cada setor na sua unidade) ─────────────────────── */
+  .pf-setores { display: flex; flex-direction: column; gap: 3px; min-width: 220px; }
+  .pf-setor-linha { display: flex; align-items: baseline; gap: 6px; font-size: 12.5px; white-space: nowrap; }
+  .pf-setor-linha b { font-variant-numeric: tabular-nums; color: var(--text-primary); }
+  .pf-setor-linha .pf-setor-nome { color: var(--text-muted); }
+  .pf-setor-linha .pf-setor-ritmo { color: var(--text-muted); font-size: 11px; margin-left: auto; padding-left: 10px; }
+  .pf-setor-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 20px; }
+  .pf-setor-chip { background: var(--card-bg); border: 1px solid var(--border); border-left: 3px solid var(--blue-light); border-radius: 8px; padding: 10px 12px; }
+  .pf-setor-chip.final { border-left-color: var(--teal); }
+  .pf-setor-chip-nome { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--text-muted); }
+  .pf-setor-chip-val { font-size: 20px; font-weight: 700; color: var(--text-primary); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .pf-setor-chip-val span { font-size: 11.5px; font-weight: 500; color: var(--text-muted); }
+  .pf-setor-chip-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .pf-simples-card .pf-setores { min-width: 0; margin-bottom: 10px; }
+  .pf-simples-card .pf-setor-linha { white-space: normal; flex-wrap: wrap; column-gap: 5px; row-gap: 0; }
+  .pf-simples-card .pf-setor-linha .pf-setor-nome { white-space: nowrap; }
+  .pf-hint { font-size: 11.5px; color: var(--text-muted); margin: -6px 0 12px; }
   .pf-drawer-loading { text-align: center; padding: 40px 10px; color: var(--text-muted); font-size: 12.5px; }
 </style>
 </head>
@@ -690,11 +761,11 @@ $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTot
         </div>
         <div class="kpi-card teal">
           <div class="kpi-header">
-            <span class="kpi-label">Bags Produzidos</span>
+            <span class="kpi-label">Bags Prontos</span>
             <div class="kpi-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/></svg></div>
           </div>
           <div class="kpi-value"><?= number_format($totalQtdProduzida, 0, ',', '.') ?></div>
-          <div class="kpi-footer">bags analisados no período</div>
+          <div class="kpi-footer">analisados (etapa final do bag)</div>
         </div>
         <div class="kpi-card blue">
           <div class="kpi-header">
@@ -800,7 +871,7 @@ $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTot
         </button>
         <button class="tab-btn" onclick="pfSwitchTab('ranking', this)">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:inline;vertical-align:middle;margin-right:5px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          Ranking de Funcionários
+          Produção por Funcionário
         </button>
         <button class="tab-btn" onclick="pfSwitchTab('apontamentos', this)">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:inline;vertical-align:middle;margin-right:5px;"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -860,8 +931,46 @@ $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTot
         </div>
       </div>
 
-      <!-- TAB: Ranking -->
+      <!-- TAB: Produção por funcionário (todos os setores) -->
       <div class="tab-content" id="tab-ranking">
+        <div class="panel-table" style="margin-bottom:16px;">
+          <div class="panel-header">
+            <span class="panel-title">Produção por setor</span>
+            <span class="source-badge src-erp">ERP</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Setor</th>
+                  <th class="td-right">Produzido</th>
+                  <th class="td-right">Pessoas</th>
+                  <th class="td-right">OPs</th>
+                  <th class="td-right">Apontamentos</th>
+                  <th class="td-right">Tempo Produtivo</th>
+                  <th class="td-right">Por Hora</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php if (!$setoresFabrica): ?>
+                  <tr><td colspan="7"><div class="td-muted" style="padding:24px;text-align:center;">Nenhuma produção apontada com os filtros informados.</div></td></tr>
+                <?php else: foreach ($setoresFabrica as $st): ?>
+                  <tr>
+                    <td class="pf-name"><?= pfEscape($st['setor']) ?></td>
+                    <td class="td-right"><b><?= number_format($st['qtd'], 0, ',', '.') ?></b> <span class="td-muted"><?= pfEscape($st['unidade']) ?></span></td>
+                    <td class="td-right"><?= number_format((int) $st['pessoas'], 0, ',', '.') ?></td>
+                    <td class="td-right"><?= number_format((int) $st['ops'], 0, ',', '.') ?></td>
+                    <td class="td-right"><?= number_format((int) $st['apontamentos'], 0, ',', '.') ?></td>
+                    <td class="td-right"><?= pfEscape(pfSecondsToHms($st['seg_produtivo'])) ?></td>
+                    <td class="td-right"><?= $st['por_hora'] === null ? '<span class="td-muted">—</span>' : number_format($st['por_hora'], 1, ',', '.') ?></td>
+                  </tr>
+                <?php endforeach; endif; ?>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p class="pf-hint">Cada setor tem o seu total: a mesma peça passa por vários setores, então os setores não se somam. Bag pronto é o da Análise de bag. Clique numa pessoa para ver as OPs e os dias.</p>
+
         <div class="panel-table">
           <div class="panel-header">
             <span class="panel-title">Produção por Funcionário</span>
@@ -872,22 +981,19 @@ $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTot
               <thead>
                 <tr>
                   <th>Operador</th>
+                  <th>Produção por setor</th>
+                  <th class="td-right">OPs</th>
                   <th class="td-right">Apontamentos</th>
-                  <th class="td-right">OPs Distintas</th>
-                  <th class="td-right">Máquinas</th>
-                  <th class="td-right">Bags Analisados</th>
-                  <th class="td-right">Outras Etapas</th>
                   <th class="td-right">Tempo Produtivo</th>
                   <th class="td-right">Tempo Pausado</th>
                   <th class="td-right">Pausas</th>
                   <th class="td-right">% Produtivo</th>
-                  <th class="td-right">Analisados/Hora</th>
                 </tr>
               </thead>
               <tbody>
                 <?php if (!$ranking): ?>
                   <tr>
-                    <td colspan="11">
+                    <td colspan="8">
                       <div class="td-muted" style="padding:24px;text-align:center;">Nenhum apontamento encontrado com os filtros informados.</div>
                     </td>
                   </tr>
@@ -895,26 +1001,27 @@ $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTot
                   <?php foreach ($ranking as $row):
                       $segProd = (float) $row['seg_produtivo'];
                       $segPausa = (float) $row['seg_pausado'];
-                      $qtdProd = (float) $row['qtd_produzida'];
-                      // Média por hora da Análise: horas em outras etapas não geram bag analisado
-                      $segAnalise = (float) $row['seg_produzido'];
-                      $mediaHora = $segAnalise > 0 ? $qtdProd / ($segAnalise / 3600) : null;
                       $pctProdutivo = ($segProd + $segPausa) > 0 ? round(($segProd / ($segProd + $segPausa)) * 100) : null;
                       $pctClass = $pctProdutivo === null ? 'warn' : ($pctProdutivo >= 85 ? 'ok' : ($pctProdutivo >= 60 ? 'warn' : 'danger'));
                   ?>
                     <tr class="pf-row" data-fu="<?= pfEscape($row['fu_codigo']) ?>" data-nome="<?= pfEscape($row['fu_nome']) ?>">
-                      <td class="pf-name"><?= pfEscape($row['fu_nome']) ?> <span class="td-muted">(<?= pfEscape($row['fu_codigo']) ?>)</span>
-                        <?php if ($row['etapas'] !== ''): ?><div class="td-muted" style="font-size:11.5px;"><?= pfEscape($row['etapas']) ?></div><?php endif; ?></td>
-                      <td class="td-right"><?= number_format((int) $row['qtd_apontamentos'], 0, ',', '.') ?></td>
+                      <td class="pf-name"><?= pfEscape($row['fu_nome']) ?> <span class="td-muted">(<?= pfEscape($row['fu_codigo']) ?>)</span></td>
+                      <td>
+                        <?php if (!$row['setores']): ?><span class="td-muted">—</span><?php else: ?>
+                        <div class="pf-setores">
+                          <?php foreach ($row['setores'] as $st): ?>
+                            <div class="pf-setor-linha"><b><?= number_format($st['qtd'], 0, ',', '.') ?></b> <?= pfEscape($st['unidade']) ?> <span class="pf-setor-nome">· <?= pfEscape($st['setor']) ?></span>
+                              <span class="pf-setor-ritmo"><?= !$st['qtd'] ? ($st['em_aberto'] ? 'em andamento' : '') : ($st['por_hora'] === null ? '' : number_format($st['por_hora'], 1, ',', '.') . '/h') ?></span></div>
+                          <?php endforeach; ?>
+                        </div>
+                        <?php endif; ?>
+                      </td>
                       <td class="td-right"><?= number_format((int) $row['qtd_ops'], 0, ',', '.') ?></td>
-                      <td class="td-right"><?= number_format((int) $row['qtd_maquinas'], 0, ',', '.') ?></td>
-                      <td class="td-right"><?= $qtdProd > 0 ? number_format($qtdProd, 0, ',', '.') : '<span class="td-muted">—</span>' ?></td>
-                      <td class="td-right"><?php if ($row['outros_txt'] !== ''): ?><?= pfEscape($row['outros_txt']) ?><div class="td-muted" style="font-size:11.5px;"><?= pfEscape($row['outras_etapas']) ?></div><?php else: ?><span class="td-muted">—</span><?php endif; ?></td>
+                      <td class="td-right"><?= number_format((int) $row['qtd_apontamentos'], 0, ',', '.') ?></td>
                       <td class="td-right"><?= pfEscape(pfSecondsToHms($segProd)) ?></td>
                       <td class="td-right"><?= pfEscape(pfSecondsToHms($segPausa)) ?></td>
                       <td class="td-right"><?= number_format((int) $row['qtd_pausas'], 0, ',', '.') ?></td>
                       <td class="td-right"><?= $pctProdutivo === null ? '<span class="td-muted">—</span>' : '<span class="pf-pct-pill ' . $pctClass . '">' . $pctProdutivo . '%</span>' ?></td>
-                      <td class="td-right"><?= $mediaHora === null ? '<span class="td-muted">—</span>' : number_format($mediaHora, 1, ',', '.') ?></td>
                     </tr>
                   <?php endforeach; ?>
                 <?php endif; ?>
@@ -931,6 +1038,9 @@ $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTot
             <span class="panel-title">Apontamentos</span>
             <span class="source-badge src-erp">ERP</span>
           </div>
+          <?php if (count($apontamentos) >= PF_LIMITE_APONTAMENTOS): ?>
+            <div class="td-muted" style="padding:8px 20px;font-size:12px;">Mostrando os <?= number_format(PF_LIMITE_APONTAMENTOS, 0, ',', '.') ?> apontamentos mais recentes. Diminua o período ou filtre para ver os outros.</div>
+          <?php endif; ?>
           <div class="table-wrap">
             <table>
               <thead>
@@ -938,7 +1048,7 @@ $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTot
                   <th>Status</th>
                   <th>Código</th>
                   <th>Operador</th>
-                  <th>Etapa</th>
+                  <th>Setor</th>
                   <th>Centro de Trabalho</th>
                   <th>Cód. OP</th>
                   <th>Cliente</th>
@@ -973,7 +1083,7 @@ $jsSimplesHoje = pfJz(['ranking' => $simplesRankingHoje, 'totais' => $simplesTot
                       <td><?= pfEscape($row['pro_descricao'] ?? '—') ?></td>
                       <td class="td-nowrap"><?= pfEscape(pfFmtDateTime($row['oiap_data_hora_inicio'] ?? '')) ?></td>
                       <td class="td-nowrap"><?= pfEscape(pfFmtDateTime($row['oiap_data_hora_fim'] ?? '')) ?></td>
-                      <td class="td-right"><?= number_format((float) ($row['oiap_qtd_produzida'] ?? 0), 0, ',', '.') ?> <span class="td-muted"><?= (int) ($row['grp_codigo'] ?? 0) === PROD_GRP_SACARIA ? 'sacarias' : 'bags' ?></span></td>
+                      <td class="td-right"><?= number_format((float) ($row['oiap_qtd_produzida'] ?? 0), 0, ',', '.') ?> <span class="td-muted"><?= ['5' => 'sacarias', '6' => 'bags'][trim((string) ($row['grp_codigo'] ?? ''))] ?? 'peças' ?></span></td>
                       <td class="td-right"><?= pfEscape(pfSecondsToHms((float) ($row['seg_produtivo'] ?? 0))) ?></td>
                       <td class="td-right"><?= pfEscape(pfSecondsToHms((float) ($row['seg_pausado'] ?? 0))) ?></td>
                       <td class="td-right"><?= number_format((int) ($row['qtd_pausas'] ?? 0), 0, ',', '.') ?></td>
@@ -1158,6 +1268,23 @@ const SIMPLES_HOJE_INICIAL = <?= $jsSimplesHoje ?: 'null' ?>;
 const SIMPLES_CACHE = {};
 let pfSimplesPeriodoAtual = 'hoje';
 
+function pfNum(v, dec = 0) {
+  return Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: dec });
+}
+// Ritmo do setor; sem quantidade ainda e com apontamento aberto = em andamento
+// (o ERP só grava a quantidade quando o apontamento é fechado)
+function pfRitmoTxt(s) {
+  if (!Number(s.qtd)) return s.em_aberto ? 'em andamento' : '';
+  return s.por_hora === null ? '' : pfNum(s.por_hora, 1) + '/h';
+}
+// Linhas "937 bags · Análise de bag  13,5/h" de uma lista de setores
+function pfSetoresHtml(setores) {
+  if (!setores || !setores.length) return '<span class="td-muted">—</span>';
+  return '<div class="pf-setores">' + setores.map(s => `
+    <div class="pf-setor-linha"><b>${pfNum(s.qtd)}</b> ${pfEsc(s.unidade)} <span class="pf-setor-nome">· ${pfEsc(s.setor)}</span>
+      <span class="pf-setor-ritmo">${pfRitmoTxt(s)}</span></div>`).join('') + '</div>';
+}
+
 function pfRenderSimples(data) {
   const el = document.getElementById('pfSimplesContent');
   if (!data || data.error) {
@@ -1165,52 +1292,68 @@ function pfRenderSimples(data) {
     return;
   }
   const ranking = data.ranking || [];
+  const setores = data.setores || [];
   const t = data.totais || {};
 
   const kpisHtml = `
     <div class="pf-simples-kpis">
       <div class="pf-simples-kpi">
-        <div class="pf-simples-kpi-val">${Number(t.qtd_produzida || 0).toLocaleString('pt-BR')}</div>
-        <div class="pf-simples-kpi-lbl">Bags Produzidos (analisados)</div>
+        <div class="pf-simples-kpi-val">${pfNum(t.qtd_produzida)}</div>
+        <div class="pf-simples-kpi-lbl">Bags prontos (analisados)</div>
       </div>
       <div class="pf-simples-kpi">
-        <div class="pf-simples-kpi-val">${Number(t.media_geral_hora || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</div>
-        <div class="pf-simples-kpi-lbl">Média Geral / Hora</div>
+        <div class="pf-simples-kpi-val">${pfSecondsToHms(t.seg_produtivo || 0).slice(0, -3)}</div>
+        <div class="pf-simples-kpi-lbl">Horas produzindo (todos os setores)</div>
       </div>
       <div class="pf-simples-kpi">
-        <div class="pf-simples-kpi-val">${Number(t.funcionarios || 0).toLocaleString('pt-BR')}</div>
+        <div class="pf-simples-kpi-val">${pfNum(t.funcionarios)}</div>
         <div class="pf-simples-kpi-lbl">Funcionários</div>
       </div>
     </div>
   `;
+  const setoresHtml = setores.length ? `<div class="pf-setor-strip">${setores.map(s => `
+      <div class="pf-setor-chip${s.setor === 'Análise de bag' ? ' final' : ''}">
+        <div class="pf-setor-chip-nome">${pfEsc(s.setor)}</div>
+        <div class="pf-setor-chip-val">${pfNum(s.qtd)} <span>${pfEsc(s.unidade)}</span></div>
+        <div class="pf-setor-chip-sub">${pfNum(s.pessoas)} pessoa${Number(s.pessoas) !== 1 ? 's' : ''} · ${pfNum(s.ops)} OP${Number(s.ops) !== 1 ? 's' : ''}${pfRitmoTxt(s) ? ' · ' + pfRitmoTxt(s) : ''}</div>
+      </div>`).join('')}</div>` : '';
 
   if (!ranking.length) {
     el.innerHTML = kpisHtml + '<div class="pf-simples-empty">Nenhum apontamento neste período.</div>';
     return;
   }
 
-  // Barra relativa a quem mais analisou
-  const maiorQtd = Math.max(1, ...ranking.map(r => Number(r.qtd_produzida || 0)));
+  // Barra relativa a quem mais tempo produziu (qualquer setor)
+  const maiorSeg = Math.max(1, ...ranking.map(r => Number(r.seg_produtivo || 0)));
   const cardsHtml = ranking.map(r => {
-    const qtd = Number(r.qtd_produzida || 0);
-    const segProd = Number(r.seg_produzido || 0);
-    const mediaHora = segProd > 0 ? (qtd / (segProd / 3600)) : null;
-    const pct = Math.round((qtd / maiorQtd) * 100);
+    const seg = Number(r.seg_produtivo || 0);
+    const pct = Math.round((seg / maiorSeg) * 100);
     return `
-      <div class="pf-simples-card">
+      <div class="pf-simples-card pf-row" data-fu="${pfEsc(r.fu_codigo)}" data-nome="${pfEsc(r.fu_nome)}">
         <div class="pf-simples-card-name">${pfEsc(r.fu_nome)}</div>
-        <div class="pf-simples-card-qtd">${qtd.toLocaleString('pt-BR')}</div>
-        <div class="pf-simples-card-lbl">bags analisados${r.outros_txt ? ' · ' + pfEsc(r.outros_txt) + ' em ' + pfEsc(r.outras_etapas) : ''}</div>
+        ${pfSetoresHtml(r.setores)}
         <div class="pf-simples-bar-bg"><div class="pf-simples-bar-fill" style="width:${pct}%"></div></div>
         <div class="pf-simples-card-foot">
-          <span>Média/h: <b>${mediaHora === null ? '—' : mediaHora.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</b></span>
-          <span>Apont.: <b>${Number(r.qtd_apontamentos || 0).toLocaleString('pt-BR')}</b></span>
+          <span>Produzindo: <b>${pfSecondsToHms(seg).slice(0, -3)}</b></span>
+          <span>OPs: <b>${pfNum(r.qtd_ops)}</b></span>
         </div>
       </div>
     `;
   }).join('');
 
-  el.innerHTML = kpisHtml + `<div class="pf-simples-cards">${cardsHtml}</div>`;
+  el.innerHTML = kpisHtml + setoresHtml + `<div class="pf-simples-cards">${cardsHtml}</div>`;
+  el.querySelectorAll('.pf-row').forEach(c => c.addEventListener('click', () => abrirDetalheFuncionario(c.dataset.fu, c.dataset.nome, pfSimplesFiltrosAtuais())));
+}
+
+// Período da Visão Simples, para o detalhe abrir no mesmo período dos cartões
+function pfSimplesFiltrosAtuais() {
+  const hoje = '<?= date('Y-m-d') ?>';
+  if (pfSimplesPeriodoAtual === 'hoje') return { data_ini: hoje, data_fim: hoje };
+  const mes = pfSimplesPeriodoAtual.slice(4);
+  const [a, m] = mes.split('-').map(Number);
+  const fim = new Date(a, m, 0);
+  const fimStr = `${a}-${String(m).padStart(2, '0')}-${String(fim.getDate()).padStart(2, '0')}`;
+  return { data_ini: `${mes}-01`, data_fim: fimStr > hoje ? hoje : fimStr };
 }
 
 function pfCarregarSimples(periodo) {
@@ -1334,6 +1477,8 @@ function pfEsc(v) {
 }
 function pfFmtDate(v) {
   if (!v) return '—';
+  const so = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);   // só a data: new Date() leria como UTC e voltaria um dia
+  if (so) return `${so[3]}/${so[2]}/${so[1]}`;
   const d = new Date(v.replace(' ', 'T'));
   if (isNaN(d.getTime())) return v;
   return d.toLocaleDateString('pt-BR');
@@ -1352,59 +1497,126 @@ function pfCurrentFilterParams() {
   return params;
 }
 
-function abrirDetalheFuncionario(fuCodigo, nome) {
+// Soma linhas (pessoa × setor × OP × dia) agrupando pela chave
+function pfAgrupa(linhas, chave) {
+  const m = new Map();
+  linhas.forEach(l => {
+    const k = chave(l);
+    const g = m.get(k) || { ...l, qtd: 0, seg_produtivo: 0, seg_pausado: 0, apontamentos: 0, dias: new Set(), ops: new Set() };
+    g.qtd += Number(l.qtd || 0);
+    g.seg_produtivo += Number(l.seg_produtivo || 0);
+    g.seg_pausado += Number(l.seg_pausado || 0);
+    g.apontamentos += Number(l.apontamentos || 0);
+    g.dias.add(l.dia);
+    g.ops.add(l.prod_codigo + '/' + l.pro_codigo);
+    g.em_aberto = g.em_aberto || l.em_aberto;
+    m.set(k, g);
+  });
+  return [...m.values()].map(g => ({ ...g, por_hora: g.seg_produtivo > 0 ? g.qtd / (g.seg_produtivo / 3600) : null }));
+}
+const pfRitmo = g => g.por_hora === null ? '—' : pfNum(g.por_hora, 1);
+
+function abrirDetalheFuncionario(fuCodigo, nome, periodo) {
   document.getElementById('pfDrawerTitle').textContent = nome;
   document.getElementById('pfDrawerSub').textContent = `Funcionário ${fuCodigo}`;
   document.getElementById('pfDrawerBody').innerHTML = '<div class="pf-drawer-loading">Carregando...</div>';
   abrirDrawer();
 
-  const params = pfCurrentFilterParams();
+  // Da Visão Simples: só o período dos cartões (ela não usa os filtros do topo)
+  const params = periodo ? new URLSearchParams(periodo) : pfCurrentFilterParams();
   params.set('action', 'detalhe_funcionario');
   params.set('fu', fuCodigo);
+  const ini = params.get('data_ini'), fim = params.get('data_fim');
+  document.getElementById('pfDrawerSub').textContent = `Funcionário ${fuCodigo} · ${pfFmtDate(ini)}${fim && fim !== ini ? ' a ' + pfFmtDate(fim) : ''}`;
 
   fetch('?' + params.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
     .then(r => r.json())
     .then(data => {
-      const dias = data.dias || [];
-      if (!dias.length) {
+      if (data.error) throw new Error(data.error);
+      const linhas = data.linhas || [];
+      if (!linhas.length) {
         document.getElementById('pfDrawerBody').innerHTML = '<div class="pf-drawer-loading">Nenhum apontamento neste período.</div>';
         return;
       }
-      const totalQtd = dias.reduce((a, d) => a + Number(d.qtd_produzida || 0), 0);
-      const totalProd = dias.reduce((a, d) => a + Number(d.seg_produtivo || 0), 0);
-      const totalAnalise = dias.reduce((a, d) => a + Number(d.seg_produzido || 0), 0);
-      const totalPausa = dias.reduce((a, d) => a + Number(d.seg_pausado || 0), 0);
-      const totalApont = dias.reduce((a, d) => a + Number(d.qtd_apontamentos || 0), 0);
-      const mediaHora = totalAnalise > 0 ? (totalQtd / (totalAnalise / 3600)) : 0;
+      const ordem = (a, b) => a.ordem - b.ordem;
+      const setores = pfAgrupa(linhas, l => l.setor).sort(ordem);
+      const ops = pfAgrupa(linhas, l => l.setor + '|' + l.prod_codigo + '|' + l.pro_codigo)
+        .sort((a, b) => ordem(a, b) || b.qtd - a.qtd);
+      const dias = pfAgrupa(linhas, l => l.dia + '|' + l.setor + '|' + l.prod_codigo + '|' + l.pro_codigo)
+        .sort((a, b) => b.dia.localeCompare(a.dia) || ordem(a, b));
+      const totalSeg = linhas.reduce((a, l) => a + Number(l.seg_produtivo || 0), 0);
+      const totalPausa = linhas.reduce((a, l) => a + Number(l.seg_pausado || 0), 0);
+      const nOps = new Set(linhas.map(l => l.prod_codigo + '/' + l.pro_codigo)).size;
+      const nDias = new Set(linhas.map(l => l.dia)).size;
+      const aberto = g => g.em_aberto ? ' <span class="status-pill ok" style="font-size:10px;padding:1px 7px;">aberto</span>' : '';
 
-      const linhas = dias.map(d => {
-        const segP = Number(d.seg_produtivo || 0);
-        const segA = Number(d.seg_produzido || 0);
-        const qtd = Number(d.qtd_produzida || 0);
-        const mh = segA > 0 ? (qtd / (segA / 3600)) : null;
-        return `<tr>
-          <td>${pfFmtDate(d.dia)}</td>
-          <td class="td-right">${Number(d.qtd_apontamentos || 0).toLocaleString('pt-BR')}</td>
-          <td class="td-right">${qtd.toLocaleString('pt-BR')}</td>
-          <td class="td-right">${d.outros_txt ? pfEsc(d.outros_txt) : '—'}</td>
-          <td class="td-right">${pfSecondsToHms(segP)}</td>
-          <td class="td-right">${mh === null ? '—' : mh.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</td>
+      const trSetor = setores.map(g => `<tr>
+          <td>${pfEsc(g.setor)}</td>
+          <td class="td-right"><b>${pfNum(g.qtd)}</b> <span class="td-muted">${pfEsc(g.unidade)}</span></td>
+          <td class="td-right">${pfNum(g.ops.size)}</td>
+          <td class="td-right">${pfNum(g.dias.size)}</td>
+          <td class="td-right">${pfSecondsToHms(g.seg_produtivo)}</td>
+          <td class="td-right">${pfRitmo(g)}</td>
+        </tr>`).join('');
+
+      let setorAtual = null;
+      const trOps = ops.map(g => {
+        const cab = g.setor !== setorAtual ? `<tr class="pf-sub"><td colspan="6">${pfEsc(g.setor)}</td></tr>` : '';
+        setorAtual = g.setor;
+        return cab + `<tr>
+          <td><b>${pfEsc(g.prod_codigo)}</b>${aberto(g)}</td>
+          <td>${pfEsc(g.cliente || '—')}<div class="td-muted" style="font-size:11px;">${pfEsc(g.pro_descricao || '')}</div></td>
+          <td class="td-right"><b>${pfNum(g.qtd)}</b> <span class="td-muted">${pfEsc(g.unidade)}</span></td>
+          <td class="td-right">${pfSecondsToHms(g.seg_produtivo)}</td>
+          <td class="td-right">${pfRitmo(g)}</td>
+          <td class="td-right td-muted">${[...g.dias].sort().map(d => pfFmtDate(d).slice(0, 5)).join(', ')}</td>
+        </tr>`;
+      }).join('');
+
+      let diaAtual = null;
+      const trDias = dias.map(g => {
+        const cab = g.dia !== diaAtual ? `<tr class="pf-sub"><td colspan="5">${pfFmtDate(g.dia)}</td></tr>` : '';
+        diaAtual = g.dia;
+        return cab + `<tr>
+          <td>${pfEsc(g.setor)}</td>
+          <td><b>${pfEsc(g.prod_codigo)}</b> <span class="td-muted">${pfEsc(g.cliente || '')}</span></td>
+          <td class="td-right"><b>${pfNum(g.qtd)}</b> <span class="td-muted">${pfEsc(g.unidade)}</span></td>
+          <td class="td-right">${pfSecondsToHms(g.seg_produtivo)}</td>
+          <td class="td-right">${pfRitmo(g)}</td>
         </tr>`;
       }).join('');
 
       document.getElementById('pfDrawerBody').innerHTML = `
-        <div class="pf-mini-kpis">
-          <div class="pf-mini-kpi"><div class="pf-mini-kpi-val">${totalQtd.toLocaleString('pt-BR')}</div><div class="pf-mini-kpi-lbl">Bags analisados</div></div>
-          <div class="pf-mini-kpi"><div class="pf-mini-kpi-val">${mediaHora.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</div><div class="pf-mini-kpi-lbl">Analisados / Hora</div></div>
-          <div class="pf-mini-kpi"><div class="pf-mini-kpi-val">${pfSecondsToHms(totalProd)}</div><div class="pf-mini-kpi-lbl">Tempo Produtivo</div></div>
+        <div class="pf-mini-kpis k4">
+          <div class="pf-mini-kpi"><div class="pf-mini-kpi-val">${pfNum(setores.length)}</div><div class="pf-mini-kpi-lbl">Setores</div></div>
+          <div class="pf-mini-kpi"><div class="pf-mini-kpi-val">${pfNum(nOps)}</div><div class="pf-mini-kpi-lbl">OPs</div></div>
+          <div class="pf-mini-kpi"><div class="pf-mini-kpi-val">${pfSecondsToHms(totalSeg)}</div><div class="pf-mini-kpi-lbl">Tempo Produtivo</div></div>
           <div class="pf-mini-kpi"><div class="pf-mini-kpi-val">${pfSecondsToHms(totalPausa)}</div><div class="pf-mini-kpi-lbl">Tempo Pausado</div></div>
         </div>
         <div class="pf-field-group">
-          <div class="pf-field-group-title">Detalhamento Diário (${dias.length} dia${dias.length !== 1 ? 's' : ''}, ${totalApont} apontamento${totalApont !== 1 ? 's' : ''})</div>
+          <div class="pf-field-group-title">Produção por setor</div>
           <div style="overflow-x:auto;">
             <table class="pf-day-table">
-              <thead><tr><th>Dia</th><th class="td-right">Apont.</th><th class="td-right">Analisados</th><th class="td-right">Outras etapas</th><th class="td-right">T. Produtivo</th><th class="td-right">Analisados/h</th></tr></thead>
-              <tbody>${linhas}</tbody>
+              <thead><tr><th>Setor</th><th class="td-right">Produzido</th><th class="td-right">OPs</th><th class="td-right">Dias</th><th class="td-right">T. Produtivo</th><th class="td-right">Por hora</th></tr></thead>
+              <tbody>${trSetor}</tbody>
+            </table>
+          </div>
+        </div>
+        <div class="pf-field-group">
+          <div class="pf-field-group-title">Por OP (${nOps} OP${nOps !== 1 ? 's' : ''})</div>
+          <div style="overflow-x:auto;">
+            <table class="pf-day-table">
+              <thead><tr><th>OP</th><th>Cliente / Produto</th><th class="td-right">Produzido</th><th class="td-right">T. Produtivo</th><th class="td-right">Por hora</th><th class="td-right">Dias</th></tr></thead>
+              <tbody>${trOps}</tbody>
+            </table>
+          </div>
+        </div>
+        <div class="pf-field-group">
+          <div class="pf-field-group-title">Dia a dia (${nDias} dia${nDias !== 1 ? 's' : ''})</div>
+          <div style="overflow-x:auto;">
+            <table class="pf-day-table">
+              <thead><tr><th>Setor</th><th>OP</th><th class="td-right">Produzido</th><th class="td-right">T. Produtivo</th><th class="td-right">Por hora</th></tr></thead>
+              <tbody>${trDias}</tbody>
             </table>
           </div>
         </div>
@@ -1427,7 +1639,7 @@ document.getElementById('pfDrawerClose').addEventListener('click', fecharDrawer)
 document.getElementById('pfDrawerOverlay').addEventListener('click', fecharDrawer);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharDrawer(); });
 
-document.querySelectorAll('.pf-row').forEach(row => {
+document.querySelectorAll('#tab-ranking .pf-row').forEach(row => {
   row.addEventListener('click', () => abrirDetalheFuncionario(row.dataset.fu, row.dataset.nome));
 });
 

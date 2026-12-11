@@ -132,6 +132,7 @@ tfoot td { border: 1px solid #bbb; padding: 5px 6px; font-weight: bold; backgrou
       <tr>
         <th>NSU</th>
         <th>Situação</th>
+        <th>Etapa que gerou</th>
         <th>Defeito</th>
         <th>Data</th>
         <th>Gerado por</th>
@@ -142,11 +143,12 @@ tfoot td { border: 1px solid #bbb; padding: 5px 6px; font-weight: bold; backgrou
     </thead>
     <tbody>
       <?php if (!$pecas): ?>
-        <tr><td colspan="8" class="empty"><?= $situacao !== '' ? 'Nenhuma peça nesta situação.' : 'Nenhum defeito nesta O.P no período.' ?></td></tr>
-      <?php else: foreach ($pecas as $peca): foreach ($peca['defeitos'] as $d): ?>
+        <tr><td colspan="9" class="empty"><?= $situacao !== '' ? 'Nenhuma peça nesta situação.' : 'Nenhum defeito nesta O.P no período.' ?></td></tr>
+      <?php else: foreach (rdLinhasPorEtapa($pecas) as [$peca, $d]): ?>
         <tr>
           <td class="nowrap"><?= rdEscape($peca['nsu']) ?></td>
           <td class="nowrap"><?= rdEscape($peca['situacao']) ?></td>
+          <td><?= rdEscape($d['etapa']) ?><?= $d['apontado_em'] !== $d['etapa'] ? '<br><span style="color:#889;font-size:8px;">apontado na ' . rdEscape($d['apontado_em']) . '</span>' : '' ?></td>
           <td><?= rdEscape($d['tipo']) ?></td>
           <td class="nowrap"><?= rdEscape($d['data']) ?></td>
           <td><?= rdEscape($d['gerado_por']) ?></td>
@@ -154,7 +156,7 @@ tfoot td { border: 1px solid #bbb; padding: 5px 6px; font-weight: bold; backgrou
           <td><?= rdEscape($d['corrigido_por'] !== '' ? $d['corrigido_por'] : '—') ?></td>
           <td class="nowrap"><?= rdEscape($d['corrigido_em'] !== '' ? $d['corrigido_em'] : '—') ?></td>
         </tr>
-      <?php endforeach; endforeach; endif; ?>
+      <?php endforeach; endif; ?>
     </tbody>
   </table>
 

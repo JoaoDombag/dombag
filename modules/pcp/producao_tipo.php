@@ -67,26 +67,59 @@ function prodUnidade(?string $tipo): string
 
 // ── Produção por pessoa (Painel de Funcionários e PDF) ───────────────────────
 // Colunas extras para o CTE de apontamentos (alias IAA): grupo do produto e etapa.
+// A Análise (ATP 7) se chama "Analisar big bag", mas também analisa sacaria:
+// a etapa sai como "Análise de bag" ou "Análise de sacaria", pelo produto.
 function prodApontExtrasSql(string $a = 'IAA'): string
 {
     return ",(SELECT PX.GRP_CODIGO FROM PRODUTO PX WHERE PX.PRO_CODIGO = {$a}.PRO_CODIGO) AS GRP_CODIGO
                  ,{$a}.ATP_CODIGO
-                 ,(SELECT TRIM(AX.ATP_DESCRICAO) FROM ATIVIDADE_PRODUCAO AX WHERE AX.ATP_CODIGO = {$a}.ATP_CODIGO) AS ETAPA";
+                 ,CASE WHEN {$a}.ATP_CODIGO = " . PROD_ATP_BAG_PRONTO . "
+                       THEN CASE WHEN (SELECT PX.GRP_CODIGO FROM PRODUTO PX WHERE PX.PRO_CODIGO = {$a}.PRO_CODIGO) = " . PROD_GRP_SACARIA . "
+                                 THEN 'Análise de sacaria' ELSE 'Análise de bag' END
+                       ELSE (SELECT TRIM(AX.ATP_DESCRICAO) FROM ATIVIDADE_PRODUCAO AX WHERE AX.ATP_CODIGO = {$a}.ATP_CODIGO) END AS ETAPA";
 }
 
 // Somas por tipo e peças prontas para um GROUP BY sobre o CTE (alias A) e TEMPO (alias T).
+// Bag analisado = Análise (ATP 7) de produto de bag: a mesma atividade também
+// analisa sacaria (bem mais rápido), e essa sacaria não é bag pronto; entra em
+// "outras etapas" como sacarias.
 function prodSomasPessoaSql(string $a = 'A', string $t = 'T'): string
 {
     $q = "{$a}.OIAP_QTD_PRODUZIDA";
+    $bagAnalisado = "{$a}.ATP_CODIGO = " . PROD_ATP_BAG_PRONTO . " AND {$a}.GRP_CODIGO = " . PROD_GRP_BAG;
     return ",COALESCE(SUM({$q}) FILTER (WHERE {$a}.GRP_CODIGO = " . PROD_GRP_BAG . "), 0)     AS QTD_BAG
               ,COALESCE(SUM({$q}) FILTER (WHERE {$a}.GRP_CODIGO = " . PROD_GRP_SACARIA . "), 0) AS QTD_SAC
-              ,COALESCE(SUM({$q}) FILTER (WHERE {$a}.ATP_CODIGO = " . PROD_ATP_BAG_PRONTO . "), 0)     AS QTD_BAG_PRONTO
+              ,COALESCE(SUM({$q}) FILTER (WHERE {$bagAnalisado}), 0)                              AS QTD_BAG_PRONTO
               ,COALESCE(SUM({$q}) FILTER (WHERE {$a}.ATP_CODIGO = " . PROD_ATP_SACARIA_PRONTA . "), 0) AS QTD_SAC_PRONTA
-              ,COALESCE(SUM(EXTRACT(EPOCH FROM {$t}.PRODUTIVO)) FILTER (WHERE {$a}.ATP_CODIGO = " . PROD_ATP_BAG_PRONTO . "), 0) AS SEG_BAG_PRONTO
+              ,COALESCE(SUM(EXTRACT(EPOCH FROM {$t}.PRODUTIVO)) FILTER (WHERE {$bagAnalisado}), 0) AS SEG_BAG_PRONTO
               ,COUNT(*) FILTER (WHERE {$a}.GRP_CODIGO = " . PROD_GRP_SACARIA . ")                 AS APONT_SAC
               ,COUNT(*) FILTER (WHERE {$a}.GRP_CODIGO = " . PROD_GRP_BAG . ")                     AS APONT_BAG
               ,STRING_AGG(DISTINCT {$a}.ETAPA, '|')                                AS ETAPAS
-              ,STRING_AGG(DISTINCT {$a}.ETAPA, '|') FILTER (WHERE {$a}.ATP_CODIGO <> " . PROD_ATP_BAG_PRONTO . ") AS ETAPAS_OUTRAS";
+              ,STRING_AGG(DISTINCT {$a}.ETAPA, '|') FILTER (WHERE NOT ({$bagAnalisado}))         AS ETAPAS_OUTRAS";
+}
+
+// CTE TEMPO (por apontamento) sobre o CTE APONT: tempo produzindo, pausado e nº de pausas.
+//  - Cada trecho do log é cortado na meia-noite do dia em que começou: um
+//    apontamento esquecido aberto não soma a noite (nem dias) como produção.
+//  - Pausa só conta com motivo: pausa sem motivo é intervalo, fim de turno ou
+//    noite. Apontar/corrigir defeito (motivos 1 e 2) é trabalho, não pausa.
+function prodTempoApontSql(): string
+{
+    $dur = "GREATEST(LEAST(COALESCE(OIAL.OIAL_DATA_HORA_FIM, LOCALTIMESTAMP),
+                                          (OIAL.OIAL_DATA_HORA_INICIO::date + 1)::timestamp)
+                                    - OIAL.OIAL_DATA_HORA_INICIO, interval '0')";
+    $pausa = "TRIM(OIAL.OIAL_STATUS) = 'P' AND OIAL.MPP_CODIGO IS NOT NULL AND OIAL.MPP_CODIGO NOT IN (1, 2)";
+    return "
+        TEMPO AS (
+           SELECT OIAL.OIAP_CODIGO
+                 ,SUM(CASE WHEN TRIM(OIAL.OIAL_STATUS) = 'EP' THEN {$dur} ELSE interval '0' END) AS PRODUTIVO
+                 ,SUM(CASE WHEN {$pausa} THEN {$dur} ELSE interval '0' END)                      AS PAUSADO
+                 ,COUNT(CASE WHEN {$pausa} THEN 1 END)                                            AS PAUSAS
+             FROM OP_ITENS_ATIVIDADES_LOGS OIAL
+            INNER JOIN APONT ON APONT.OIAP_CODIGO = OIAL.OIAP_CODIGO
+            WHERE NOT OIAL.OIAL_EXCLUIDO
+            GROUP BY OIAL.OIAP_CODIGO
+        )";
 }
 
 // Linha de pessoa (ou dia) com as somas acima. Produzido = só bags analisados
@@ -137,7 +170,7 @@ function prodTotaisProntos(array $linhas): array
     return [
         'bag_pronto' => $bag,
         'sac_pronta' => array_sum(array_map(static fn ($r) => (float) ($r['qtd_sac_pronta'] ?? 0), $linhas)),
-        'bags_hora'  => $seg > 0 ? $bag / ($seg / 3600) : 0.0,  // por hora produtiva na Análise
+        'bags_hora'  => $seg > 0 ? $bag / ($seg / 3600) : 0.0,  // por hora produtiva na Análise de bag
     ];
 }
 
