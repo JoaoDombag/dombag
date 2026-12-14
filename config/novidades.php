@@ -16,6 +16,16 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-14' => [
+        'titulo' => 'Novo menu Financeiro',
+        'itens'  => [
+            ['novo', 'Nova Rentabilidade Mensal, no menu Financeiro: o resultado de cada pedido finalizado no mês, com CMV, comissão, frete, imposto gerencial e custo fixo rateado, a margem líquida contra o alvo de 8% e o preço-alvo. Separa os pedidos com fonte incompleta e confere o Histórico com as NF-e.', '/financeiro/rentabilidade'],
+            ['novo', 'Nova Projeção Fiscal, no menu Financeiro: ICMS, IPI, PIS e COFINS do mês nos dias 10, 20 e no fechamento, com o que já saiu nas notas e a estimativa do que falta faturar e comprar. O saldo credor do mês anterior é informado na tela, a partir do fechamento da contabilidade.', '/financeiro/projecao-fiscal'],
+            ['novo', 'Nova Conciliação Bancária, no menu Financeiro: para cada banco, o saldo do dia conferido entre o extrato e o Yzidro e a lista do que falta, separando o que só falta conciliar, o que está só no banco (com sugestão do título para dar baixa) e o que está só no Yzidro.', '/financeiro/conciliacao-bancaria'],
+            ['novo', 'Novo Fluxo de Caixa, no menu Financeiro: o saldo dos bancos projetado dia a dia com o que entra e o que sai, separando o que já está agendado no banco, o provisionado e os pedidos de compra. Mostra o menor saldo e os dias críticos abaixo do saldo mínimo que você define.', '/financeiro/fluxo-caixa'],
+            ['novo', 'Novo menu Financeiro com a Conferência de Pagamentos: saldo dos bancos com a conta sugerida para cada pagamento, vencimentos dos próximos sete dias, pagamentos feitos no banco ainda sem baixa no Yzidro, possíveis duplicidades e boletos com valor diferente da parcela.', '/financeiro/conferencia-pagamentos'],
+        ],
+    ],
     '2026-12-11' => [
         'titulo' => 'Produção por Funcionário com todos os setores, defeitos por etapa e ajustes de tela',
         'itens'  => [

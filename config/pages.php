@@ -50,6 +50,12 @@ $DOMBAG_GRUPOS = [
         'admin_only' => false,
         'icon'       => '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
     ],
+    'financeiro' => [
+        'label'      => 'Financeiro',
+        'tooltip'    => 'Financeiro',
+        'admin_only' => true,
+        'icon'       => '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/>',
+    ],
     'cadastros' => [
         'label'      => 'Cadastros',
         'tooltip'    => 'Cadastros',
@@ -155,6 +161,13 @@ $DOMBAG_PAGINAS = [
     ['href' => '/relatorios/posicao-estoque', 'label' => 'Posição de Estoque', 'grupo' => 'estoque', 'menu' => true, 'publico' => false],
     ['href' => '/relatorios/estoque-futuro', 'label' => 'Estoque Futuro', 'grupo' => 'estoque', 'menu' => true, 'publico' => false],
     ['href' => '/relatorios/controle-estoque', 'label' => 'Controle de Estoque', 'grupo' => 'estoque', 'menu' => true, 'publico' => false],
+
+    // ── Financeiro (só admin) ───────────────────────────────────────────────────
+    ['href' => '/financeiro/fluxo-caixa', 'label' => 'Fluxo de Caixa', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/financeiro/conciliacao-bancaria', 'label' => 'Conciliação Bancária', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/financeiro/projecao-fiscal', 'label' => 'Projeção Fiscal', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/financeiro/rentabilidade', 'label' => 'Rentabilidade Mensal', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/financeiro/conferencia-pagamentos', 'label' => 'Conferência de Pagamentos', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],
 
     // ── Cadastros ───────────────────────────────────────────────────────────────
     ['href' => '/produtos', 'label' => 'Produtos', 'grupo' => 'cadastros', 'menu' => true, 'publico' => false],
