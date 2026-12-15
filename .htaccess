@@ -107,6 +107,7 @@ RewriteRule ^relatorios/posicao-estoque$       modules/relatorios/rel_posicao_es
 RewriteRule ^relatorios/estoque-futuro/pdf$    modules/relatorios/rel_estoque_futuro_pdf.php  [L,QSA]
 RewriteRule ^relatorios/posicao-estoque/pdf$   modules/relatorios/rel_posicao_estoque_pdf.php [L,QSA]
 RewriteRule ^relatorios/controle-estoque$  modules/relatorios/rel_controle_estoque.php [L,QSA]
+RewriteRule ^relatorios/programacao-compras$ modules/relatorios/programacao_compras.php [L,QSA]
 RewriteRule ^relatorios/analise-bag$       modules/relatorios/rel_analise_bag.php      [L,QSA]
 RewriteRule ^financeiro/conferencia-pagamentos$ modules/financeiro/conferencia_pagamentos.php [L,QSA]
 RewriteRule ^financeiro/fluxo-caixa$ modules/financeiro/fluxo_caixa.php [L,QSA]

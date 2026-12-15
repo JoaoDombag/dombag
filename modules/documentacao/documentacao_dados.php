@@ -70,6 +70,7 @@ const DOC_TELAS = [
     '/relatorios/analise-bag'   => ['conferir', 'Análise dos apontamentos do ERP.'],
 
     '/relatorios/historico-faturamento' => ['saida', 'Pedidos que saíram no período, pela data de finalização. Valores sem IPI. Gera PDF.'],
+    '/relatorios/programacao-compras' => ['saida', 'Só administradores. Projeta o estoque de cada matéria-prima dia a dia, para os próximos 15, 30, 60 ou 90 dias, com as regras definidas pela gestão em 10/12/2026: o consumo acontece 3 dias antes da saída prevista do pedido no Yzidro (saída vencida ou sem data conta hoje); a reserva do estoque é a demanda total, distribuída pelas OPs abertas na proporção do previsto em cada uma, e a reserva sem OP identificada conta hoje; as compras em aberto entram na data de entrega, e as atrasadas ou sem previsão ficam fora do gráfico e aparecem como alerta; no mesmo dia o consumo vem antes da compra. Mostra a ruptura que o Estoque Futuro esconde. A lista traz os materiais com ruptura primeiro (desmarque "Só com ruptura" para ver todos), com a maior falta e a Ação recomendada: Validar consumo antes de comprar (reserva diferente das OPs, reserva negativa ou OP sem data), Cobrar fornecedor e reavaliar, Comprar e verificar prazo, Confirmar data de entrega, Antecipar entrega ou reprogramar (a compra existe mas chega depois da ruptura) ou Acompanhar. Clicando num material: o gráfico do estoque projetado com a linha do limite de ruptura (passe o mouse para ver consumo e compra do dia), reserva, previsto nas OPs, estoque futuro, necessidade líquida, a Conferência dos dados, os pedidos de compra em aberto e as OPs com a saída e o dia do consumo.'],
     '/relatorios/posicao-estoque'  => ['saida', 'Saldo atual por local, vindo do ERP. Gera PDF.'],
     '/relatorios/estoque-futuro'   => ['saida', 'Estoque atual mais pedidos pendentes, menos o reservado. Gera PDF.'],
     '/relatorios/controle-estoque' => ['saida', 'Planilha de controle integrada pelo Google Sheets.'],
@@ -228,6 +229,7 @@ const DOC_TERMOS = [
     ['Correção pendente', 'Bag com defeito apontado na Análise cuja correção ainda não foi finalizada no ERP. Aparece no aviso do Dashboard e na coluna Pendentes do Relatório de Defeitos.'],
     ['Outras etapas', 'O que a pessoa fez fora da Análise, como costuras, impressão ou sacaria. Aparece à parte e não conta como produzido.'],
     ['NSU', 'Número que identifica um bag individual e permite rastreá-lo.'],
+    ['Ruptura', 'Dia em que o estoque projetado de um material fica abaixo de zero na Programação de Compras: as OPs vão precisar de mais material do que há, antes de a próxima compra chegar.'],
     ['Lote', 'Identificação do material consumido ou do produto gerado em uma OP.'],
     ['Agendado', 'Quantidade prevista para um dia no Agendamento de Produção.'],
     ['Produção do dia', 'Legenda dos cards do calendário. A cor preenche o card conforme o produzido alcança o previsto: vazio com borda tracejada é ainda não produzido, parte preenchida é parte produzida e cheio é tudo produzido. Borda vermelha indica dia passado abaixo do previsto.'],

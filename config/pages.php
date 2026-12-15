@@ -161,6 +161,7 @@ $DOMBAG_PAGINAS = [
     ['href' => '/relatorios/posicao-estoque', 'label' => 'Posição de Estoque', 'grupo' => 'estoque', 'menu' => true, 'publico' => false],
     ['href' => '/relatorios/estoque-futuro', 'label' => 'Estoque Futuro', 'grupo' => 'estoque', 'menu' => true, 'publico' => false],
     ['href' => '/relatorios/controle-estoque', 'label' => 'Controle de Estoque', 'grupo' => 'estoque', 'menu' => true, 'publico' => false],
+    ['href' => '/relatorios/programacao-compras', 'label' => 'Programação de Compras', 'grupo' => 'estoque', 'menu' => true, 'publico' => false, 'admin_only' => true],
 
     // ── Financeiro (só admin) ───────────────────────────────────────────────────
     ['href' => '/financeiro/fluxo-caixa', 'label' => 'Fluxo de Caixa', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],

@@ -16,6 +16,12 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-15' => [
+        'titulo' => 'Programação de Compras',
+        'itens'  => [
+            ['novo', 'Nova Programação de Compras, em Saída e Estoque: o estoque de cada matéria-prima dia a dia, com o consumo 3 dias antes da saída prevista dos pedidos e a entrega das compras. Mostra o dia da ruptura, a maior falta, a ação recomendada (comprar, antecipar, cobrar o fornecedor ou validar o consumo) e um gráfico por material.', '/relatorios/programacao-compras'],
+        ],
+    ],
     '2026-12-14' => [
         'titulo' => 'Novo menu Financeiro',
         'itens'  => [
