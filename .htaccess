@@ -70,6 +70,7 @@ RewriteRule ^dashboard/widgets$        modules/parametros/widgets.php          [
 
 # Vendas (módulo Pedidos)
 RewriteRule ^vendas$                   modules/pedidos/pedidos_importados.php  [L,QSA]
+RewriteRule ^dashboard-vendas$         modules/comercial/dashboard_vendas.php  [L,QSA]
 RewriteRule ^vendas/simulacao$         modules/pedidos/simulacao_venda.php     [L,QSA]
 
 # ERP Yzidro

@@ -16,6 +16,13 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-17.3' => [
+        'titulo' => 'Dashboard de Vendas e WhatsApp do vendedor',
+        'itens'  => [
+            ['novo', 'Novo Dashboard de Vendas, no menu Vendas: valor vendido, pedidos, ticket médio e clientes do período comparados com o período anterior, pedidos finalizados, carteira em aberto, orçamentos, gráfico dos últimos 12 meses, Bag x Sacaria, vendas por representante e maiores clientes. Representante vê só os próprios pedidos.', '/dashboard-vendas'],
+            ['melhoria', 'O vendedor passa a ver o WhatsApp só no Dashboard de Vendas, na nova seção WhatsApp: conecta o próprio número ali, vê as conversas por dia, os 15 últimos contatos e busca o último contato com um número, nome ou cliente. Ele vê só números e datas; as conversas completas e as telas do CRM (Conversas, Clientes sem contato e Funil) ficam só com o administrador.', '/dashboard-vendas'],
+        ],
+    ],
     '2026-12-17.2' => [
         'titulo' => 'CRM de Vendas e novo menu WhatsApp',
         'itens'  => [

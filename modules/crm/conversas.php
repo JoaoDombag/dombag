@@ -4,6 +4,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/whatsapp.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/crm_dados.php';
+crmSoAdmin(usuCodigo());   // vendedor: painel WhatsApp no Dashboard de Vendas
 
 // ══════════════════════════════════════════════════════════════════════════════
 //  DOMBAG — CRM: Conversas (/crm/conversas)

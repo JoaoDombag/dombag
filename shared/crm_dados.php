@@ -3,17 +3,20 @@ declare(strict_types=1);
 
 // ══════════════════════════════════════════════════════════════════════════════
 //  DOMBAG — CRM de Vendas: dados das telas (/crm, /crm/conversas,
-//  /crm/sem-contato, /crm/funil). A conexão do WhatsApp fica em
+//  /crm/sem-contato, /crm/funil, só administrador) e do painel WhatsApp do
+//  vendedor no Dashboard de Vendas (/dashboard-vendas). A conexão do WhatsApp fica em
 //  shared/crm_whatsapp.php e os eventos da Meta em shared/crm_webhook.php.
 //
-//  Quem vê o quê: o vendedor só os próprios contatos, conversas e
-//  oportunidades; o administrador escolhe o vendedor (?usu=).
+//  Quem vê o quê: o vendedor vê só o painel do Dashboard de Vendas (últimos
+//  contatos, busca e conversas por dia, sem o texto das mensagens); as telas do
+//  CRM, com as conversas completas, são do administrador, que escolhe o vendedor (?usu=).
 //  Contato ↔ cliente do ERP: pelo telefone (DDD + 8 últimos dígitos, para casar
 //  números com e sem o 9 na frente), comparado com celular, telefone e telefone
 //  da empresa do cliente e com os telefones dos contatos do cliente no Yzidro.
 // ══════════════════════════════════════════════════════════════════════════════
 
 require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/crm_whatsapp.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/whatsapp.php';   // waTelefoneFormatar
 require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/representante.php';
 
 const CRM_ETAPAS = [
@@ -190,6 +193,89 @@ function crmMensagens(int $wcx, int $wct, int $limite = 500): array
                              ORDER BY WMS_DATA, WMS_CODIGO');
     $st->execute([$wcx, $wct]);
     return array_map(fn($r) => array_change_key_case($r, CASE_UPPER), $st->fetchAll(PDO::FETCH_ASSOC));
+}
+
+// ── Painel do vendedor (Dashboard de Vendas) ─────────────────────────────────
+// O vendedor vê só números e datas: últimos contatos, busca do último contato e
+// conversas por dia. O texto das conversas fica só com o administrador (/crm/conversas).
+
+// Telas do CRM: só administrador. O vendedor vai para o painel no Dashboard de Vendas.
+function crmSoAdmin(int $eu): bool
+{
+    if (crmEhAdmin($eu)) {
+        return true;
+    }
+    header('Location: /dashboard-vendas#whatsapp');
+    exit;
+}
+
+// Conversas por dia no período: contatos diferentes com mensagem no dia, recebidas e enviadas.
+// ['dias' => [Y-m-d => ['conversas','recebidas','enviadas']], 'conversas' (contatos no período), 'contatos' (total), 'recebidas', 'enviadas']
+function crmResumoPeriodo(int $wcx, string $ini, string $fim): array
+{
+    $ate = date('Y-m-d', strtotime($fim . ' +1 day'));
+    $dias = [];
+    for ($d = $ini; $d <= $fim; $d = date('Y-m-d', strtotime($d . ' +1 day'))) {
+        $dias[$d] = ['conversas' => 0, 'recebidas' => 0, 'enviadas' => 0];
+    }
+    $st = dbPDO()->prepare("SELECT DATE(WMS_DATA) AS DIA, COUNT(DISTINCT WCT_CODIGO) AS CONVERSAS,
+                                   SUM(WMS_DIRECAO = 'entrada') AS RECEBIDAS, SUM(WMS_DIRECAO = 'saida') AS ENVIADAS
+                              FROM CRM_WA_MENSAGEM
+                             WHERE WCX_CODIGO = ? AND WMS_DATA >= ? AND WMS_DATA < ?
+                             GROUP BY DATE(WMS_DATA)");
+    $st->execute([$wcx, $ini, $ate]);
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $r = array_change_key_case($r, CASE_UPPER);
+        if (isset($dias[$r['DIA']])) {
+            $dias[$r['DIA']] = ['conversas' => (int) $r['CONVERSAS'], 'recebidas' => (int) $r['RECEBIDAS'], 'enviadas' => (int) $r['ENVIADAS']];
+        }
+    }
+    $t = dbPDO()->prepare('SELECT COUNT(DISTINCT WCT_CODIGO) FROM CRM_WA_MENSAGEM WHERE WCX_CODIGO = ? AND WMS_DATA >= ? AND WMS_DATA < ?');
+    $t->execute([$wcx, $ini, $ate]);
+    $conversas = (int) $t->fetchColumn();
+    $t = dbPDO()->prepare('SELECT COUNT(*) FROM CRM_WA_CONTATO WHERE WCX_CODIGO = ?');
+    $t->execute([$wcx]);
+    return ['dias' => $dias, 'conversas' => $conversas, 'contatos' => (int) $t->fetchColumn(),
+            'recebidas' => array_sum(array_column($dias, 'recebidas')), 'enviadas' => array_sum(array_column($dias, 'enviadas'))];
+}
+
+// Busca do último contato por nome, cliente ou número. Número com DDD também acha
+// o contato salvo com ou sem o 9 (compara DDD + 8 últimos dígitos).
+function crmBuscarContato(int $wcx, string $q, int $limite = 20): array
+{
+    $q = trim($q);
+    $dig = preg_replace('/\D+/', '', $q) ?? '';
+    if (mb_strlen($q) < 3) {
+        return [];
+    }
+    $cond = ['C.WCT_NOME LIKE ?', 'C.WCT_PERFIL LIKE ?', 'C.WCT_CLI_NOME LIKE ?'];
+    $like = '%' . $q . '%';
+    $par = [$wcx, $like, $like, $like];
+    if (strlen($dig) >= 4) {
+        $cond[] = 'C.WCT_WA_ID LIKE ?';
+        $par[] = '%' . $dig . '%';
+    }
+    $chave = crmTelChave($dig);
+    if ($chave !== null) {
+        $cond[] = '(C.WCT_WA_ID LIKE ? AND RIGHT(C.WCT_WA_ID, 8) = ?)';
+        array_push($par, '55' . substr($chave, 0, 2) . '%', substr($chave, -8));
+    }
+    $st = dbPDO()->prepare('SELECT C.*, (SELECT COUNT(*) FROM CRM_WA_MENSAGEM M WHERE M.WCT_CODIGO = C.WCT_CODIGO) AS MSGS
+                              FROM CRM_WA_CONTATO C WHERE C.WCX_CODIGO = ? AND (' . implode(' OR ', $cond) . ')
+                             ORDER BY C.WCT_ULT_MSG IS NULL, C.WCT_ULT_MSG DESC, C.WCT_NOME LIMIT ' . max(1, $limite));
+    $st->execute($par);
+    return array_map(fn($r) => array_change_key_case($r, CASE_UPPER), $st->fetchAll(PDO::FETCH_ASSOC));
+}
+
+// Linha de contato para o painel: só nome, telefone, cliente e datas (nunca o texto).
+function crmLinhaPainel(array $r): array
+{
+    $dt = static fn ($v) => $v ? date('d/m/Y H:i', strtotime((string) $v)) : '';
+    return ['wct' => (int) $r['WCT_CODIGO'], 'nome' => crmNomeContato($r),
+            'tel' => $r['WCT_WA_ID'] ? waTelefoneFormatar((string) $r['WCT_WA_ID']) : '',
+            'cli' => $r['WCT_CLI_CODIGO'] ? (int) $r['WCT_CLI_CODIGO'] : null, 'cli_nome' => (string) $r['WCT_CLI_NOME'],
+            'ult' => $dt($r['WCT_ULT_MSG']), 'entrada' => $dt($r['WCT_ULT_ENTRADA']), 'saida' => $dt($r['WCT_ULT_SAIDA']),
+            'msgs' => (int) ($r['MSGS'] ?? 0)];
 }
 
 // Rótulo de mensagens sem texto (mídia etc.).

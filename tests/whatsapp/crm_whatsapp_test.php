@@ -201,6 +201,18 @@ try {
     confere('último eco registrado', $x[0], wcxDataUnix(1765700600));
     confere('histórico concluído', [$x[1], (int) $x[2]], ['concluido', 100]);
 
+    // Painel do vendedor no Dashboard de Vendas: números e datas, sem o texto
+    $dia = substr(wcxDataUnix(1765700000), 0, 10);
+    $res = crmResumoPeriodo($wcx, $dia, $dia);
+    confere('conversas por dia', [$res['conversas'], $res['recebidas'], $res['enviadas'], $res['contatos'], $res['dias'][$dia]['conversas']], [1, 1, 1, 1, 1]);
+    confere('período sem mensagem', crmResumoPeriodo($wcx, '2020-01-01', '2020-01-03')['conversas'], 0);
+    confere('dias do período preenchidos', count(crmResumoPeriodo($wcx, '2020-01-01', '2020-01-03')['dias']), 3);
+    confere('busca pelo número', count(crmBuscarContato($wcx, '650 555-1234')), 1);
+    confere('busca pelo nome', count(crmBuscarContato($wcx, 'shee')), 1);
+    confere('busca curta não procura', crmBuscarContato($wcx, '16'), []);
+    $lin = crmLinhaPainel(crmBuscarContato($wcx, 'shee')[0]);
+    confere('linha do painel sem texto de mensagem', [$lin['nome'], $lin['msgs'], str_contains(json_encode($lin), 'Oi')], ['Sheena', 2, false]);
+
     wwhAplicar($pdo, wwhEventos(payload('smb_app_state_sync', ['metadata' => $meta, 'state_sync' => [
         ['type' => 'contact', 'contact' => ['full_name' => 'Sheena da Agenda', 'phone_number' => '16505551234'], 'action' => 'add']]])));
     confere('agenda atualiza o mesmo contato', $q("SELECT COUNT(*), MAX(WCT_NOME), MAX(WCT_AGENDA) FROM CRM_WA_CONTATO WHERE WCX_CODIGO = {$wcx}")[0], [1, 'Sheena da Agenda', 1]);

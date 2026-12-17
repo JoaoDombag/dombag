@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/crm_dados.php';
+crmSoAdmin(usuCodigo());   // vendedor: painel WhatsApp no Dashboard de Vendas
 
 // ══════════════════════════════════════════════════════════════════════════════
 //  DOMBAG — CRM: Funil de oportunidades (/crm/funil)

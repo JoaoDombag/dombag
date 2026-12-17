@@ -161,11 +161,13 @@ $DOMBAG_PAGINAS = [
     ['href' => '/vendas', 'label' => 'Pedidos Importados', 'grupo' => 'comercial', 'menu' => true, 'publico' => false],
     ['href' => '/vendas/simulacao', 'label' => 'Simulação', 'grupo' => 'comercial', 'menu' => true, 'publico' => false],
     ['href' => '/trello', 'label' => 'Pedidos no Trello', 'grupo' => 'comercial', 'menu' => true, 'publico' => false],
-    // CRM: a permissão de /crm cobre as abas /crm/... (o auth.php aceita o prefixo)
-    ['href' => '/crm', 'label' => 'CRM', 'grupo' => 'comercial', 'menu' => true, 'publico' => false],
-    ['href' => '/crm/conversas', 'label' => 'CRM · Conversas', 'grupo' => 'comercial', 'menu' => false, 'publico' => false],
-    ['href' => '/crm/sem-contato', 'label' => 'CRM · Clientes sem contato', 'grupo' => 'comercial', 'menu' => false, 'publico' => false],
-    ['href' => '/crm/funil', 'label' => 'CRM · Funil de oportunidades', 'grupo' => 'comercial', 'menu' => true, 'publico' => false],
+    ['href' => '/dashboard-vendas', 'label' => 'Dashboard de Vendas', 'grupo' => 'comercial', 'menu' => true, 'publico' => false],
+    // CRM: só administrador (as conversas completas ficam aqui). O vendedor vê o
+    // painel WhatsApp no Dashboard de Vendas. A permissão de /crm cobre as abas /crm/...
+    ['href' => '/crm', 'label' => 'CRM', 'grupo' => 'comercial', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/crm/conversas', 'label' => 'CRM · Conversas', 'grupo' => 'comercial', 'menu' => false, 'publico' => false, 'admin_only' => true],
+    ['href' => '/crm/sem-contato', 'label' => 'CRM · Clientes sem contato', 'grupo' => 'comercial', 'menu' => false, 'publico' => false, 'admin_only' => true],
+    ['href' => '/crm/funil', 'label' => 'CRM · Funil de oportunidades', 'grupo' => 'comercial', 'menu' => true, 'publico' => false, 'admin_only' => true],
 
     // ── Saída e Estoque ─────────────────────────────────────────────────────────
     ['href' => '/relatorios/historico-faturamento', 'label' => 'Histórico de Pedidos Finalizados', 'grupo' => 'estoque', 'menu' => true, 'publico' => false],

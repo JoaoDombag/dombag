@@ -8,12 +8,12 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/crm_conectar_ui.php';
 // ══════════════════════════════════════════════════════════════════════════════
 //  DOMBAG — CRM: Números do WhatsApp (/crm/conectar, só administrador)
 //  Situação do número de cada vendedor, etapa de teste e liberação dos
-//  vendedores. Cada um conecta o próprio número em /crm (painel Meu WhatsApp).
+//  vendedores. Cada um conecta o próprio número no Dashboard de Vendas (painel Meu WhatsApp).
 // ══════════════════════════════════════════════════════════════════════════════
 
 $eu = usuCodigo();
 if (!crmEhAdmin($eu)) {
-    header('Location: /crm');   // vendedor: a conexão fica na tela principal do CRM
+    header('Location: /dashboard-vendas#whatsapp');   // vendedor: conecta no painel WhatsApp do Dashboard de Vendas
     exit;
 }
 if (empty($_SESSION['crm_csrf'])) {
