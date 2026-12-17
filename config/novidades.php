@@ -25,6 +25,7 @@ const NOVIDADES = [
             ['novo', 'Alertar Apontamento em Aberto, na aba Alertas automáticos: avisa pelo WhatsApp os usuários escolhidos quando um apontamento fica aberto há mais horas que o limite, na frequência definida. O botão Ver mensagem de agora mostra o que seria enviado, sem enviar.', '/whatsapp/parametros'],
             ['novo', 'Novo cadastro de Modelos de Mensagem do WhatsApp: cria, edita, testa e exclui os modelos da conta do WhatsApp Business, com prévia de como a mensagem chega e o status da aprovação da Meta.', '/whatsapp/modelos'],
             ['novo', 'O Cadastro de Usuários ganhou o campo Telefone (celular com WhatsApp), usado para receber os alertas. O grupo Representante já vem pronto em Grupos de Usuários; quem fica nele escolhe o seu representante no Yzidro e, no CRM, vê só os clientes dele.', '/usuarios'],
+            ['correcao', 'Nos campos de token e chave secreta de Parâmetros do Sistema e de Parâmetros do WhatsApp, o navegador não oferece mais as senhas de login salvas (evita gravar a senha de alguém como token). O botão Testar conexão aparece só na aba Conexão.', '/whatsapp/parametros'],
         ],
     ],
     '2026-12-17' => [

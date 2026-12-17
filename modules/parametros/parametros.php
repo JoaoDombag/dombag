@@ -555,6 +555,10 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
 .wp-ultimo b { color: var(--text-primary); }
 .wp-previa { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--border); border-left: 3px solid #25d366; border-radius: 8px;
              background: var(--card-bg); font-size: 12.5px; line-height: 1.6; color: var(--text-primary); }
+/* Segredos: campo de texto mascarado, para o navegador não oferecer senhas salvas */
+.campo-segredo { -webkit-text-security: disc; text-security: disc; }
+.campo-segredo::placeholder { -webkit-text-security: none; }
+#btnTestarWA[hidden] { display: none !important; }
 /* Abas da tela Parâmetros do WhatsApp */
 .wa-abas { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin: 0 0 18px; overflow-x: auto; scrollbar-width: none; }
 .wa-aba { padding: 10px 16px; font-family: inherit; font-size: 13px; font-weight: 600; color: var(--text-muted); background: none; border: 0;
@@ -732,12 +736,12 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
                 <div class="field" style="max-width:480px;margin-bottom:14px;">
                   <label>API Key</label>
                   <div class="api-key-wrap">
-                    <input type="password"
+                    <input type="text" class="campo-segredo" spellcheck="false" data-1p-ignore data-lpignore="true"
                            name="trello_key"
                            id="trello_key"
                            value=""
                            placeholder="<?= $trello_key !== '' ? 'Atual: ' . htmlspecialchars(dombagMascarar($trello_key)) . ' — em branco mantém' : 'Cole a API Key aqui' ?>"
-                           autocomplete="new-password"
+                           autocomplete="off"
                            maxlength="200">
                     <button type="button" class="btn-toggle-vis" onclick="toggleVis('trello_key','iconTrelloEye','iconTrelloEyeOff')" title="Mostrar/ocultar">
                       <svg id="iconTrelloEye" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -757,12 +761,12 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
                 <div class="field" style="max-width:480px;">
                   <label>Token</label>
                   <div class="api-key-wrap">
-                    <input type="password"
+                    <input type="text" class="campo-segredo" spellcheck="false" data-1p-ignore data-lpignore="true"
                            name="trello_token"
                            id="trello_token"
                            value=""
                            placeholder="<?= $trello_token !== '' ? 'Atual: ' . htmlspecialchars(dombagMascarar($trello_token)) . ' — em branco mantém' : 'Cole o Token aqui' ?>"
-                           autocomplete="new-password"
+                           autocomplete="off"
                            maxlength="200">
                     <button type="button" class="btn-toggle-vis" onclick="toggleVis('trello_token','iconTrelloTokenEye','iconTrelloTokenEyeOff')" title="Mostrar/ocultar">
                       <svg id="iconTrelloTokenEye" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -977,7 +981,7 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
                       </select>
                     <?php elseif ($d['tipo'] === 'segredo'): ?>
                       <div class="api-key-wrap">
-                        <input type="password" name="ia[<?= $k ?>]" id="<?= $id ?>" value="" maxlength="300" autocomplete="new-password"
+                        <input type="text" class="campo-segredo" spellcheck="false" data-1p-ignore data-lpignore="true" name="ia[<?= $k ?>]" id="<?= $id ?>" value="" maxlength="300" autocomplete="off"
                                placeholder="<?= $efetivo ? 'Atual: ' . htmlspecialchars(dombagMascarar($efetivo)) . ' — em branco mantém' : 'Cole a chave aqui' ?>">
                       </div>
                       <?php if (in_array($k, $iaIlegiveis, true)): ?>
@@ -1064,7 +1068,7 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
                 <div class="field">
                   <label for="wa_token">Token de acesso</label>
                   <div class="api-key-wrap">
-                    <input type="password" name="wa_token" id="wa_token" value="" maxlength="1000" autocomplete="new-password"
+                    <input type="text" class="campo-segredo" spellcheck="false" data-1p-ignore data-lpignore="true" name="wa_token" id="wa_token" value="" maxlength="1000" autocomplete="off"
                            placeholder="<?= $waCfg['WA_TOKEN'] !== '' ? 'Atual: ' . htmlspecialchars(dombagMascarar($waCfg['WA_TOKEN'])) . ' — em branco mantém' : 'Cole o token aqui (começa com EAA)' ?>">
                   </div>
                   <?php if ($waTela['WA_TOKEN'] === null): ?>
@@ -1104,7 +1108,7 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
                   se o número já tiver um PIN, use o mesmo. O número não pode estar em uso no aplicativo WhatsApp de um celular.
                 </p>
                 <div class="form-actions">
-                  <input type="password" id="wa_pin" inputmode="numeric" maxlength="6" autocomplete="new-password"
+                  <input type="text" class="campo-segredo" spellcheck="false" data-1p-ignore data-lpignore="true" id="wa_pin" inputmode="numeric" maxlength="6" autocomplete="off"
                          placeholder="PIN de 6 números" style="max-width:170px">
                   <button type="button" class="btn-secondary" id="btnRegistrarWA" onclick="registrarWA()">Registrar número</button>
                   <span id="registroWA" class="ia-teste"></span>
@@ -1236,7 +1240,7 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
                   <div class="field">
                     <label for="<?= $campo ?>"><?= $rotulo ?></label>
                     <div class="api-key-wrap" style="display:flex;gap:6px">
-                      <input type="password" name="<?= $campo ?>" id="<?= $campo ?>" value="" maxlength="200" autocomplete="new-password" style="flex:1"
+                      <input type="text" class="campo-segredo" spellcheck="false" data-1p-ignore data-lpignore="true" name="<?= $campo ?>" id="<?= $campo ?>" value="" maxlength="200" autocomplete="off" style="flex:1"
                              placeholder="<?= $crmCfg[$k] !== '' ? 'Atual: ' . htmlspecialchars(dombagMascarar($crmCfg[$k])) . ' — em branco mantém' : 'Não configurado' ?>">
                       <?php if ($k === 'verify_token'): ?>
                         <button type="button" class="btn-secondary" onclick="gerarTokenCRM()">Gerar</button>
@@ -1432,12 +1436,12 @@ function toggleVis(inputId, eyeId, eyeOffId) {
   const inp    = document.getElementById(inputId);
   const eye    = document.getElementById(eyeId);
   const eyeOff = document.getElementById(eyeOffId);
-  if (inp.type === 'password') {
-    inp.type = 'text';
+  if (inp.classList.contains('campo-segredo')) {
+    inp.classList.remove('campo-segredo');
     eye.style.display    = 'none';
     eyeOff.style.display = '';
   } else {
-    inp.type = 'password';
+    inp.classList.add('campo-segredo');
     eye.style.display    = '';
     eyeOff.style.display = 'none';
   }
@@ -1530,7 +1534,7 @@ function gerarTokenCRM() {
   const b = new Uint8Array(24); crypto.getRandomValues(b);
   const t = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
   const el = document.getElementById('crm_verify_token');
-  el.value = t; el.type = 'text'; el.select();
+  el.value = t; el.classList.remove('campo-segredo'); el.select();
 }
 </script>
 </body>
