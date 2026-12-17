@@ -37,7 +37,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $count = (int)$st->fetchColumn();
             } catch (Throwable) {}
 
-            if ($count > 0) {
+            $sistema = false;
+            try {
+                $st = $pdo->prepare('SELECT GRU_CHAVE FROM GRUPO_USUARIO WHERE GRU_CODIGO = :c');
+                $st->execute([':c' => $cod]);
+                $sistema = (string) $st->fetchColumn() !== '';
+            } catch (Throwable) {}
+
+            if ($sistema) {
+                $msg = 'Este grupo é do sistema e não pode ser excluído.';
+                $msg_tipo = 'err';
+            } elseif ($count > 0) {
                 $msg = "Não é possível excluir: este grupo possui {$count} usuário(s) vinculado(s).";
                 $msg_tipo = 'err';
             } else {
@@ -55,11 +65,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // ── Lista de grupos com contagem de usuários ──────────────────────────────────
 try {
     $grupos_db = $pdo->query('
-        SELECT g.GRU_CODIGO, g.GRU_NOME, g.GRU_DESCRICAO,
+        SELECT g.GRU_CODIGO, g.GRU_NOME, g.GRU_DESCRICAO, g.GRU_CHAVE,
                COUNT(u.USU_CODIGO) AS QTD_USUARIOS
         FROM GRUPO_USUARIO g
         LEFT JOIN USUARIOS u ON u.GRU_CODIGO = g.GRU_CODIGO
-        GROUP BY g.GRU_CODIGO, g.GRU_NOME, g.GRU_DESCRICAO
+        GROUP BY g.GRU_CODIGO, g.GRU_NOME, g.GRU_DESCRICAO, g.GRU_CHAVE
         ORDER BY g.GRU_NOME
     ')->fetchAll(PDO::FETCH_ASSOC);
 } catch (Throwable) {
@@ -102,6 +112,7 @@ $total_usuarios  = array_sum(array_column($grupos_db, 'QTD_USUARIOS'));
 .modal-box h3{font-size:15px;font-weight:600;margin-bottom:8px;}
 .modal-box p{font-size:12.5px;color:var(--text-muted);line-height:1.55;margin-bottom:4px;}
 .modal-actions{display:flex;gap:8px;margin-top:18px;justify-content:flex-end;}
+.grupo-sistema { margin-left: 8px; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: rgba(12,183,242,.12); color: var(--blue-light); vertical-align: middle; }
 </style>
 </head>
 <body>
@@ -185,7 +196,9 @@ $total_usuarios  = array_sum(array_column($grupos_db, 'QTD_USUARIOS'));
             <tbody>
             <?php foreach ($grupos_db as $g): ?>
             <tr>
-              <td style="font-weight:600;"><?= htmlspecialchars($g['GRU_NOME']) ?></td>
+              <td style="font-weight:600;"><?= htmlspecialchars($g['GRU_NOME']) ?>
+                <?php if (!empty($g['GRU_CHAVE'])): ?><span class="grupo-sistema" title="Criado e mantido pelo sistema; não pode ser excluído">Sistema</span><?php endif; ?>
+              </td>
               <td class="td-muted"><?= $g['GRU_DESCRICAO'] ? htmlspecialchars($g['GRU_DESCRICAO']) : '—' ?></td>
               <td class="td-center">
                 <span class="count-users"><?= (int)$g['QTD_USUARIOS'] ?></span>
@@ -202,11 +215,13 @@ $total_usuarios  = array_sum(array_column($grupos_db, 'QTD_USUARIOS'));
                     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                     Permissões
                   </a>
+                  <?php if (empty($g['GRU_CHAVE'])): ?>
                   <button class="btn-sm btn-sm-danger"
                           onclick="confirmarExclusao(<?= $g['GRU_CODIGO'] ?>, '<?= addslashes($g['GRU_NOME']) ?>', <?= (int)$g['QTD_USUARIOS'] ?>)">
                     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
                     Excluir
                   </button>
+                  <?php endif; ?>
                 </div>
               </td>
             </tr>

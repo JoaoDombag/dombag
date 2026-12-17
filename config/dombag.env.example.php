@@ -35,6 +35,15 @@ return [
     'TV_SESSION_DAYS'         => 30,                   // validade do cookie da TV, renovada enquanto ela usa o painel
     'TV_REFRESH_SECONDS'      => 30,                   // intervalo entre as atualizações dos dados na tela (10 a 3600)
 
+    // ── CRM de Vendas: WhatsApp Business dos vendedores (/crm/conectar) ──────
+    // OPCIONAL: o normal é preencher em WhatsApp → Parâmetros do WhatsApp → aba CRM de Vendas.
+    // Estas chaves só valem para o campo que estiver vazio na tela. Guia: docs/crm-whatsapp.md.
+    'META_APP_ID'             => '',                   // developers.facebook.com → app → Configurações → Básico
+    'META_APP_SECRET'         => '',                   // mesma tela, Chave secreta do app (valida o webhook e troca o código)
+    'META_CONFIG_ID'          => '',                   // Login do Facebook para Empresas → Configurações → ID da configuração (na allowlist da Meta)
+    'META_GRAPH_VERSION'      => 'v27.0',
+    'WA_WEBHOOK_VERIFY_TOKEN' => '',                   // texto longo e aleatório; o mesmo no painel da Meta → WhatsApp → Configuração → Webhook
+
     // ── Bancos (opcional: substitui config/db.production.php) ───────────────
     // 'MYSQLHOST' => '', 'MYSQLPORT' => '3306', 'MYSQLDATABASE' => '', 'MYSQLUSER' => '', 'MYSQLPASSWORD' => '',
     // 'PG_HOST' => '', 'PG_PORT' => '', 'PG_DBNAME' => '', 'PG_USER' => '', 'PG_PASS' => '',

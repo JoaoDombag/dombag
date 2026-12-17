@@ -3,12 +3,16 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/dashboard/dashboard_widgets.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/whatsapp.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/alerta_apontamento.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/crm_whatsapp.php';
 
 // ══════════════════════════════════════════════════════════════════════════════
 //  DOMBAG — Parâmetros do Sistema
 //  Tela aberta a todos. A aba Aplicativo (ícone do app, por usuário) é de
-//  qualquer um; Integrações, Aparência (tema global) e Assistente IA têm
-//  credenciais ou afetam todos, por isso ficam só para administradores.
+//  qualquer um; Integrações, Aparência (tema global), Assistente IA e WhatsApp
+//  (credenciais e alertas automáticos) têm credenciais ou afetam todos, por isso
+//  ficam só para administradores.
 //  Avisos: cada um liga ou desliga o próprio aviso de defeitos do Dashboard
 //  (quem tem acesso ao Relatório de Defeitos); o admin define a regra de todos.
 // ══════════════════════════════════════════════════════════════════════════════
@@ -49,8 +53,28 @@ $ehAdmin = !empty($st->fetchColumn());
 // Aviso de defeitos do próprio usuário (mesma escolha da tela Widgets)
 $avMeuPermitido = dashAvisoDefeitosPermitido(usuCodigo());
 $avMinhaRegra   = dashAvisoRegra(usuCodigo());
-$abasPermitidas = $ehAdmin ? ['integracoes', 'aparencia', 'ia', 'avisos', 'aplicativo']
+$abasPermitidas = $ehAdmin ? ['integracoes', 'aparencia', 'ia', 'whatsapp', 'avisos', 'aplicativo']
                            : array_merge($avMeuPermitido ? ['avisos'] : [], ['aplicativo']);
+// A aba WhatsApp mora no menu WhatsApp → Parâmetros do WhatsApp (/whatsapp/parametros,
+// modules/whatsapp/parametros.php), que abre este arquivo só com ela.
+$soWhatsapp = defined('PAR_SO_WHATSAPP');
+// Abas da tela Parâmetros do WhatsApp (id da âncora => rótulo)
+const PAR_WA_SECOES = ['conexao' => 'Conexão', 'alertas' => 'Alertas automáticos',
+                       'crm-wa' => 'CRM de Vendas'];
+if ($soWhatsapp) {
+    if (!$ehAdmin) {
+        http_response_code(403);
+        include $_SERVER['DOCUMENT_ROOT'] . '/shared/403.php';
+        exit;
+    }
+    $abasPermitidas = ['whatsapp'];
+} else {
+    $abasPermitidas = array_values(array_diff($abasPermitidas, ['whatsapp']));
+    if ($ehAdmin && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && ($_GET['aba'] ?? '') === 'whatsapp') {
+        header('Location: /whatsapp/parametros');   // links antigos para a aba
+        exit;
+    }
+}
 if (empty($_SESSION['par_csrf'])) {
     $_SESSION['par_csrf'] = bin2hex(random_bytes(32));
 }
@@ -65,6 +89,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aba'] ?? '') === 'ia_testa
         exit;
     }
     echo json_encode(iaTestarConexao(), JSON_UNESCAPED_UNICODE);
+    exit;
+}
+// Teste da WhatsApp Cloud API com a configuração salva (AJAX, só admin)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aba'] ?? '') === 'wa_testar') {
+    header('Content-Type: application/json; charset=utf-8');
+    if (!$ehAdmin || !hash_equals($_SESSION['par_csrf'], (string) ($_POST['csrf'] ?? ''))) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'msg' => 'Sem permissão.']);
+        exit;
+    }
+    echo json_encode(waTestarConexao(), JSON_UNESCAPED_UNICODE);
+    exit;
+}
+// Registro do número salvo na Cloud API, com o PIN digitado (AJAX, só admin)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aba'] ?? '') === 'wa_registrar') {
+    header('Content-Type: application/json; charset=utf-8');
+    if (!$ehAdmin || !hash_equals($_SESSION['par_csrf'], (string) ($_POST['csrf'] ?? ''))) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'msg' => 'Sem permissão.']);
+        exit;
+    }
+    echo json_encode(waRegistrarNumero(trim((string) ($_POST['pin'] ?? ''))), JSON_UNESCAPED_UNICODE);
+    exit;
+}
+// Prévia do alerta de apontamento em aberto: consulta o ERP com as horas da
+// tela e devolve a mensagem, sem enviar nada (AJAX, só admin)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aba'] ?? '') === 'aap_previa') {
+    header('Content-Type: application/json; charset=utf-8');
+    if (!$ehAdmin || !hash_equals($_SESSION['par_csrf'], (string) ($_POST['csrf'] ?? ''))) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'msg' => 'Sem permissão.']);
+        exit;
+    }
+    $h = max(1, min(AAP_HORAS_MAX, (int) ($_POST['horas'] ?? AAP_HORAS_PADRAO)));
+    [$lista, $erro] = aapApontamentosAbertos($h);
+    echo json_encode($erro !== '' ? ['ok' => false, 'msg' => $erro]
+        : ['ok' => true, 'qtd' => count($lista),
+           'msg' => $lista ? aapMontarTexto($lista, $h) : "Nenhum apontamento aberto há mais de {$h} h agora: nada seria enviado."],
+        JSON_UNESCAPED_UNICODE);
+    exit;
+}
+// Envia o alerta agora com a configuração SALVA, sem esperar a frequência (AJAX, só admin)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aba'] ?? '') === 'aap_enviar') {
+    header('Content-Type: application/json; charset=utf-8');
+    if (!$ehAdmin || !hash_equals($_SESSION['par_csrf'], (string) ($_POST['csrf'] ?? ''))) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'msg' => 'Sem permissão.']);
+        exit;
+    }
+    $res = aapExecutar(true);
+    $ok  = str_contains($res, 'enviado a') && !str_contains($res, 'Falhas') && !str_contains($res, 'enviado a 0 ');
+    if ($res === 'Alerta desligado.') {
+        $res = 'O alerta está desligado ou não foi salvo: ligue, escolha os usuários e clique em Salvar no topo.';
+    }
+    echo json_encode(['ok' => $ok, 'msg' => $res], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -166,6 +245,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
                 setParam($pdo, 'trello_default_board', trim((string) ($_POST['trello_default_board'] ?? '')));
+            } elseif ($aba === 'whatsapp') {
+                // Token: em branco mantém, "remover" apaga.
+                $tokenNovo = preg_replace('/\s+/', '', (string) ($_POST['wa_token'] ?? '')) ?? '';
+                $ids = [];
+                foreach (['wa_phone_number_id' => 'wa.phone_number_id', 'wa_waba_id' => 'wa.waba_id'] as $campo => $chave) {
+                    $v = trim((string) ($_POST[$campo] ?? ''));
+                    if ($v !== '' && !preg_match('/^\d{5,25}$/', $v)) {
+                        $ia_erros[] = 'O ' . ($campo === 'wa_waba_id' ? 'ID da conta do WhatsApp Business' : 'ID do número de telefone') . ' tem só números.';
+                    }
+                    $ids[$chave] = $v;
+                }
+                if ($tokenNovo !== '' && !preg_match('/^[A-Za-z0-9_\-.|]{40,1000}$/', $tokenNovo)) {
+                    $ia_erros[] = 'O token não parece um token da Meta (começa com EAA e tem mais de 100 caracteres).';
+                }
+                if (!$ia_erros) {
+                    // Alerta de apontamento em aberto (mesmo formulário): valida e grava
+                    $ia_erros = aapSalvarConfig(
+                        !empty($_POST['aap_ativo']),
+                        trim((string) ($_POST['aap_horas'] ?? '')),
+                        (string) ($_POST['aap_frequencia'] ?? ''),
+                        (array) ($_POST['aap_usuarios'] ?? [])
+                    );
+                }
+                if (!$ia_erros) {
+                    // CRM de Vendas: app da Meta dos números dos vendedores (valida e grava)
+                    $ia_erros = wcxSalvarConfig([
+                        'app_id'       => $_POST['crm_app_id'] ?? '',
+                        'app_secret'   => $_POST['crm_app_secret'] ?? '',
+                        'config_id'    => $_POST['crm_config_id'] ?? '',
+                        'versao'       => $_POST['crm_versao'] ?? '',
+                        'verify_token' => $_POST['crm_verify_token'] ?? '',
+                    ], !empty($_POST['crm_limpar_secret']), !empty($_POST['crm_limpar_token']));
+                }
+                if (!$ia_erros) {
+                    foreach ($ids as $chave => $v) {
+                        setParam($pdo, $chave, $v);
+                    }
+                    if (!empty($_POST['wa_limpar_token'])) {
+                        setParam($pdo, 'wa.token', '');
+                    }
+                    if ($tokenNovo !== '') {
+                        setParam($pdo, 'wa.token', dombagCifrar($tokenNovo));
+                        if ((waConfigTela()['WA_TOKEN'] ?? null) !== $tokenNovo) {
+                            $ia_erros[] = 'O token foi gravado, mas não pôde ser lido de volta.';
+                        }
+                    }
+                }
             } elseif ($aba === 'avisos') {
                 // O próprio aviso: só quando a regra deixa a pessoa escolher
                 if (!empty($_POST['aviso_meu_form']) && $avMeuPermitido && $avMinhaRegra === 'escolhe') {
@@ -192,7 +318,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$ia_erros) {
         $_SESSION['par_flash'] = 'Parâmetros salvos com sucesso.';
-        header('Location: ' . strtok($_SERVER['REQUEST_URI'], '?') . '?aba=' . rawurlencode($aba));
+        $waSecPost = (string) ($_POST['wa_sec'] ?? '');
+        header('Location: ' . strtok($_SERVER['REQUEST_URI'], '?') . '?aba=' . rawurlencode($aba)
+            . ($aba === 'whatsapp' && isset(PAR_WA_SECOES[$waSecPost]) ? '#' . $waSecPost : ''));
         exit;
     }
     $msg      = 'Nada foi salvo. ' . htmlspecialchars(implode(' ', $ia_erros));
@@ -235,7 +363,7 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Parâmetros | DOMBAG</title>
+<title><?= $soWhatsapp ? 'Parâmetros do WhatsApp' : 'Parâmetros' ?> | DOMBAG</title>
 <link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
@@ -410,6 +538,32 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
 .trello-status.err { color: var(--red); }
 .ia-teste.ok  { color: var(--teal); }
 .ia-teste.err { color: var(--red); }
+/* ── Aba WhatsApp: alertas automáticos ── */
+.wp-grupo { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--border); }
+.wp-acoes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.wp-param { max-width: 1000px; }
+.wp-param .ia-campos { margin-bottom: 18px; }
+.wp-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin-top: 4px; }
+.field .wp-usu { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+                 cursor: pointer; text-transform: none; letter-spacing: 0; font-weight: 400; min-height: 44px; }
+.wp-usu:has(input:checked) { border-color: rgba(12,183,242,.55); background: rgba(12,183,242,.06); }
+.wp-usu input { accent-color: #0cb7f2; width: 16px; height: 16px; flex-shrink: 0; }
+.wp-usu > span { display: flex; flex-direction: column; min-width: 0; }
+.wp-usu.sem-tel { cursor: default; opacity: .75; }
+.wp-usu a { color: var(--blue-light); }
+.wp-ultimo { margin-top: 14px; }
+.wp-ultimo b { color: var(--text-primary); }
+.wp-previa { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--border); border-left: 3px solid #25d366; border-radius: 8px;
+             background: var(--card-bg); font-size: 12.5px; line-height: 1.6; color: var(--text-primary); }
+/* Abas da tela Parâmetros do WhatsApp */
+.wa-abas { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin: 0 0 18px; overflow-x: auto; scrollbar-width: none; }
+.wa-aba { padding: 10px 16px; font-family: inherit; font-size: 13px; font-weight: 600; color: var(--text-muted); background: none; border: 0;
+          border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; min-height: 44px; }
+.wa-aba:hover { color: var(--text-primary); }
+.wa-aba.active { color: var(--accent, #19c3a4); border-bottom-color: var(--accent, #19c3a4); }
+.wa-sec { display: none; }
+.wa-sec.active { display: block; }
+.wa-sec > .wp-grupo:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 /* ── Aba Aplicativo ── */
 .icone-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 12px; max-width: 640px; }
 .icone-opcao { position: relative; cursor: pointer; }
@@ -433,8 +587,9 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
     <header class="topbar">
       <div class="topbar-left">
         <div class="page-title">
-          <h1>Parâmetros do Sistema</h1>
-          <p><?= $ehAdmin ? 'Configure integrações, preferências do sistema e o seu aplicativo' : 'Configure o seu aplicativo' ?></p>
+          <h1><?= $soWhatsapp ? 'Parâmetros do WhatsApp' : 'Parâmetros do Sistema' ?></h1>
+          <p><?= $soWhatsapp ? 'Conexão com a WhatsApp Cloud API, alertas automáticos e o WhatsApp dos vendedores'
+               : ($ehAdmin ? 'Configure integrações, preferências do sistema e o seu aplicativo' : 'Configure o seu aplicativo') ?></p>
         </div>
       </div>
       <div class="topbar-actions">
@@ -466,7 +621,7 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
       <div class="panel">
 
         <!-- ── Abas ─────────────────────────────────────────────────────── -->
-        <div class="tabs-bar">
+        <div class="tabs-bar"<?= $soWhatsapp ? ' style="display:none"' : '' ?>>
           <?php if ($ehAdmin): ?>
           <button class="tab-btn <?= $aba_ativa === 'integracoes' ? 'active' : '' ?>"
                   data-aba="integracoes" onclick="trocarAba('integracoes')" type="button">
@@ -869,6 +1024,255 @@ if (!in_array($aba_ativa, $abasPermitidas, true)) $aba_ativa = $abasPermitidas[0
         </div>
         <?php endif; ?>
 
+        <?php if ($soWhatsapp):
+            $waTela    = waConfigTela();
+            $waCfg     = waConfig();
+            // Depois de um erro ao salvar, a tela volta com o que foi digitado
+            $aapCfg = aapConfig();
+            if (($_POST['aba'] ?? '') === 'whatsapp') {
+                $aapCfg = [
+                    'ativo'      => !empty($_POST['aap_ativo']),
+                    'horas'      => (string) ($_POST['aap_horas'] ?? ''),
+                    'frequencia' => (int) ($_POST['aap_frequencia'] ?? 0),
+                    'usuarios'   => array_map('intval', (array) ($_POST['aap_usuarios'] ?? [])),
+                ];
+            }
+            $aapUsuarios = aapUsuarios();
+            $aapUltimo   = aapParam('ultimo_resultado');
+        ?>
+        <!-- ── Aba: WhatsApp (só admin) ──────────────────────────────────── -->
+        <div class="tab-pane <?= $aba_ativa === 'whatsapp' ? 'active' : '' ?>" id="pane-whatsapp">
+          <form method="POST" class="par-form" autocomplete="off">
+            <input type="hidden" name="aba" value="whatsapp">
+            <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['par_csrf']) ?>">
+            <?php $waSec = isset(PAR_WA_SECOES[$_POST['wa_sec'] ?? '']) ? (string) $_POST['wa_sec'] : 'conexao'; ?>
+            <input type="hidden" name="wa_sec" id="wa_sec" value="<?= htmlspecialchars($waSec) ?>">
+            <div class="wa-abas" role="tablist">
+              <?php foreach (PAR_WA_SECOES as $k => $rot): ?>
+              <button type="button" class="wa-aba<?= $k === $waSec ? ' active' : '' ?>" role="tab" data-sec="<?= $k ?>"
+                      aria-selected="<?= $k === $waSec ? 'true' : 'false' ?>" onclick="abrirSecWA('<?= $k ?>')"><?= $rot ?></button>
+              <?php endforeach; ?>
+            </div>
+            <div class="form-body">
+              <div class="wa-sec<?= $waSec === 'conexao' ? ' active' : '' ?>" id="conexao" role="tabpanel">
+              <p class="ia-intro">
+                Credenciais da WhatsApp Cloud API (Meta), usadas pelos avisos automáticos (como o alerta de apontamento em aberto),
+                pelo CRM de Vendas e pela tela <a href="/whatsapp-teste">Teste WhatsApp API</a>.
+                Tudo da integração fica aqui: o token é guardado criptografado e nunca é exibido inteiro.
+              </p>
+              <div class="ia-campos">
+                <div class="field">
+                  <label for="wa_token">Token de acesso</label>
+                  <div class="api-key-wrap">
+                    <input type="password" name="wa_token" id="wa_token" value="" maxlength="1000" autocomplete="new-password"
+                           placeholder="<?= $waCfg['WA_TOKEN'] !== '' ? 'Atual: ' . htmlspecialchars(dombagMascarar($waCfg['WA_TOKEN'])) . ' — em branco mantém' : 'Cole o token aqui (começa com EAA)' ?>">
+                  </div>
+                  <?php if ($waTela['WA_TOKEN'] === null): ?>
+                    <div class="ia-ilegivel">Há um token salvo, mas este servidor não consegue lê-lo (foi salvo com outra chave de criptografia, ex.: em outro computador). Cole o token de novo e salve.</div>
+                  <?php endif; ?>
+                  <?php if ($waTela['WA_TOKEN'] !== ''): ?>
+                    <label class="ia-limpar"><input type="checkbox" name="wa_limpar_token" value="1"> Remover o token salvo nesta tela</label>
+                  <?php endif; ?>
+                  <div class="ia-meta">
+                    <span class="ia-origem <?= $waCfg['WA_TOKEN'] !== '' ? 'ok">Salvo nesta tela' : 'pad">Não configurado' ?></span>
+                    <span>Use o token permanente de um usuário do sistema (Gerenciador de Negócios → Usuários do sistema → Gerar token, validade Nunca, permissões whatsapp_business_messaging e whatsapp_business_management). O token temporário do painel vence em 24 h.</span>
+                  </div>
+                </div>
+                <?php foreach (['WA_PHONE_NUMBER_ID' => ['wa_phone_number_id', 'ID do número de telefone'], 'WA_WABA_ID' => ['wa_waba_id', 'ID da conta do WhatsApp Business']] as $k => [$campo, $rotulo]): ?>
+                <div class="field">
+                  <label for="<?= $campo ?>"><?= $rotulo ?></label>
+                  <input type="text" name="<?= $campo ?>" id="<?= $campo ?>" inputmode="numeric" maxlength="25"
+                         value="<?= htmlspecialchars((string) $waTela[$k]) ?>">
+                  <div class="ia-meta">
+                    <span class="ia-origem <?= $waCfg[$k] !== '' ? 'ok">Salvo nesta tela' : 'pad">Não configurado' ?></span>
+                    <span>No painel de desenvolvedor da Meta: WhatsApp → Configuração da API.</span>
+                  </div>
+                </div>
+                <?php endforeach; ?>
+              </div>
+              <div class="ia-aviso">
+                <b>Mais de um servidor no mesmo banco</b> (ex.: XAMPP local e produção): o token salvo num deles só é
+                lido pelo outro se os dois usarem a mesma chave de criptografia. Na dúvida, salve pela tela do servidor de produção.
+              </div>
+
+              <div class="ia-grupo wp-grupo">
+                <div class="ia-grupo-t">Registrar o número</div>
+                <p class="ia-intro">
+                  Passo único para um número novo: depois de adicioná-lo na Meta e confirmar o código por SMS ou ligação,
+                  ele fica como <b>Pendente</b> até ser registrado aqui. Salve antes o token e os IDs acima.
+                  O PIN é a verificação em duas etapas do número: na primeira vez você escolhe 6 números (anote);
+                  se o número já tiver um PIN, use o mesmo. O número não pode estar em uso no aplicativo WhatsApp de um celular.
+                </p>
+                <div class="form-actions">
+                  <input type="password" id="wa_pin" inputmode="numeric" maxlength="6" autocomplete="new-password"
+                         placeholder="PIN de 6 números" style="max-width:170px">
+                  <button type="button" class="btn-secondary" id="btnRegistrarWA" onclick="registrarWA()">Registrar número</button>
+                  <span id="registroWA" class="ia-teste"></span>
+                </div>
+              </div>
+
+              </div>
+              <div class="wa-sec<?= $waSec === 'alertas' ? ' active' : '' ?>" id="alertas" role="tabpanel">
+              <div class="ia-grupo wp-grupo">
+                <div class="ia-grupo-t">Alertas automáticos</div>
+                <p class="ia-intro">
+                  Alertas que o sistema manda sozinho pelo WhatsApp para os usuários escolhidos, no telefone do
+                  <a href="/usuarios">cadastro de usuários</a>.
+                </p>
+                <div class="wp-param">
+                  <div class="field">
+                    <label class="av-meu">
+                      <div>
+                        <div class="av-meu-t">Alertar Apontamento em Aberto</div>
+                        <div class="av-meu-s">Avisa quando um apontamento de produção do ERP continua aberto (sem fim) há mais tempo que o limite, como um apontamento esquecido no fim do turno. Uma mensagem com a lista, a cada período da frequência, enquanto houver apontamento nessa situação.</div>
+                      </div>
+                      <input type="checkbox" name="aap_ativo" value="1" <?= $aapCfg['ativo'] ? 'checked' : '' ?>>
+                      <span class="av-trilho" aria-hidden="true"></span>
+                    </label>
+                  </div>
+
+                  <div class="ia-campos">
+                    <div class="field">
+                      <label for="aap_horas">Alertar apontamentos com mais de (horas)</label>
+                      <input type="number" name="aap_horas" id="aap_horas" min="1" max="<?= AAP_HORAS_MAX ?>" step="1" required
+                             value="<?= htmlspecialchars((string) $aapCfg['horas']) ?>">
+                      <div class="ia-meta"><span>Tempo desde o início do apontamento. Ex.: 4 avisa o que foi aberto há mais de 4 horas e não foi finalizado.</span></div>
+                    </div>
+                    <div class="field">
+                      <label for="aap_frequencia">Frequência</label>
+                      <select name="aap_frequencia" id="aap_frequencia">
+                        <?php foreach (AAP_FREQUENCIAS as $min => $rotulo): ?>
+                        <option value="<?= $min ?>" <?= (int) $aapCfg['frequencia'] === $min ? 'selected' : '' ?>><?= htmlspecialchars($rotulo) ?></option>
+                        <?php endforeach; ?>
+                      </select>
+                      <div class="ia-meta"><span>Intervalo mínimo entre dois alertas. Sem apontamento acima do limite, nada é enviado.</span></div>
+                    </div>
+                  </div>
+
+                  <div class="field wp-usuarios">
+                    <label>Usuários que vão receber o alerta</label>
+                    <?php if (!$aapUsuarios): ?>
+                      <p class="av-intro">Nenhum usuário ativo.</p>
+                    <?php else: ?>
+                    <div class="wp-lista">
+                      <?php foreach ($aapUsuarios as $u):
+                          $uc  = (int) $u['USU_CODIGO'];
+                          $tel = (string) $u['USU_TELEFONE']; ?>
+                      <label class="wp-usu<?= $tel === '' ? ' sem-tel' : '' ?>">
+                        <input type="checkbox" name="aap_usuarios[]" value="<?= $uc ?>"
+                               <?= in_array($uc, $aapCfg['usuarios'], true) && $tel !== '' ? 'checked' : '' ?> <?= $tel === '' ? 'disabled' : '' ?>>
+                        <span>
+                          <span class="av-nome"><?= htmlspecialchars((string) $u['USU_NOME']) ?></span>
+                          <span class="av-sub">
+                            <?php if ($tel !== ''): ?>
+                              <?= htmlspecialchars(waTelefoneFormatar($tel)) ?>
+                            <?php else: ?>
+                              <span class="av-sem">Sem telefone</span> · <a href="/usuarios/cadastro?id=<?= $uc ?>">cadastrar</a>
+                            <?php endif; ?>
+                          </span>
+                        </span>
+                      </label>
+                      <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+                    <div class="ia-meta"><span>Só quem tem telefone no cadastro pode receber. O número precisa ter WhatsApp.</span></div>
+                  </div>
+
+                  <?php if ($aapUltimo !== ''): ?>
+                  <div class="ia-meta wp-ultimo"><span><b>Último alerta:</b> <?= htmlspecialchars($aapUltimo) ?></span></div>
+                  <?php endif; ?>
+                  <div class="wp-acoes">
+                    <button type="button" class="btn-secondary" id="btnPreviaAAP" onclick="previaAAP()">Ver mensagem de agora</button>
+                    <button type="button" class="btn-secondary" id="btnEnviarAAP" onclick="enviarAAP()">Enviar agora</button>
+                    <span id="testeAAP" class="ia-teste"></span>
+                  </div>
+                  <div class="wp-previa" id="aapPrevia" hidden></div>
+                </div>
+
+                <div class="ia-aviso">
+                  <b>Como chega:</b> pelo modelo de mensagem <code><?= WA_MODELO_ALERTA['name'] ?></code> da conta do WhatsApp Business
+                  (crie em <a href="/whatsapp/modelos">Modelos de Mensagem WhatsApp</a> se ainda não existir, com a categoria Utilidade e o texto <i><?= htmlspecialchars(WA_MODELO_ALERTA['components'][0]['text']) ?></i>). Sem o modelo aprovado, a Meta só entrega
+                  para quem falou com o número da empresa nas últimas 24 horas.<br>
+                  <b>No servidor:</b> o envio é feito pelo agendador do cPanel (Cron Jobs), a cada 5 minutos, com
+                  <code>php cron/alerta_apontamento.php</code>. Sem esse agendamento, nada é enviado.
+                </div>
+              </div>
+
+              </div>
+              <div class="wa-sec<?= $waSec === 'crm-wa' ? ' active' : '' ?>" id="crm-wa" role="tabpanel">
+              <div class="ia-grupo wp-grupo">
+                <div class="ia-grupo-t">CRM de Vendas — WhatsApp dos vendedores</div>
+                <p class="ia-intro">
+                  App da Meta usado pelo botão <b>Conectar meu WhatsApp Business</b> do <a href="/crm">CRM</a>, em que cada vendedor
+                  liga o próprio celular pelo QR Code e o sistema recebe uma cópia dos contatos e das mensagens. É independente do número da empresa acima.
+                  A chave secreta e o token de verificação ficam guardados criptografados e nunca são exibidos inteiros.
+                </p>
+                <?php
+                  $crmTela = wcxConfigTela();
+                  $crmCfg  = wcxConfig();
+                  if (($_POST['aba'] ?? '') === 'whatsapp') {      // depois de um erro, volta o que foi digitado
+                      foreach (['app_id', 'config_id', 'versao'] as $k) { $crmTela[$k] = (string) ($_POST['crm_' . $k] ?? ''); }
+                  }
+                  $crmOrigem = static function (string $k) use ($crmTela, $crmCfg): string {
+                      if (($crmTela[$k] ?? '') !== '') return '<span class="ia-origem ok">Salvo nesta tela</span>';
+                      if ($crmCfg[$k] !== '' && $k !== 'versao') return '<span class="ia-origem arq">Vindo do dombag.env.php</span>';
+                      return $k === 'versao' ? '<span class="ia-origem pad">Padrão ' . htmlspecialchars($crmCfg['versao']) . '</span>' : '<span class="ia-origem pad">Não configurado</span>';
+                  };
+                  $crmHost = htmlspecialchars((string) ($_SERVER['HTTP_HOST'] ?? 'sistemadombag.com'));
+                ?>
+                <div class="ia-campos">
+                  <div class="field">
+                    <label for="crm_app_id">ID do app</label>
+                    <input type="text" name="crm_app_id" id="crm_app_id" inputmode="numeric" maxlength="25" value="<?= htmlspecialchars((string) $crmTela['app_id']) ?>">
+                    <div class="ia-meta"><?= $crmOrigem('app_id') ?><span>developers.facebook.com → seu app → Configurações do app → Básico.</span></div>
+                  </div>
+                  <div class="field">
+                    <label for="crm_config_id">ID da configuração</label>
+                    <input type="text" name="crm_config_id" id="crm_config_id" inputmode="numeric" maxlength="25" value="<?= htmlspecialchars((string) $crmTela['config_id']) ?>">
+                    <div class="ia-meta"><?= $crmOrigem('config_id') ?><span>Login do Facebook para Empresas → Configurações: a configuração do Cadastro Incorporado do WhatsApp (variação de login, liberada pela Meta no beta).</span></div>
+                  </div>
+                  <?php foreach (['app_secret' => ['crm_app_secret', 'Chave secreta do app', 'Configurações do app → Básico → Chave secreta do app (Mostrar). Confere a assinatura do webhook e troca o código da Meta pelo token.', 'crm_limpar_secret'],
+                                  'verify_token' => ['crm_verify_token', 'Token de verificação do webhook', 'Texto que você inventa e repete no painel da Meta → WhatsApp → Configuração → Webhook. Use o botão Gerar.', 'crm_limpar_token']] as $k => [$campo, $rotulo, $ajuda, $limpar]): ?>
+                  <div class="field">
+                    <label for="<?= $campo ?>"><?= $rotulo ?></label>
+                    <div class="api-key-wrap" style="display:flex;gap:6px">
+                      <input type="password" name="<?= $campo ?>" id="<?= $campo ?>" value="" maxlength="200" autocomplete="new-password" style="flex:1"
+                             placeholder="<?= $crmCfg[$k] !== '' ? 'Atual: ' . htmlspecialchars(dombagMascarar($crmCfg[$k])) . ' — em branco mantém' : 'Não configurado' ?>">
+                      <?php if ($k === 'verify_token'): ?>
+                        <button type="button" class="btn-secondary" onclick="gerarTokenCRM()">Gerar</button>
+                      <?php endif; ?>
+                    </div>
+                    <?php if ($crmTela[$k] === null): ?>
+                      <div class="ia-ilegivel">Há um valor salvo, mas este servidor não consegue lê-lo (foi salvo com outra chave de criptografia). Digite de novo e salve.</div>
+                    <?php elseif ($crmTela[$k] !== ''): ?>
+                      <label class="ia-limpar"><input type="checkbox" name="<?= $limpar ?>" value="1"> Remover o valor salvo nesta tela</label>
+                    <?php endif; ?>
+                    <div class="ia-meta"><?= $crmOrigem($k) ?><span><?= $ajuda ?></span></div>
+                  </div>
+                  <?php endforeach; ?>
+                  <div class="field">
+                    <label for="crm_versao">Versão da Graph API</label>
+                    <input type="text" name="crm_versao" id="crm_versao" maxlength="7" placeholder="v27.0" value="<?= htmlspecialchars((string) $crmTela['versao']) ?>" style="max-width:120px">
+                    <div class="ia-meta"><?= $crmOrigem('versao') ?><span>Em branco usa a v27.0.</span></div>
+                  </div>
+                </div>
+                <div class="ia-aviso">
+                  <b>No painel da Meta:</b> webhook <code>https://<?= $crmHost ?>/webhooks/whatsapp</code> com o mesmo token de verificação
+                  (salve aqui antes de clicar em Verificar e salvar na Meta) e os campos <code>messages</code>, <code>smb_message_echoes</code>,
+                  <code>history</code>, <code>smb_app_state_sync</code> e <code>account_update</code>. Domínio permitido: <code><?= $crmHost ?></code>.
+                  Situação dos números: <a href="/crm/conectar">CRM → Números (admin)</a>.
+                </div>
+              </div>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn-secondary wa-so-conexao" id="btnTestarWA" onclick="testarWA()"<?= $waSec !== 'conexao' ? ' hidden' : '' ?>>Testar conexão</button>
+              <span id="testeWA" class="ia-teste"></span>
+            </div>
+          </form>
+        </div>
+        <?php endif; ?>
+
       </div><!-- /panel -->
     </div><!-- /content -->
   </div>
@@ -888,6 +1292,104 @@ function testarIA() {
     out.className = 'ia-teste ' + (j.ok ? 'ok' : 'err');
     out.textContent = (j.ok ? '✓ ' : '✕ ') + j.msg;
   }).catch(() => { out.className = 'ia-teste err'; out.textContent = '✕ Falha ao testar.'; })
+    .finally(() => { btn.disabled = false; });
+}
+
+// Testa o token e o número salvos (só leitura na Meta, não envia mensagem).
+function testarWA() {
+  const btn = document.getElementById('btnTestarWA'), out = document.getElementById('testeWA');
+  const csrf = document.querySelector('#pane-whatsapp input[name="csrf"]').value;
+  btn.disabled = true; out.className = 'ia-teste'; out.textContent = 'Testando a configuração salva…';
+  fetch(location.pathname, {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ aba: 'wa_testar', csrf })
+  }).then(r => r.json()).then(j => {
+    out.className = 'ia-teste ' + (j.ok ? 'ok' : 'err');
+    out.textContent = (j.ok ? '✓ ' : '✕ ') + j.msg;
+  }).catch(() => { out.className = 'ia-teste err'; out.textContent = '✕ Falha ao testar.'; })
+    .finally(() => { btn.disabled = false; });
+}
+
+// Registra o número salvo na Cloud API com o PIN digitado (o PIN não é gravado).
+function registrarWA() {
+  const btn = document.getElementById('btnRegistrarWA'), out = document.getElementById('registroWA');
+  const pin = document.getElementById('wa_pin').value.trim();
+  const csrf = document.querySelector('#pane-whatsapp input[name="csrf"]').value;
+  if (!/^\d{6}$/.test(pin)) { out.className = 'ia-teste err'; out.textContent = '✕ O PIN tem 6 números.'; return; }
+  btn.disabled = true; out.className = 'ia-teste'; out.textContent = 'Registrando na Meta…';
+  fetch(location.pathname, {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ aba: 'wa_registrar', csrf, pin })
+  }).then(r => r.json()).then(j => {
+    out.className = 'ia-teste ' + (j.ok ? 'ok' : 'err');
+    out.textContent = (j.ok ? '✓ ' : '✕ ') + j.msg;
+    if (j.ok) document.getElementById('wa_pin').value = '';
+  }).catch(() => { out.className = 'ia-teste err'; out.textContent = '✕ Falha ao registrar.'; })
+    .finally(() => { btn.disabled = false; });
+}
+
+// Envia o alerta agora pelo WhatsApp com a configuração salva (não espera a frequência).
+function enviarAAP() {
+  const btn = document.getElementById('btnEnviarAAP'), out = document.getElementById('testeAAP');
+  const csrf = document.querySelector('#pane-whatsapp input[name="csrf"]').value;
+  if (!confirm('Enviar agora o alerta pelo WhatsApp para os usuários marcados? Vale o que está salvo (clique em Salvar antes se mudou algo).')) return;
+  btn.disabled = true; out.className = 'ia-teste'; out.textContent = 'Enviando…';
+  fetch(location.pathname, {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ aba: 'aap_enviar', csrf })
+  }).then(r => r.json()).then(j => {
+    out.className = 'ia-teste ' + (j.ok ? 'ok' : 'err');
+    out.textContent = (j.ok ? '✓ ' : '✕ ') + j.msg;
+  }).catch(() => { out.className = 'ia-teste err'; out.textContent = '✕ Falha ao enviar.'; })
+    .finally(() => { btn.disabled = false; });
+}
+
+// Monta a mensagem com os apontamentos abertos agora (não envia nada).
+// Abas da tela Parâmetros do WhatsApp: um formulário só (o Salvar grava todas);
+// a aba aberta vai na âncora da URL, para links como #crm-wa abrirem nela.
+function abrirSecWA(sec, semHash) {
+  const alvo = document.getElementById(sec);
+  if (!alvo || !alvo.classList.contains('wa-sec')) return;
+  document.querySelectorAll('.wa-sec').forEach(d => d.classList.toggle('active', d === alvo));
+  document.querySelectorAll('.wa-aba').forEach(b => {
+    const on = b.dataset.sec === sec; b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const campo = document.getElementById('wa_sec'); if (campo) campo.value = sec;
+  const testar = document.getElementById('btnTestarWA'); if (testar) testar.hidden = sec !== 'conexao';
+  if (!semHash) { try { history.replaceState(null, '', location.pathname + location.search + '#' + sec); } catch (e) {} }
+}
+if (document.querySelector('.wa-sec')) {
+  const deHash = () => {
+    const h = decodeURIComponent(location.hash.slice(1)); if (!h) return;
+    const el = document.getElementById(h); const sec = el && el.closest('.wa-sec');
+    if (sec) abrirSecWA(sec.id, true);
+  };
+  deHash(); window.addEventListener('hashchange', deHash);
+  // Campo inválido numa aba escondida: abre a aba dele para a mensagem do navegador aparecer
+  document.querySelectorAll('.wa-sec input, .wa-sec select, .wa-sec textarea').forEach(c => c.addEventListener('invalid', () => {
+    const sec = c.closest('.wa-sec'); if (sec && !sec.classList.contains('active')) abrirSecWA(sec.id);
+  }));
+}
+
+function previaAAP() {
+  const btn = document.getElementById('btnPreviaAAP'), out = document.getElementById('testeAAP'), box = document.getElementById('aapPrevia');
+  const csrf = document.querySelector('#pane-whatsapp input[name="csrf"]').value;
+  const horas = document.getElementById('aap_horas').value || '4';
+  btn.disabled = true; out.className = 'ia-teste'; out.textContent = 'Consultando o ERP…'; box.hidden = true;
+  fetch(location.pathname, {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ aba: 'aap_previa', csrf, horas })
+  }).then(r => r.json()).then(j => {
+    if (!j.ok) { out.className = 'ia-teste err'; out.textContent = '✕ ' + j.msg; return; }
+    out.className = 'ia-teste ok';
+    out.textContent = j.qtd ? 'Prévia, nada foi enviado.' : '';
+    box.textContent = j.qtd ? 'Alerta do sistema Dom Bag: ' + j.msg + '. Mensagem automática.' : j.msg;
+    box.hidden = false;
+  }).catch(() => { out.className = 'ia-teste err'; out.textContent = '✕ Falha ao consultar.'; })
     .finally(() => { btn.disabled = false; });
 }
 
@@ -1022,6 +1524,14 @@ if (alertEl) setTimeout(() => {
   alertEl.style.opacity = '0';
   setTimeout(() => alertEl.style.display = 'none', 400);
 }, 4000);
+
+// CRM de Vendas: gera um token de verificação aleatório e mostra para copiar na Meta
+function gerarTokenCRM() {
+  const b = new Uint8Array(24); crypto.getRandomValues(b);
+  const t = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+  const el = document.getElementById('crm_verify_token');
+  el.value = t; el.type = 'text'; el.select();
+}
 </script>
 </body>
 </html>

@@ -38,7 +38,7 @@ RewriteRule ^ - [R=503,L]
 RewriteRule ^(debug_widgets|migrate_iv_status)\.php$ - [F,L]
 
 # Bloqueia acesso direto a diretórios internos
-RewriteRule ^(config|shared|migrations|tests|docs)(/|$) - [F,L]
+RewriteRule ^(config|shared|migrations|tests|docs|cron)(/|$) - [F,L]
 RewriteRule ^modules/chat/(?!(api|relatorio)\.php$) - [F,L]
 
 # Base do projeto (raiz do domínio em produção)
@@ -141,6 +141,14 @@ RewriteRule ^admin/atualiza-bd$        modules/admin/atualiza_bd.php           [
 RewriteRule ^admin/menus-ativos$       modules/admin/menus_ativos.php          [L,QSA]
 RewriteRule ^admin/migrations$         modules/admin/migrations.php            [L,QSA]
 RewriteRule ^whatsapp-teste$           modules/admin/whatsapp_teste.php        [L,QSA]
+RewriteRule ^whatsapp/modelos$         modules/whatsapp/modelos.php            [L,QSA]
+RewriteRule ^whatsapp/parametros$      modules/whatsapp/parametros.php         [L,QSA]
+RewriteRule ^crm$                      modules/crm/contatos.php                [L,QSA]
+RewriteRule ^crm/conversas$            modules/crm/conversas.php               [L,QSA]
+RewriteRule ^crm/sem-contato$          modules/crm/sem_contato.php             [L,QSA]
+RewriteRule ^crm/funil$                modules/crm/funil.php                   [L,QSA]
+RewriteRule ^crm/conectar$             modules/crm/conectar.php                [L,QSA]
+RewriteRule ^webhooks/whatsapp$        modules/crm/webhook.php                 [L,QSA]
 
 
 # Chat com IA

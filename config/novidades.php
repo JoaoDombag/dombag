@@ -16,6 +16,17 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-17.2' => [
+        'titulo' => 'CRM de Vendas e novo menu WhatsApp',
+        'itens'  => [
+            ['novo', 'Novo CRM no menu Vendas. O vendedor conecta o próprio WhatsApp Business ali mesmo, na tela do CRM, pelo QR Code oficial da Meta, e continua usando o app no celular; o sistema recebe uma cópia. Abas: Meus contatos (com o cliente do ERP ligado pelo telefone), Conversas (só leitura), Clientes sem contato (quem comprou e está sem conversa há 15 a 90 dias) e Funil de oportunidades.', '/crm'],
+            ['novo', 'Novo menu WhatsApp, com tudo o que é ligado ao WhatsApp da empresa: Parâmetros do WhatsApp (abas Conexão, Alertas automáticos e CRM de Vendas), Modelos de Mensagem, Números do WhatsApp do CRM e Teste WhatsApp API (saiu de Administrador).', '/whatsapp/parametros'],
+            ['novo', 'Toda a configuração do WhatsApp fica em Parâmetros do WhatsApp, nada em arquivo no servidor: o token da WhatsApp Cloud API (guardado criptografado), os IDs do número e da conta, o registro de um número novo na Meta (com PIN) e o botão Testar conexão.', '/whatsapp/parametros'],
+            ['novo', 'Alertar Apontamento em Aberto, na aba Alertas automáticos: avisa pelo WhatsApp os usuários escolhidos quando um apontamento fica aberto há mais horas que o limite, na frequência definida. O botão Ver mensagem de agora mostra o que seria enviado, sem enviar.', '/whatsapp/parametros'],
+            ['novo', 'Novo cadastro de Modelos de Mensagem do WhatsApp: cria, edita, testa e exclui os modelos da conta do WhatsApp Business, com prévia de como a mensagem chega e o status da aprovação da Meta.', '/whatsapp/modelos'],
+            ['novo', 'O Cadastro de Usuários ganhou o campo Telefone (celular com WhatsApp), usado para receber os alertas. O grupo Representante já vem pronto em Grupos de Usuários; quem fica nele escolhe o seu representante no Yzidro e, no CRM, vê só os clientes dele.', '/usuarios'],
+        ],
+    ],
     '2026-12-17' => [
         'titulo' => 'Defeitos por lote, Posição de Estoque e Rentabilidade só por pedido',
         'itens'  => [

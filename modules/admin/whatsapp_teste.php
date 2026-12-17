@@ -8,12 +8,10 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
 //  Usada para gravar os vídeos da Análise do App da Meta: envia o template
 //  hello_world e texto livre, cria e lista modelos de mensagem.
 //  Todas as chamadas à Graph API saem daqui, pelo servidor (cURL); o token
-//  nunca vai para o navegador. Credenciais em config/whatsapp.local.php
-//  (fora do git; modelo em config/whatsapp.local.example.php).
+//  nunca vai para o navegador. Credenciais só em Parâmetros, aba WhatsApp.
 // ══════════════════════════════════════════════════════════════════════════════
 
-const WA_GRAPH_VERSION = 'v21.0';
-const WA_GRAPH_URL     = 'https://graph.facebook.com/' . WA_GRAPH_VERSION;
+require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/whatsapp.php';   // waConfig(), waGraph()
 
 // ── Só administradores ────────────────────────────────────────────────────────
 $st = dbPDO()->prepare('SELECT USU_ADMIN FROM USUARIOS WHERE USU_CODIGO = :c');
@@ -34,57 +32,6 @@ if (empty($_SESSION['wa_csrf'])) {
     $_SESSION['wa_csrf'] = bin2hex(random_bytes(32));
 }
 
-// ── Credenciais: config/whatsapp.local.php; na falta, dombag.env.php / ambiente ─
-function waConfig(): array
-{
-    static $cfg = null;
-    if ($cfg !== null) {
-        return $cfg;
-    }
-    $arq   = $_SERVER['DOCUMENT_ROOT'] . '/config/whatsapp.local.php';
-    $dados = is_file($arq) ? include $arq : [];
-    $dados = is_array($dados) ? $dados : [];
-    $cfg = [];
-    foreach (['WA_TOKEN', 'WA_PHONE_NUMBER_ID', 'WA_WABA_ID'] as $k) {
-        $v = trim((string) ($dados[$k] ?? ''));
-        $cfg[$k] = $v !== '' ? $v : trim((string) (dombagEnv($k) ?? ''));
-    }
-    return $cfg;
-}
-
-// ── Chamada à Graph API pelo servidor ─────────────────────────────────────────
-//  Devolve o que a tela mostra: método, caminho (sem token), status HTTP e o JSON.
-function waGraph(string $metodo, string $caminho, ?array $corpo = null, array $query = []): array
-{
-    $cfg = waConfig();
-    $url = WA_GRAPH_URL . $caminho . ($query ? '?' . http_build_query($query) : '');
-    $ch  = curl_init($url);
-    $opts = [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT        => 25,
-        CURLOPT_CONNECTTIMEOUT => 10,
-        CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $cfg['WA_TOKEN'], 'Content-Type: application/json'],
-        CURLOPT_CUSTOMREQUEST  => $metodo,
-    ];
-    if ($corpo !== null) {
-        $opts[CURLOPT_POSTFIELDS] = json_encode($corpo, JSON_UNESCAPED_UNICODE);
-    }
-    curl_setopt_array($ch, $opts);
-    $resp   = curl_exec($ch);
-    $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    $erro   = $resp === false ? curl_error($ch) : '';
-
-    $json = is_string($resp) ? json_decode($resp, true) : null;
-    return [
-        'ok'       => $erro === '' && $status >= 200 && $status < 300,
-        'metodo'   => $metodo,
-        'endpoint' => WA_GRAPH_VERSION . $caminho . ($query ? '?' . urldecode(http_build_query($query)) : ''),
-        'status'   => $status,
-        'enviado'  => $corpo,
-        'resposta' => $erro !== '' ? ['erro_curl' => $erro] : ($json ?? ['resposta_bruta' => (string) $resp]),
-    ];
-}
-
 // ── Ações (AJAX, POST com CSRF) ───────────────────────────────────────────────
 if ($ehAjax) {
     header('Content-Type: application/json; charset=utf-8');
@@ -98,7 +45,7 @@ if ($ehAjax) {
     $precisa = in_array($acao, ['hello_world', 'texto'], true) ? ['WA_TOKEN', 'WA_PHONE_NUMBER_ID'] : ['WA_TOKEN', 'WA_WABA_ID'];
     $faltam = array_filter($precisa, static fn ($k) => $cfg[$k] === '');
     if ($faltam) {
-        $falha('Configure ' . implode(', ', $faltam) . ' em config/whatsapp.local.php.');
+        $falha('Configure ' . implode(', ', $faltam) . ' em WhatsApp → Parâmetros do WhatsApp.');
     }
 
     switch ($acao) {
@@ -236,8 +183,8 @@ $h      = static fn ($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'U
 
       <?php if ($faltam): ?>
       <div class="wa-alerta">
-        Falta configurar <b><?= $h(implode(', ', $faltam)) ?></b>. Crie o arquivo <code>config/whatsapp.local.php</code>
-        a partir de <code>config/whatsapp.local.example.php</code> e preencha os valores do App da Meta.
+        Falta configurar <b><?= $h(implode(', ', $faltam)) ?></b>. Preencha em
+        <a href="/whatsapp/parametros">WhatsApp → Parâmetros do WhatsApp</a>, com os valores do App da Meta.
       </div>
       <?php endif; ?>
 

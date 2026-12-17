@@ -56,6 +56,12 @@ $DOMBAG_GRUPOS = [
         'admin_only' => true,
         'icon'       => '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/>',
     ],
+    'whatsapp' => [
+        'label'      => 'WhatsApp',
+        'tooltip'    => 'WhatsApp',
+        'admin_only' => false,
+        'icon'       => '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+    ],
     'cadastros' => [
         'label'      => 'Cadastros',
         'tooltip'    => 'Cadastros',
@@ -155,6 +161,11 @@ $DOMBAG_PAGINAS = [
     ['href' => '/vendas', 'label' => 'Pedidos Importados', 'grupo' => 'comercial', 'menu' => true, 'publico' => false],
     ['href' => '/vendas/simulacao', 'label' => 'Simulação', 'grupo' => 'comercial', 'menu' => true, 'publico' => false],
     ['href' => '/trello', 'label' => 'Pedidos no Trello', 'grupo' => 'comercial', 'menu' => true, 'publico' => false],
+    // CRM: a permissão de /crm cobre as abas /crm/... (o auth.php aceita o prefixo)
+    ['href' => '/crm', 'label' => 'CRM', 'grupo' => 'comercial', 'menu' => true, 'publico' => false],
+    ['href' => '/crm/conversas', 'label' => 'CRM · Conversas', 'grupo' => 'comercial', 'menu' => false, 'publico' => false],
+    ['href' => '/crm/sem-contato', 'label' => 'CRM · Clientes sem contato', 'grupo' => 'comercial', 'menu' => false, 'publico' => false],
+    ['href' => '/crm/funil', 'label' => 'CRM · Funil de oportunidades', 'grupo' => 'comercial', 'menu' => true, 'publico' => false],
 
     // ── Saída e Estoque ─────────────────────────────────────────────────────────
     ['href' => '/relatorios/historico-faturamento', 'label' => 'Histórico de Pedidos Finalizados', 'grupo' => 'estoque', 'menu' => true, 'publico' => false],
@@ -175,6 +186,12 @@ $DOMBAG_PAGINAS = [
     ['href' => '/produtos/cadastro', 'label' => 'Cadastro de Produtos', 'grupo' => 'cadastros', 'menu' => false, 'publico' => false],
     ['href' => '/maquinas', 'label' => 'Máquinas', 'grupo' => 'cadastros', 'menu' => true, 'publico' => false],
 
+    // ── WhatsApp: tudo ligado ao WhatsApp da empresa (o CRM fica em Vendas) ──────
+    ['href' => '/whatsapp/parametros', 'label' => 'Parâmetros do WhatsApp', 'grupo' => 'whatsapp', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/whatsapp/modelos', 'label' => 'Modelos de Mensagem WhatsApp', 'grupo' => 'whatsapp', 'menu' => true, 'publico' => false],
+    ['href' => '/crm/conectar', 'label' => 'Números do WhatsApp (CRM)', 'grupo' => 'whatsapp', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/whatsapp-teste', 'label' => 'Teste WhatsApp API', 'grupo' => 'whatsapp', 'menu' => true, 'publico' => false, 'admin_only' => true],
+
     // ── Usuários ────────────────────────────────────────────────────────────────
     ['href' => '/minha-senha', 'label' => 'Minha Senha', 'grupo' => 'usuarios', 'menu' => true, 'publico' => true, 'admin_only' => false],
     ['href' => '/usuarios', 'label' => 'Usuários', 'grupo' => 'usuarios', 'menu' => true, 'publico' => false, 'admin_only' => true],
@@ -191,5 +208,4 @@ $DOMBAG_PAGINAS = [
     ['href' => '/admin/menus-ativos', 'label' => 'Menus Ativos', 'grupo' => 'administrador', 'menu' => true, 'publico' => false, 'admin_only' => true],
     ['href' => '/admin/migrations', 'label' => 'Migrations BD', 'grupo' => 'administrador', 'menu' => true, 'publico' => false, 'admin_only' => true],
     ['href' => '/admin/atualiza-bd', 'label' => 'Console SQL', 'grupo' => 'administrador', 'menu' => true, 'publico' => false, 'admin_only' => true],
-    ['href' => '/whatsapp-teste', 'label' => 'Teste WhatsApp API', 'grupo' => 'administrador', 'menu' => true, 'publico' => false, 'admin_only' => true],
 ];
