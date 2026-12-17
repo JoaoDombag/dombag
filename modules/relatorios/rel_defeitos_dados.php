@@ -185,7 +185,7 @@ function rdFetchPorTipo($pg, array $filters): array
 function rdFetchDetalheOp($pg, array $filters, int $op, int $pro): array
 {
     $sql = rdBaseCte() . "
-        SELECT D.PECA, P.DESCARTADA, P.PENDENTE
+        SELECT D.PECA, P.DESCARTADA, P.PENDENTE, P.QTD AS QTD_PECA
               ,D.DF_DESCRICAO AS TIPO, D.OIAD_QUANTIDADE AS QTD
               ,D.OIAD_DATA_HORA AS DATA_HORA, D.OIAD_DATA_HORA_CORRECAO_FIM AS CORRECAO_FIM
               ,F1.FU_NOME AS GERADO_POR, F2.FU_NOME AS APONTADO_POR, F3.FU_NOME AS CORRIGIDO_POR
@@ -215,6 +215,10 @@ function rdFetchDetalheOp($pg, array $filters, int $op, int $pro): array
             // Apontamentos antigos não têm NSU: PECA vira 'ID' + código do apontamento
             'nsu'      => preg_match('/^ID\d+$/', $r['peca']) ? 'Sem NSU' : $r['peca'],
             'situacao' => $r['descartada'] === 't' ? 'Descartada' : ($r['pendente'] === 't' ? 'Pendente' : 'Corrigida'),
+            // Sem NSU, o apontamento é um lote: vale a quantidade apontada (o mesmo
+            // que os totais da tabela somam). Com NSU, a peça vale 1.
+            'id'       => $r['peca'],
+            'qtd'      => max(1, (int) $r['qtd_peca']),
             'defeitos' => [],
         ];
         $corrigido = $r['correcao_fim'] !== null;

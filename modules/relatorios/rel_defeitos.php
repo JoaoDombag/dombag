@@ -113,6 +113,7 @@ $qsPdf = http_build_query($filters);
   .rd-drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .2s ease; z-index: 300; }
   .rd-drawer-overlay.open { opacity: 1; pointer-events: all; }
   .rd-drawer { position: fixed; top: 0; right: 0; height: 100vh; width: 560px; max-width: calc(100vw - 24px); background: var(--modal-bg, #22365d); border-left: 1px solid var(--border); box-shadow: -12px 0 40px rgba(0,0,0,.45); transform: translateX(100%); transition: transform .25s ease; z-index: 301; display: flex; flex-direction: column; }
+  .rd-lote { font-weight: 500; color: var(--text-muted); }
   .rd-drawer.open { transform: translateX(0); }
   .rd-drawer-head { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-shrink: 0; }
   .rd-drawer-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
@@ -396,15 +397,17 @@ $qsPdf = http_build_query($filters);
   // Botões de situação com a contagem de peças; mostra só as da situação escolhida
   function rdRenderPecas() {
     const pecasEl = document.getElementById('rdPecas');
-    const conta = s => rdPecasOp.filter(p => p.situacao === s).length;
+    // Contagem em peças: o lote sem NSU vale a quantidade apontada
+    const soma = lista => lista.reduce((t, p) => t + (p.qtd || 1), 0);
+    const conta = s => soma(rdPecasOp.filter(p => p.situacao === s));
     const botao = (s, rotulo, n) =>
       `<button type="button" class="${s.toLowerCase()}${rdSituacao === s ? ' ativo' : ''}" data-situacao="${s}"${n || s === '' ? '' : ' disabled'}>${rotulo}<b>${n}</b></button>`;
-    const filtro = botao('', 'Todas', rdPecasOp.length)
+    const filtro = botao('', 'Todas', soma(rdPecasOp))
       + RD_SITUACOES.map(s => botao(s, s + 's', conta(s))).join('');
     const lista = rdPecasOp.filter(p => !rdSituacao || p.situacao === rdSituacao);
     const grupos = rdAgrupaPorEtapa(lista);
     const resumo = grupos.length > 1
-      ? `<div class="rd-etapas-resumo">${grupos.map(g => `<span>${rdEsc(g.etapa)}<b>${g.pecas.length}</b></span>`).join('')}</div>`
+      ? `<div class="rd-etapas-resumo">${grupos.map(g => `<span>${rdEsc(g.etapa)}<b>${soma(g.pecas)}</b></span>`).join('')}</div>`
       : '';
     // Uma etapa só já vem aberta; com várias, começam fechadas
     const aberta = g => grupos.length === 1 || rdEtapasAbertas.has(g.etapa);
@@ -417,7 +420,7 @@ $qsPdf = http_build_query($filters);
     pecasEl.innerHTML = `<div class="rd-filtro" role="group" aria-label="Filtrar por situação">${filtro}</div>` + resumo + acoes
       + (lista.length ? grupos.map(g => `
           <div class="rd-etapa-grupo${aberta(g) ? ' aberto' : ''}" data-etapa="${rdEsc(g.etapa)}">
-            <button type="button" class="rd-etapa-head" aria-expanded="${aberta(g)}"><b>${rdEsc(g.etapa)}</b><span>${g.pecas.length} peça${g.pecas.length !== 1 ? 's' : ''} · ${g.defeitos} defeito${g.defeitos !== 1 ? 's' : ''}${seta}</span></button>
+            <button type="button" class="rd-etapa-head" aria-expanded="${aberta(g)}"><b>${rdEsc(g.etapa)}</b><span>${soma(g.pecas)} peça${soma(g.pecas) !== 1 ? 's' : ''} · ${g.defeitos} defeito${g.defeitos !== 1 ? 's' : ''}${seta}</span></button>
             <div class="rd-etapa-lista">${g.pecas.map(rdHtmlPeca).join('')}</div>
           </div>`).join('') : '<div class="rd-empty-state">Nenhuma peça nesta situação.</div>');
     pecasEl.querySelectorAll('.rd-etapa-head').forEach(b => b.addEventListener('click', () => {
@@ -443,8 +446,9 @@ $qsPdf = http_build_query($filters);
     const grupos = new Map();
     pecas.forEach(p => p.defeitos.forEach(d => {
       const g = grupos.get(d.etapa) || { etapa: d.etapa, ordem: d.etapa_ordem, pecas: new Map(), defeitos: 0 };
-      if (!g.pecas.has(p.nsu + '|' + p.situacao)) g.pecas.set(p.nsu + '|' + p.situacao, { ...p, defeitos: [] });
-      g.pecas.get(p.nsu + '|' + p.situacao).defeitos.push(d);
+      // Chave pela peça (NSU ou o apontamento, no lote sem NSU): "Sem NSU" não junta lotes diferentes
+      if (!g.pecas.has(p.id)) g.pecas.set(p.id, { ...p, defeitos: [] });
+      g.pecas.get(p.id).defeitos.push(d);
       g.defeitos++;
       grupos.set(d.etapa, g);
     }));
@@ -465,7 +469,7 @@ $qsPdf = http_build_query($filters);
     return `
       <div class="rd-peca">
         <div class="rd-peca-head">
-          <span>${rdEsc(p.nsu)}</span>
+          <span>${rdEsc(p.nsu)}${p.qtd > 1 ? ` <span class="rd-lote">· lote de ${p.qtd} peças</span>` : ''}</span>
           <span class="rd-badge ${p.situacao.toLowerCase()}">${rdEsc(p.situacao)}</span>
         </div>
         ${defeitos}

@@ -102,27 +102,15 @@ body{font-family:'Encode Sans','Segoe UI',system-ui,sans-serif;background:var(--
 .btn.off{opacity:.35;pointer-events:none;}
 .btn-primary{background:var(--blue-accent);color:#fff;border:none;padding:8px 16px;border-radius:7px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;margin-left:auto;}
 .btn-primary:hover{background:var(--blue-accent-hover);}
-.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;flex-shrink:0;}
-.kpi{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);padding:13px 16px;}
-.kpi-lbl{font-size:11px;color:var(--text-muted);font-weight:500;margin-bottom:6px;}
-.kpi-val{font-size:18px;font-weight:700;letter-spacing:-.4px;white-space:nowrap;}
-.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:2px;}
 .pos{color:#22c55e;} .neg{color:var(--red);} .amb{color:#f59e0b;}
 .panel{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;flex-shrink:0;}
 .panel-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
 .panel-title{font-size:13.5px;font-weight:600;}
 .panel-sub{font-size:11.5px;color:var(--text-muted);}
-.dre{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;flex-shrink:0;}
-.dre table td{padding:7px 14px;}
-.dre tr.tot td{font-weight:700;border-top:1px solid var(--border);}
 .pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:600;white-space:nowrap;margin:1px 2px 1px 0;}
 .p-erro{background:rgba(239,68,68,.14);color:var(--red);}
 .p-aviso{background:rgba(245,158,11,.14);color:#f59e0b;}
 .p-ok{background:rgba(34,197,94,.12);color:#22c55e;}
-.abas{display:flex;gap:4px;flex-wrap:wrap;padding:10px 16px 0;}
-.aba{background:none;border:1px solid transparent;border-bottom:none;color:var(--text-muted);font:inherit;font-size:12.5px;padding:8px 12px;border-radius:7px 7px 0 0;cursor:pointer;}
-.aba.ativa{background:var(--blue-deep);border-color:var(--border);color:var(--text-primary);font-weight:600;}
-.aba b{margin-left:4px;}
 .lista{display:none;}
 .lista.ativa{display:block;}
 .lista-nota{padding:10px 16px;font-size:12px;color:var(--text-muted);border-bottom:1px solid var(--border);line-height:1.5;display:flex;gap:12px;align-items:center;flex-wrap:wrap;}
@@ -140,8 +128,7 @@ tr.inc td{opacity:.7;}
 #tblPed td:first-child{white-space:nowrap;}
 #tblPed td:nth-child(2){min-width:180px;}
 tfoot td{font-weight:700;background:var(--tooltip-bg);}
-@media(max-width:1400px){.kpi-row{grid-template-columns:repeat(3,1fr);}.dre{grid-template-columns:1fr;}}
-@media(max-width:700px){.kpi-row{grid-template-columns:1fr 1fr;}.content{padding:14px;}}
+@media(max-width:700px){.content{padding:14px;}}
 </style>
 </head>
 <body>
@@ -174,14 +161,6 @@ tfoot td{font-weight:700;background:var(--tooltip-bg);}
         $T = $r['totais'];
         $F = $r['fontes']; ?>
 
-      <div class="aviso">
-        <b>Metodologia aprovada:</b> custo fixo de <?= rtMoney($p['custo_fixo']) ?> rateado pela receita sem IPI (<?= rtPct($r['taxa_fixo'], 2) ?> da receita neste mês);
-        imposto gerencial de <?= rtPct($p['imposto'], 2) ?> sobre a venda menos o CMV; carga esperada de <?= rtPct($p['carga_min'], 0) ?> a <?= rtPct($p['carga_max'], 0) ?>; margem líquida alvo de <?= rtPct($p['alvo'], 0) ?>.
-        <b>CMV</b> = materiais e embalagens consumidos nas OPs do pedido, pelo custo do movimento de estoque; <b>comissão</b> e <b>frete</b> = serviços 180 e 231 lançados na OP. Mão de obra e demais custos da fábrica estão no custo fixo.
-        Pedido sem OP, com OP aberta ou devolução fica <b>fora do resultado</b>, sem estimativa. É uma simulação gerencial, diferente da apuração fiscal.
-        <?php if ($alterado): ?><br><span class="pill p-aviso">Simulação</span> Parâmetros diferentes dos aprovados.<?php endif; ?>
-      </div>
-
       <?php if ($mes === $mesAtual): ?>
       <div class="aviso amb"><b>Mês em andamento:</b> o custo fixo do mês inteiro está sendo rateado só sobre a receita finalizada até hoje (<?= rtPct($r['taxa_fixo']) ?> da receita), então o resultado e a margem ainda vão subir. Use os meses fechados para avaliar.</div>
       <?php endif; ?>
@@ -190,62 +169,11 @@ tfoot td{font-weight:700;background:var(--tooltip-bg);}
       <div class="aviso amb">Nenhum pedido finalizado em <?= rtEsc(rtNomeMes($mes)) ?>.</div>
       <?php else: ?>
 
-      <div class="kpi-row">
-        <div class="kpi"><div class="kpi-lbl">Receita sem IPI</div><div class="kpi-val"><?= rtMoney($T['receita_total']) ?></div><div class="kpi-sub"><?= $T['pedidos'] ?> pedidos finalizados</div></div>
-        <div class="kpi"><div class="kpi-lbl">Margem de contribuição</div><div class="kpi-val"><?= rtMoney($T['mc']) ?></div><div class="kpi-sub"><?= rtPct($T['mc_pct']) ?> da receita calculada</div></div>
-        <div class="kpi"><div class="kpi-lbl">Resultado</div><div class="kpi-val <?= $T['resultado'] < 0 ? 'neg' : 'pos' ?>"><?= rtMoney($T['resultado']) ?></div><div class="kpi-sub">depois do custo fixo rateado</div></div>
-        <div class="kpi"><div class="kpi-lbl">Margem líquida</div><div class="kpi-val <?= rtCorMargem($T['margem'], $p['alvo']) ?>"><?= rtPct($T['margem']) ?></div><div class="kpi-sub">alvo <?= rtPct($p['alvo'], 0) ?></div></div>
-        <div class="kpi"><div class="kpi-lbl">Carga efetiva do imposto</div><div class="kpi-val <?= $T['carga_ok'] ? 'pos' : 'amb' ?>"><?= rtPct($T['carga'], 2) ?></div><div class="kpi-sub">esperado <?= rtPct($p['carga_min'], 0) ?> a <?= rtPct($p['carga_max'], 0) ?></div></div>
-        <div class="kpi"><div class="kpi-lbl">Fora do resultado</div><div class="kpi-val <?= $T['incompletos'] ? 'amb' : 'pos' ?>"><?= $T['incompletos'] ?></div><div class="kpi-sub"><?= $T['incompletos'] ? rtMoney($T['receita_incompleta']) . ' de receita' : 'todos com fontes completas' ?></div></div>
-      </div>
-
-      <div class="dre">
-        <section class="panel">
-          <div class="panel-header"><span class="panel-title">Resultado do mês</span><span class="panel-sub"><?= $T['completos'] ?> pedidos com fontes completas</span></div>
-          <div class="table-wrap"><table>
-            <tbody>
-              <tr><td>Receita sem IPI</td><td class="num"><?= rtMoney($T['receita']) ?></td><td class="num muted">100%</td></tr>
-              <tr><td>(−) CMV</td><td class="num"><?= rtMoney(-$T['cmv']) ?></td><td class="num muted"><?= rtPct($T['receita'] ? $T['cmv'] / $T['receita'] : null) ?></td></tr>
-              <tr><td>(−) Comissão</td><td class="num"><?= rtMoney(-$T['comissao']) ?></td><td class="num muted"><?= rtPct($T['receita'] ? $T['comissao'] / $T['receita'] : null) ?></td></tr>
-              <tr><td>(−) Frete</td><td class="num"><?= rtMoney(-$T['frete']) ?></td><td class="num muted"><?= rtPct($T['receita'] ? $T['frete'] / $T['receita'] : null) ?></td></tr>
-              <tr><td>(−) Imposto gerencial</td><td class="num"><?= rtMoney(-$T['imposto']) ?></td><td class="num muted"><?= rtPct($T['carga']) ?></td></tr>
-              <tr class="tot"><td>Margem de contribuição</td><td class="num"><?= rtMoney($T['mc']) ?></td><td class="num"><?= rtPct($T['mc_pct']) ?></td></tr>
-              <tr><td>(−) Custo fixo rateado</td><td class="num"><?= rtMoney(-$T['fixo']) ?></td><td class="num muted"><?= rtPct($r['taxa_fixo']) ?></td></tr>
-              <tr class="tot"><td>Resultado</td><td class="num <?= $T['resultado'] < 0 ? 'neg' : 'pos' ?>"><?= rtMoney($T['resultado']) ?></td><td class="num <?= rtCorMargem($T['margem'], $p['alvo']) ?>"><?= rtPct($T['margem']) ?></td></tr>
-              <?php if ($T['incompletos']): ?>
-              <tr><td class="muted" colspan="3">O custo fixo dos <?= $T['incompletos'] ?> pedidos fora do resultado (<?= rtMoney($T['receita_incompleta'] * $r['taxa_fixo']) ?>) não está aqui.</td></tr>
-              <?php endif; ?>
-            </tbody>
-          </table></div>
-        </section>
-
-        <section class="panel">
-          <div class="panel-header"><span class="panel-title">Conciliação das fontes</span><span class="panel-sub">Histórico × OPs × NF-e</span></div>
-          <div class="table-wrap"><table>
-            <tbody>
-              <tr><td>Histórico de Vendas (pedidos finalizados)</td><td class="num"><?= rtMoney($F['historico']) ?></td><td class="num muted"><?= $F['historico_n'] ?> pedidos</td></tr>
-              <tr><td>Pedidos com OP (base do CMV)</td><td class="num"><?= rtMoney($F['com_op']) ?></td><td class="num muted"><?= $F['com_op_n'] ?> pedidos</td></tr>
-              <tr><td>NF-e de venda sem IPI</td><td class="num"><?= rtMoney($F['nfe_sem_ipi']) ?></td><td class="num muted"><?= $F['nfe_n'] ?> notas</td></tr>
-              <tr><td>IPI das NF-e de venda</td><td class="num"><?= rtMoney($F['nfe_ipi']) ?></td><td></td></tr>
-              <tr class="tot"><td>Histórico − NF-e sem IPI</td><td class="num <?= abs($F['historico'] - $F['nfe_sem_ipi']) > 0.01 ? 'amb' : 'pos' ?>"><?= rtMoney($F['historico'] - $F['nfe_sem_ipi']) ?></td><td></td></tr>
-              <tr><td>Pedidos sem NF-e</td><td class="num <?= $F['pedido_sem_nfe'] ? 'amb' : '' ?>"><?= $F['pedido_sem_nfe'] ?></td><td class="muted">mesmo cliente e valor em até <?= RT_CONCILIA_DIAS ?> dias</td></tr>
-              <tr><td>NF-e sem pedido</td><td class="num <?= $F['nfe_sem_pedido'] ? 'amb' : '' ?>"><?= count($F['nfe_sem_pedido']) ?></td><td class="muted">ver aba Conciliação</td></tr>
-            </tbody>
-          </table></div>
-        </section>
-      </div>
-
       <?php
         $comAviso = count(array_filter($r['pedidos'], static fn ($x) => $x['avisos'] || $x['incompleto']));
-        $abas = ['ped' => ['Por pedido', count($r['pedidos'])], 'rep' => ['Por representante', count($r['por_rep'])], 'tipo' => ['Por tipo de produto', count($r['por_tipo'])], 'cli' => ['Por cliente', count($r['por_cli'])], 'conc' => ['Conciliação', $F['pedido_sem_nfe'] + count($F['nfe_sem_pedido'])]];
       ?>
       <section class="panel">
-        <div class="abas">
-          <?php $pri = true; foreach ($abas as $k => [$rot, $n]): ?>
-          <button type="button" class="aba<?= $pri ? ' ativa' : '' ?>" data-lista="<?= $k ?>"><?= rtEsc($rot) ?> <b><?= $n ?></b></button>
-          <?php $pri = false; endforeach; ?>
-        </div>
-
+        <div class="panel-header"><span class="panel-title">Pedidos do mês</span><span class="panel-sub"><?= $F['historico_n'] ?> pedidos finalizados · <?= $F['com_op_n'] ?> com OP</span></div>
         <div class="lista ativa" id="l-ped">
           <div class="lista-nota">
             <input type="search" id="busca" placeholder="Buscar pedido, cliente ou representante" aria-label="Buscar">
@@ -258,7 +186,7 @@ tfoot td{font-weight:700;background:var(--tooltip-bg);}
             <?php foreach ($r['pedidos'] as $x):
               $busca = mb_strtolower($x['pedido'] . ' ' . $x['cliente'] . ' ' . $x['representante']); ?>
               <tr class="<?= $x['incompleto'] ? 'inc' : '' ?>" data-busca="<?= rtEsc($busca) ?>" data-aviso="<?= $x['avisos'] || $x['incompleto'] ? 1 : 0 ?>">
-                <td><b><?= $x['pedido'] ?></b><div class="muted"><?= rtData($x['data']) ?></div><?= $x['nfe'] ? '<div class="muted">NF ' . rtEsc($x['nfe']['numero']) . '</div>' : '' ?></td>
+                <td><b><?= $x['pedido'] ?></b><div class="muted"><?= rtData($x['data']) ?></div></td>
                 <td><?= rtEsc($x['cliente']) ?><div class="muted"><?= rtEsc($x['representante'] ?: 'sem representante') ?></div><div class="muted"><?= rtEsc($x['tipo']) ?> · <?= number_format($x['qtd'], 0, ',', '.') ?> un</div><?php if ($x['incompleto'] || $x['avisos']): ?><div class="avisos"><?= $x['incompleto'] ? '<span class="pill p-erro">' . rtEsc($x['incompleto']) . '</span>' : '' ?><?php foreach ($x['avisos'] as $a): ?><span class="pill p-aviso"><?= rtEsc($a) ?></span><?php endforeach; ?></div><?php endif; ?></td>
                 <td class="num"><?= rtMil($x['receita']) ?></td>
                 <td class="num"><?= $x['ops'] ? rtMil($x['cmv']) : '—' ?></td>
@@ -278,36 +206,6 @@ tfoot td{font-weight:700;background:var(--tooltip-bg);}
           </table></div>
         </div>
 
-        <?php foreach (['rep' => ['por_rep', 'Representante'], 'tipo' => ['por_tipo', 'Tipo de produto'], 'cli' => ['por_cli', 'Cliente']] as $k => [$chave, $rot]): ?>
-        <div class="lista" id="l-<?= $k ?>">
-          <div class="table-wrap"><table>
-            <thead><tr><th><?= $rot ?></th><th class="num">Pedidos</th><th class="num">Receita</th><th class="num">CMV</th><th class="num">Comissão</th><th class="num">Frete</th><th class="num">Imposto</th><th class="num">MC</th><th class="num">Custo fixo</th><th class="num">Resultado</th><th class="num">Margem</th><th class="num">Fora do resultado</th></tr></thead>
-            <tbody>
-            <?php foreach ($r[$chave] as $g): ?>
-              <tr><td><?= rtEsc($g['nome']) ?></td><td class="num"><?= $g['pedidos'] ?></td><td class="num"><?= rtMil($g['receita']) ?></td><td class="num"><?= rtMil($g['cmv']) ?></td><td class="num"><?= rtMil($g['comissao']) ?></td><td class="num"><?= rtMil($g['frete']) ?></td><td class="num"><?= rtMil($g['imposto']) ?></td><td class="num"><?= rtMil($g['mc']) ?></td><td class="num"><?= rtMil($g['fixo']) ?></td><td class="num <?= $g['resultado'] < 0 ? 'neg' : '' ?>"><b><?= rtMil($g['resultado']) ?></b></td><td class="num <?= rtCorMargem($g['margem'], $p['alvo']) ?>"><b><?= rtPct($g['margem']) ?></b></td><td class="num muted"><?= $g['incompletos'] ? $g['incompletos'] . ' · ' . rtMil($g['receita_incompleta']) : '—' ?></td></tr>
-            <?php endforeach; ?>
-            </tbody>
-          </table></div>
-        </div>
-        <?php endforeach; ?>
-
-        <div class="lista" id="l-conc">
-          <div class="lista-nota">O Yzidro não liga o pedido à NF-e: o par é achado por cliente + valor sem IPI em até <?= RT_CONCILIA_DIAS ?> dias. Pedido sem NF-e pode ter sido faturado por outro CNPJ do grupo, com valor diferente, ou ainda não faturado.</div>
-          <?php $semNfe = array_filter($r['pedidos'], static fn ($x) => !$x['devolucao'] && $x['nfe'] === null); ?>
-          <?php if (!$semNfe && !$F['nfe_sem_pedido']): ?><div class="vazio">Todos os pedidos têm NF-e e todas as NF-e têm pedido.</div><?php else: ?>
-          <div class="table-wrap"><table>
-            <thead><tr><th>Divergência</th><th>Data</th><th>Documento</th><th>Cliente</th><th class="num">Valor sem IPI</th></tr></thead>
-            <tbody>
-            <?php foreach ($semNfe as $x): ?>
-              <tr><td><span class="pill p-aviso">Pedido sem NF-e</span></td><td><?= rtData($x['data']) ?></td><td>Pedido <?= $x['pedido'] ?></td><td><?= rtEsc($x['cliente']) ?></td><td class="num"><?= rtMoney($x['receita']) ?></td></tr>
-            <?php endforeach; ?>
-            <?php foreach ($F['nfe_sem_pedido'] as $n): ?>
-              <tr><td><span class="pill p-aviso">NF-e sem pedido</span></td><td><?= rtData($n['data']) ?></td><td>NF-e <?= rtEsc($n['numero']) ?></td><td><?= rtEsc($n['cliente']) ?></td><td class="num"><?= rtMoney($n['sem_ipi']) ?></td></tr>
-            <?php endforeach; ?>
-            </tbody>
-          </table></div>
-          <?php endif; ?>
-        </div>
       </section>
       <?php endif; ?>
       <?php endif; ?>
@@ -316,12 +214,6 @@ tfoot td{font-weight:700;background:var(--tooltip-bg);}
 </div>
 <script>
 (function () {
-  document.querySelectorAll('.aba').forEach(function (a) {
-    a.addEventListener('click', function () {
-      document.querySelectorAll('.aba').forEach(function (x) { x.classList.toggle('ativa', x === a); });
-      document.querySelectorAll('.lista').forEach(function (l) { l.classList.toggle('ativa', l.id === 'l-' + a.getAttribute('data-lista')); });
-    });
-  });
   var busca = document.getElementById('busca'), so = document.getElementById('soAviso');
   function filtrar() {
     var t = (busca.value || '').toLowerCase().trim(), s = so.checked;

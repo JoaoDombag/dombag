@@ -21,7 +21,7 @@ $p = RT_PADRAO;
 function ped(array $x): array
 {
     return $x + ['pedido' => 1, 'data' => '2026-11-10', 'cli' => 1, 'cliente' => 'C', 'representante' => 'R', 'tipo' => 'BIG BAG', 'qtd' => 100.0,
-        'receita' => 1000.0, 'devolucao' => false, 'cmv' => 400.0, 'comissao' => 30.0, 'frete' => 20.0, 'ops' => 1, 'ops_abertas' => 0, 'nfe' => ['numero' => '1']];
+        'receita' => 1000.0, 'devolucao' => false, 'cmv' => 400.0, 'comissao' => 30.0, 'frete' => 20.0, 'ops' => 1, 'ops_abertas' => 0];
 }
 
 echo "Imposto gerencial\n";
@@ -51,24 +51,16 @@ confere('devolução', rtIncompleto(ped(['devolucao' => true, 'receita' => -500.
 confere('incompleto fica sem resultado', rtCalcular(ped(['ops' => 0]), 0.1, $p)['resultado'], null);
 
 echo "Avisos\n";
-confere('sem comissão, frete e NF-e', rtAvisos(ped(['comissao' => 0.0, 'frete' => 0.0, 'nfe' => null])), ['Sem comissão na OP', 'Sem frete na OP', 'Sem NF-e']);
+confere('sem comissão e frete', rtAvisos(ped(['comissao' => 0.0, 'frete' => 0.0])), ['Sem comissão na OP', 'Sem frete na OP']);
 confere('CMV maior que a venda', rtAvisos(ped(['cmv' => 1500.0])), ['CMV maior que a venda']);
 
-echo "Casar pedido × NF-e\n";
-$peds = [ped(['pedido' => 1, 'cli' => 7, 'receita' => 500.0, 'data' => '2026-11-10']), ped(['pedido' => 2, 'cli' => 7, 'receita' => 500.0, 'data' => '2026-11-20']), ped(['pedido' => 3, 'cli' => 8, 'receita' => 300.0])];
-$nfes = [['cli' => 7, 'sem_ipi' => 500.0, 'data' => '2026-11-19'], ['cli' => 8, 'sem_ipi' => 299.0, 'data' => '2026-11-10'], ['cli' => 7, 'sem_ipi' => 500.0, 'data' => '2026-11-11']];
-$par = rtCasarNfe($peds, $nfes); ksort($par);
-confere('mais próximo primeiro, um para um, valor exato', $par, [0 => 2, 1 => 0]);
-
-echo "Totais e grupos\n";
+echo "Totais\n";
 $lista = [];
 foreach ([ped([]), ped(['pedido' => 2, 'ops' => 0, 'cmv' => 0.0, 'receita' => 200.0, 'representante' => 'S'])] as $q) { $q['avisos'] = rtAvisos($q); $lista[] = rtCalcular($q, 0.1, $p); }
 $t = rtTotais($lista, $p);
 confere('receita total inclui incompletos', $t['receita_total'], 1200.0);
 confere('resultado só dos completos', $t['resultado'], 322.5);
 confere('carga 12,75% fora da faixa', $t['carga_ok'], false);
-$g = rtAgrupar($lista, 'representante');
-confere('grupo do incompleto', [$g[1]['nome'], $g[1]['incompletos'], $g[1]['receita']], ['S', 1, 0.0]);
 
 echo $falhas ? "\n{$falhas} falha(s).\n" : "\nTodos os testes passaram.\n";
 exit($falhas ? 1 : 0);

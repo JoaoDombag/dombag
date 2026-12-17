@@ -120,7 +120,6 @@ $totalBloqueados = count(array_filter($rows, fn($r) => $r['pro_bloqueio'] === 'S
 $totalAbaixoMin  = count(array_filter($rows, fn($r) =>
     (float)$r['up_disponivel'] < (float)$r['pro_estoque_minimo'] && (float)$r['pro_estoque_minimo'] > 0));
 $valorTotalCusto = array_sum(array_column($rows, 'total_custo'));
-$valorTotalVenda = array_sum(array_column($rows, 'total_venda'));
 
 function pdfFmt(float $v, int $d = 3): string { return number_format($v, $d, ',', '.'); }
 function pdfMoney(float $v): string { return 'R$ ' . number_format($v, 2, ',', '.'); }
@@ -206,7 +205,6 @@ tr.bloqueado td { opacity:.45; }
   <div class="kpi"><div class="kpi-lbl">Abaixo do Mínimo</div><div class="kpi-val" style="color:#b45309;"><?= number_format($totalAbaixoMin, 0, ',', '.') ?></div></div>
   <div class="kpi"><div class="kpi-lbl">Bloqueados</div><div class="kpi-val" style="color:#c00;"><?= number_format($totalBloqueados, 0, ',', '.') ?></div></div>
   <div class="kpi"><div class="kpi-lbl">Total Custo</div><div class="kpi-val"><?= pdfMoney($valorTotalCusto) ?></div></div>
-  <div class="kpi"><div class="kpi-lbl">Total Venda</div><div class="kpi-val"><?= pdfMoney($valorTotalVenda) ?></div></div>
 </div>
 
 <?php if (!$erp_ok): ?>

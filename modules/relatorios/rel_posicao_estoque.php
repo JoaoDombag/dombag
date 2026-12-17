@@ -173,7 +173,6 @@ $totalAbaixoMin  = count(array_filter($rows, fn($r) =>
     (float)$r['up_disponivel'] < (float)$r['pro_estoque_minimo'] && (float)$r['pro_estoque_minimo'] > 0
 ));
 $valorTotalCusto = array_sum(array_column($rows, 'total_custo'));
-$valorTotalVenda = array_sum(array_column($rows, 'total_venda'));
 
 // ── Export CSV ────────────────────────────────────────────────────────────────
 if ($exportCsv) {
@@ -264,8 +263,8 @@ $temFiltro = $filtro_codigo || $filtro_produto || $filtro_local || $filtro_bloqu
 }
 
 /* ── KPIs ── */
-.kpi-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;flex-shrink:0;margin-bottom:14px;}
-@media(max-width:1100px){.kpi-strip{grid-template-columns:repeat(3,1fr);}}
+.kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;flex-shrink:0;margin-bottom:14px;}
+@media(max-width:1100px){.kpi-strip{grid-template-columns:repeat(2,1fr);}}
 
 /* ── Tabela ── */
 .panel-table{flex:1;min-height:0;}
@@ -398,10 +397,6 @@ tr.bloqueado td{opacity:.45;}
         <div class="kpi-mini c-teal">
           <div class="kpi-mini-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
           <div><div class="kpi-mini-val" style="font-size:14px;"><?= money($valorTotalCusto) ?></div><div class="kpi-mini-lbl">Total Custo</div></div>
-        </div>
-        <div class="kpi-mini c-blue">
-          <div class="kpi-mini-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
-          <div><div class="kpi-mini-val" style="font-size:14px;"><?= money($valorTotalVenda) ?></div><div class="kpi-mini-lbl">Total Venda</div></div>
         </div>
       </div>
 

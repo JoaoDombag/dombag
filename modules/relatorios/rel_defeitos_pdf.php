@@ -146,7 +146,7 @@ tfoot td { border: 1px solid #bbb; padding: 5px 6px; font-weight: bold; backgrou
         <tr><td colspan="9" class="empty"><?= $situacao !== '' ? 'Nenhuma peça nesta situação.' : 'Nenhum defeito nesta O.P no período.' ?></td></tr>
       <?php else: foreach (rdLinhasPorEtapa($pecas) as [$peca, $d]): ?>
         <tr>
-          <td class="nowrap"><?= rdEscape($peca['nsu']) ?></td>
+          <td class="nowrap"><?= rdEscape($peca['nsu']) ?><?= $peca['qtd'] > 1 ? '<br><span style="color:#889;font-size:8px;">lote de ' . $peca['qtd'] . ' peças</span>' : '' ?></td>
           <td class="nowrap"><?= rdEscape($peca['situacao']) ?></td>
           <td><?= rdEscape($d['etapa']) ?><?= $d['apontado_em'] !== $d['etapa'] ? '<br><span style="color:#889;font-size:8px;">apontado na ' . rdEscape($d['apontado_em']) . '</span>' : '' ?></td>
           <td><?= rdEscape($d['tipo']) ?></td>

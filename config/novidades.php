@@ -16,6 +16,14 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-17' => [
+        'titulo' => 'Defeitos por lote, Posição de Estoque e Rentabilidade só por pedido',
+        'itens'  => [
+            ['correcao', 'No detalhe da O.P do Relatório de Defeitos, o lote sem NSU agora conta a quantidade apontada (um lote de 9 conta 9 peças, e não 1), e os totais por etapa e por situação batem com a tabela.', '/relatorios/defeitos'],
+            ['melhoria', 'A Posição de Estoque (tela e PDF) não mostra mais o card Total Venda, que multiplicava o saldo pelo preço de venda do cadastro e dava um valor sem sentido para matéria-prima. O valor do estoque fica no Total Custo.', '/relatorios/posicao-estoque'],
+            ['melhoria', 'A Rentabilidade Mensal ficou só com a lista Pedidos do mês: saíram os cards e o resultado do mês, a conferência com as NF-e e as abas por representante, tipo de produto e cliente.', '/financeiro/rentabilidade'],
+        ],
+    ],
     '2026-12-15' => [
         'titulo' => 'Programação de Compras',
         'itens'  => [

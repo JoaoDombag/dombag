@@ -21,15 +21,12 @@ declare(strict_types=1);
 //               ITENS_VENDA que lá multiplica os valores pelo número de itens.
 //    Comissão = serviço 180 consumido na OP × preço de custo.
 //    Frete    = serviço 231 consumido na OP × preço de custo.
-//    NF-e     = casamento pedido × NF-e de venda autorizada por cliente + valor
-//               sem IPI em até 10 dias (a mesma regra do Assistente), porque o
-//               Yzidro não liga o pedido à nota.
+//  Só pedidos: não usa NF-e nem agrupa por representante, tipo ou cliente.
 // ══════════════════════════════════════════════════════════════════════════════
 
 const RT_EMPRESA      = 1;
 const RT_PRODUTO_COMISSAO = 180;
 const RT_PRODUTO_FRETE    = 231;
-const RT_CONCILIA_DIAS    = 10;
 const RT_PADRAO = [
     'custo_fixo'  => 420000.0,
     'imposto'     => 0.2125,
@@ -107,55 +104,8 @@ function rtAvisos(array $ped): array
         if ($ped['comissao'] <= 0) $a[] = 'Sem comissão na OP';
         if ($ped['frete'] <= 0) $a[] = 'Sem frete na OP';
     }
-    if (!$ped['devolucao'] && $ped['nfe'] === null) $a[] = 'Sem NF-e';
     if ($ped['cmv'] > 0 && $ped['receita'] > 0 && $ped['cmv'] >= $ped['receita']) $a[] = 'CMV maior que a venda';
     return $a;
-}
-
-/**
- * Casa pedidos e NF-e: mesmo cliente, mesmo valor sem IPI, até $dias de
- * distância, um para um, a data mais próxima primeiro.
- * @return array [índice do pedido => índice da NF-e]
- */
-function rtCasarNfe(array $pedidos, array $nfes, int $dias = RT_CONCILIA_DIAS): array
-{
-    $cand = [];
-    foreach ($nfes as $j => $n) {
-        foreach ($pedidos as $i => $p) {
-            if ($p['devolucao'] || $p['cli'] !== $n['cli'] || abs($p['receita'] - $n['sem_ipi']) >= 0.01) continue;
-            $d = (int) round(abs(strtotime($p['data']) - strtotime($n['data'])) / 86400);
-            if ($d <= $dias) $cand[] = [$d, $i, $j];
-        }
-    }
-    sort($cand);
-    $par = $usadoN = [];
-    foreach ($cand as [, $i, $j]) {
-        if (isset($par[$i]) || isset($usadoN[$j])) continue;
-        $par[$i] = $j;
-        $usadoN[$j] = true;
-    }
-    return $par;
-}
-
-/** Soma por grupo (representante, tipo ou cliente) só dos pedidos completos. */
-function rtAgrupar(array $pedidos, string $chave): array
-{
-    $g = [];
-    foreach ($pedidos as $p) {
-        $k = $p[$chave] !== '' ? $p[$chave] : '(sem)';
-        $g[$k] ??= ['nome' => $k, 'pedidos' => 0, 'receita' => 0.0, 'cmv' => 0.0, 'comissao' => 0.0, 'frete' => 0.0, 'imposto' => 0.0, 'mc' => 0.0, 'fixo' => 0.0, 'resultado' => 0.0, 'incompletos' => 0, 'receita_incompleta' => 0.0];
-        if ($p['incompleto']) {
-            $g[$k]['incompletos']++;
-            $g[$k]['receita_incompleta'] += $p['receita'];
-            continue;
-        }
-        $g[$k]['pedidos']++;
-        foreach (['receita', 'cmv', 'comissao', 'frete', 'imposto', 'mc', 'fixo', 'resultado'] as $c) $g[$k][$c] += $p[$c];
-    }
-    foreach ($g as &$x) $x['margem'] = $x['receita'] > 0 ? $x['resultado'] / $x['receita'] : null;
-    unset($x);
-    uasort($g, static fn ($a, $b) => $b['receita'] <=> $a['receita']);
-    return array_values($g);
 }
 
 /** Totais do mês. */
@@ -194,9 +144,8 @@ function rtDados($pg, string $mes, array $p): array
 {
     $ini = $mes . '-01';
     $fim = date('Y-m-t', strtotime($ini));
-    $d = RT_CONCILIA_DIAS;
 
-    // Pedidos finalizados no mês (e na borda, para casar com NF-e)
+    // Pedidos finalizados no mês
     $linhas = rtPg($pg, "
         SELECT V.VEN_COD_PEDIDO, V.DATA_FINALIZA::date AS DATA, V.CLI_CODIGO, V.VEN_STATUS, COALESCE(V.VEN_TOTAL, 0) AS VALOR,
                COALESCE(NULLIF(C.CLI_NOME_FANTASIA, ''), C.CLI_NOME, '') AS CLIENTE, COALESCE(TRIM(R.RE_NOME), '') AS REPRESENTANTE,
@@ -208,40 +157,20 @@ function rtDados($pg, string $mes, array $p): array
           LEFT JOIN CLIENTES C ON C.CLI_CODIGO = V.CLI_CODIGO
           LEFT JOIN REPRESENTANTES R ON R.RE_CODIGO = V.RE_CODIGO
          WHERE V.EMP_CODIGO = $1 AND V.EST_CODIGO = 14 AND V.VEN_MODELO_VENDA NOT IN (2, 3, 9, 10, 11, 12)
-           AND V.DATA_FINALIZA >= ($2::date - $d) AND V.DATA_FINALIZA < ($3::date + 1 + $d)
+           AND V.DATA_FINALIZA >= $2::date AND V.DATA_FINALIZA < ($3::date + 1)
          ORDER BY V.DATA_FINALIZA, V.VEN_COD_PEDIDO", [RT_EMPRESA, $ini, $fim]);
 
-    $todos = [];
+    $pedidos = [];
     foreach ($linhas as $l) {
         $dev = $l['ven_status'] === 'D';
-        $todos[] = [
+        $pedidos[] = [
             'pedido' => (int) $l['ven_cod_pedido'], 'data' => substr((string) $l['data'], 0, 10), 'cli' => (int) $l['cli_codigo'],
             'cliente' => trim((string) $l['cliente']), 'representante' => (string) $l['representante'],
             'tipo' => trim((string) ($l['tipo'] ?? '')), 'qtd' => (float) $l['qtd'],
             'receita' => round(($dev ? -1 : 1) * (float) $l['valor'], 2), 'devolucao' => $dev,
-            'cmv' => 0.0, 'comissao' => 0.0, 'frete' => 0.0, 'ops' => 0, 'ops_abertas' => 0, 'nfe' => null,
+            'cmv' => 0.0, 'comissao' => 0.0, 'frete' => 0.0, 'ops' => 0, 'ops_abertas' => 0,
         ];
     }
-
-    // NF-e de venda autorizadas na mesma janela
-    $nfes = array_map(static fn ($n) => [
-        'numero' => (string) $n['numero'], 'data' => substr((string) $n['data'], 0, 10), 'cli' => (int) $n['cli_codigo'],
-        'sem_ipi' => round((float) $n['sem_ipi'], 2), 'ipi' => round((float) $n['ipi'], 2), 'cliente' => trim((string) $n['cliente']),
-    ], rtPg($pg, "
-        SELECT COALESCE(N.NUMERO_NOTA_EMITIDA::text, '') AS NUMERO, N.NF_DATA_EMISSAO::date AS DATA, N.CLI_CODIGO,
-               COALESCE(N.NF_TOTAL, 0) AS SEM_IPI, COALESCE(N.TOTAL_IPI, 0) AS IPI,
-               COALESCE(NULLIF(C.CLI_NOME_FANTASIA, ''), C.CLI_NOME, '') AS CLIENTE
-          FROM NOTA N LEFT JOIN TIPO_OPERACAO TP ON TP.TO_CODIGO = N.TO_CODIGO
-          LEFT JOIN CLIENTES C ON C.CLI_CODIGO = N.CLI_CODIGO
-         WHERE N.EMP_CODIGO = $1 AND N.ENTRADA_SAIDA = 'S' AND N.NF_ESTADONFE = 100 AND TP.TO_DESCRICAO ILIKE 'VENDA%'
-           AND N.NF_DATA_EMISSAO >= ($2::date - $d) AND N.NF_DATA_EMISSAO < ($3::date + 1 + $d)", [RT_EMPRESA, $ini, $fim]));
-    foreach (rtCasarNfe($todos, $nfes) as $i => $j) $todos[$i]['nfe'] = $nfes[$j];
-
-    // Só os pedidos do mês daqui em diante
-    $pedidos = array_values(array_filter($todos, static fn ($x) => $x['data'] >= $ini && $x['data'] <= $fim));
-    $nfesMes = array_values(array_filter($nfes, static fn ($n) => $n['data'] >= $ini && $n['data'] <= $fim));
-    $casadasMes = [];
-    foreach ($todos as $x) if ($x['nfe'] && $x['nfe']['data'] >= $ini && $x['nfe']['data'] <= $fim) $casadasMes[$x['nfe']['numero']] = true;
 
     // Consumo das OPs dos pedidos do mês
     if ($pedidos) {
@@ -298,27 +227,17 @@ function rtDados($pg, string $mes, array $p): array
     unset($x);
     usort($pedidos, static fn ($a, $b) => [$a['incompleto'] === '' ? 0 : 1, $a['margem'] ?? 0] <=> [$b['incompleto'] === '' ? 0 : 1, $b['margem'] ?? 0]);
 
-    $nfeSemPedido = array_values(array_filter($nfesMes, static fn ($n) => !isset($casadasMes[$n['numero']])));
-
     return [
         'mes'       => $mes,
         'taxa_fixo' => $taxaFixo,
         'pedidos'   => $pedidos,
         'totais'    => rtTotais($pedidos, $p),
-        'por_rep'   => rtAgrupar($pedidos, 'representante'),
-        'por_tipo'  => rtAgrupar($pedidos, 'tipo'),
-        'por_cli'   => rtAgrupar($pedidos, 'cliente'),
         'fontes'    => [
             'historico'      => round($receitaMes, 2),
             'historico_n'    => count($pedidos),
             'com_op'         => round(array_sum(array_map(static fn ($x) => $x['ops'] ? $x['receita'] : 0, $pedidos)), 2),
             'com_op_n'       => count(array_filter($pedidos, static fn ($x) => $x['ops'] > 0)),
             'cmv'            => round(array_sum(array_column($pedidos, 'cmv')), 2),
-            'nfe_sem_ipi'    => round(array_sum(array_column($nfesMes, 'sem_ipi')), 2),
-            'nfe_ipi'        => round(array_sum(array_column($nfesMes, 'ipi')), 2),
-            'nfe_n'          => count($nfesMes),
-            'pedido_sem_nfe' => count(array_filter($pedidos, static fn ($x) => !$x['devolucao'] && $x['nfe'] === null)),
-            'nfe_sem_pedido' => $nfeSemPedido,
         ],
     ];
 }
