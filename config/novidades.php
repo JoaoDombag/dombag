@@ -16,6 +16,13 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-18' => [
+        'titulo' => 'Reunião de Planejamento: remover pedido e linha na cor da etapa',
+        'itens'  => [
+            ['melhoria', 'Na Reunião de Planejamento, o novo botão "Remover do planejamento" tira da programação um pedido adicionado por engano. Os dias dele no Agendamento de Produção também saem, e o pedido volta para a lista de pedidos que podem ser adicionados. Nada muda no ERP. Para pedido que terminou de produzir, continue usando "Marcar como Finalizado".', '/pcp/reuniao'],
+            ['melhoria', 'Na Reunião de Planejamento, a linha inteira de cada pedido fica com o fundo na cor da etapa de produção, para ver a etapa de longe. A faixa verde (Big Bag) e roxa (Sacaria) continua na ponta esquerda da linha.', '/pcp/reuniao'],
+        ],
+    ],
     '2026-12-17.3' => [
         'titulo' => 'Dashboard de Vendas e WhatsApp do vendedor',
         'itens'  => [
