@@ -16,6 +16,12 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-18.2' => [
+        'titulo' => 'Precificação 2027 de sacaria e big bag',
+        'itens'  => [
+            ['novo', 'Nova tela Precificação 2027, no menu Financeiro, só para administradores. Você monta a sacaria ou o big bag, informa a compra, a venda (normal ou SUFRAMA), o IPI, a comissão, o frete e a margem, e sai o preço de 2027 com a CBS e o IBS por fora e o ICMS por dentro. A tela mostra a memória da nota, o crédito × débito, a simulação de IPI, o preço mínimo para o preço que o cliente propõe e o texto pronto para explicar os impostos ao cliente. É a mesma calculadora do site da Alessa, agora com os custos lidos direto do Yzidro (estoque e últimas notas de entrada da DON CASCO), o consumo real das OPs e o último orçamento salvo no seu usuário. No big bag, a ficha técnica do cliente em PDF ou foto preenche as medidas com a IA do sistema.', '/financeiro/precificacao'],
+        ],
+    ],
     '2026-12-18' => [
         'titulo' => 'Reunião de Planejamento: remover pedido e linha na cor da etapa',
         'itens'  => [

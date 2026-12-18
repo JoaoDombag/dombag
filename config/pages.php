@@ -181,6 +181,7 @@ $DOMBAG_PAGINAS = [
     ['href' => '/financeiro/conciliacao-bancaria', 'label' => 'Conciliação Bancária', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],
     ['href' => '/financeiro/projecao-fiscal', 'label' => 'Projeção Fiscal', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],
     ['href' => '/financeiro/rentabilidade', 'label' => 'Rentabilidade Mensal', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/financeiro/precificacao', 'label' => 'Precificação 2027', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],
     ['href' => '/financeiro/conferencia-pagamentos', 'label' => 'Conferência de Pagamentos', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],
 
     // ── Cadastros ───────────────────────────────────────────────────────────────
