@@ -16,6 +16,15 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-21.3' => [
+        'titulo' => 'Precificação 2027: ficha técnica do produto',
+        'itens'  => [
+            ['novo', 'Na Precificação 2027, o desenho do produto ganhou o modo Técnico: vista frontal cotada em cm, com largura, altura, válvulas, saia e alças, e cada peça numerada e explicada (tecido e gramatura do corpo, fundo e tampa, válvulas, flap, alças, cadarço, passador de lacre, porta-documento, liner e impressão). O botão Ilustração volta para o desenho colorido.', '/financeiro/precificacao'],
+            ['novo', 'Nova aba Ficha técnica na Precificação 2027: uma folha para imprimir ou salvar em PDF com vista frontal e superior cotadas, tabelas de dimensões, tecidos, fechamento, alças, desempenho (capacidade, fator de segurança e carga de ruptura), liner, impressão e consumo de material por unidade. O bloco Especificação técnica, no cartão Produto, recebe as medidas que a ficha do cliente pede; o que ficar em branco sai estimado, marcado com *.', '/financeiro/precificacao'],
+            ['melhoria', 'Com liner, o desenho do bag mostra o plástico saindo pela boca, pela saia ou pelas válvulas.', '/financeiro/precificacao'],
+            ['melhoria', 'Ao sair da Precificação 2027 e voltar, a tela abre na mesma aba, na mesma altura da página e com o orçamento como você deixou, mesmo que tenha saído logo depois de mudar um campo.', '/financeiro/precificacao'],
+        ],
+    ],
     '2026-12-21.2' => [
         'titulo' => 'Precificação 2027: nome do produto e KPIs no topo',
         'itens'  => [

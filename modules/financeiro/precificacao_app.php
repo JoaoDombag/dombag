@@ -51,7 +51,7 @@ addEventListener('message', function (e) { if (e.origin === location.origin && e
 <header><div class="wrap top">
   <div class="hero" id="hero"></div>
 </div></header>
-<nav><div class="wrap"><a href="#calculadora" data-t="calculadora">Calculadora</a><a href="#nf" data-t="nf">Compra 2026 × 2027</a><a href="#mo" data-t="mo">Mão de obra</a><a href="#estoque" data-t="estoque">Estoque</a><a href="#parametros" data-t="parametros">Parâmetros</a><a href="#metodologia" data-t="metodologia">Metodologia e validação</a></div></nav>
+<nav><div class="wrap"><a href="#calculadora" data-t="calculadora">Calculadora</a><a href="#ficha" data-t="ficha">Ficha técnica</a><a href="#nf" data-t="nf">Compra 2026 × 2027</a><a href="#mo" data-t="mo">Mão de obra</a><a href="#estoque" data-t="estoque">Estoque</a><a href="#parametros" data-t="parametros">Parâmetros</a><a href="#metodologia" data-t="metodologia">Metodologia e validação</a></div></nav>
 <main class="wrap">
 
 <section id="v-calculadora">
@@ -62,11 +62,9 @@ addEventListener('message', function (e) { if (e.origin === location.origin && e
     <div class="f">
       <div class="w"><label>Tipo</label><div class="seg" data-seg="tipo"><button data-v="sacaria">Sacaria</button><button data-v="bigbag">Big Bag</button></div></div>
       <div><label for="qtd">Quantidade do pedido</label><input id="qtd" data-k="qtd" type="number" min="1" step="1"></div>
-    </div>
-    <div class="nome-prod">
-      <label for="pNome">Nome do produto</label>
+      <div class="w"><label for="pNome">Nome do produto</label>
       <textarea id="pNome" rows="2" autocomplete="off" spellcheck="false" placeholder="Ex.: Big bag CDB6 90x90x150 laminado 190g, 4 alças azuis de 1 m 1,5 t, liner, impressão 1 cor azul"></textarea>
-      <p class="hint">Escreva o produto: tipo, medidas, gramatura, tecido e cor, tampa, saia, válvulas, alças (quantidade, cor, metros e toneladas), cadarço, liner e impressão são preenchidos sozinhos e o desenho acompanha. Esse nome vai no texto para o cliente. Os campos abaixo continuam editáveis.</p>
+      <p class="hint">Os campos abaixo se preenchem pelo nome e continuam editáveis. Esse nome vai no texto para o cliente.</p></div>
     </div>
     <div id="fSac" class="f" style="margin-top:10px">
       <div><label for="sL">Largura (cm)</label><input id="sL" data-k="sac.largura" type="number" step="1"></div>
@@ -81,6 +79,14 @@ addEventListener('message', function (e) { if (e.origin === location.origin && e
       <p class="hint w" data-if="sac.liner">O preço 2027 do liner (com ICMS ou líquido) vai na tabela "Compra e custo", ao lado do resultado.</p>
       <div><label for="sCo">Nº de cores (impressão)</label><input id="sCo" data-k="sac.cores" type="number" min="0" step="1"></div>
       <div><label for="sOu">Outros insumos 2026 (R$/un)</label><input id="sOu" data-k="sac.outros" type="number" step="0.001"></div>
+      <details class="w esp" id="espSac"><summary>Especificação técnica <span class="hint">(opcional)</span></summary>
+        <div class="f">
+          <div><label for="eSCap">Capacidade (kg)</label><input id="eSCap" data-k="sac.capKg" type="number" step="1" min="0" placeholder="não informado"></div>
+          <div><label for="eSFa">Faces impressas</label><input id="eSFa" data-k="sac.impFaces" data-est="faces" type="number" step="1" min="0" max="2"></div>
+          <div class="w"><label for="eSFu">Fundo</label><input id="eSFu" data-k="sac.costuraFundo" data-est="fundo" type="text"></div>
+          <div class="w"><label for="eSObs">Observações técnicas (uma por linha)</label><textarea id="eSObs" data-k="sac.obsTec" rows="2"></textarea></div>
+        </div>
+      </details>
       <div class="w"><label class="ck"><input type="checkbox" data-k="sac.costura20">Alça/cordão costurado pelas costureiras (2.0 Mercado Livre)</label></div>
       <div><label for="sMo">Mão de obra (R$/un) – em branco = automática</label><input id="sMo" data-k="sac.moManual" type="number" step="0.001" placeholder="automática"></div>
     </div>
@@ -114,6 +120,26 @@ addEventListener('message', function (e) { if (e.origin === location.origin && e
       <div data-if="bag.liner"><label for="bMi">Gramatura do liner (micra, mm)</label><input id="bMi" data-k="bag.micra" type="number" step="0.001" list="micras"></div>
       <div data-if="bag.liner"><label for="bPL">Preço do liner 2026 (R$/kg)</label><input id="bPL" data-k="bag.precoLiner" type="number" step="0.01"></div>
       <p class="hint w" data-if="bag.liner">O preço 2027 do liner (com ICMS ou líquido) vai na tabela "Compra e custo", ao lado do resultado.</p>
+      <details class="w esp" id="espBag"><summary>Especificação técnica <span class="hint">(opcional: o que ficar em branco sai estimado na ficha)</span></summary>
+        <div class="f">
+          <div><label for="eCap">Capacidade nominal (kg)</label><input id="eCap" data-k="bag.capKg" data-est="capKg" type="number" step="50" min="0"></div>
+          <div><label for="eFat">Fator de segurança</label><select id="eFat" data-k="bag.fator"><option value="">5:1 (padrão)</option><option>5:1</option><option>6:1</option><option>8:1</option></select></div>
+          <div><label for="eEmp">Empilhamento (bags)</label><input id="eEmp" data-k="bag.empilha" type="number" step="1" min="0" placeholder="não informado"></div>
+          <div data-if="bag.valvSup"><label for="eVsD">Válvula superior: Ø × altura (cm)</label><div class="par"><input id="eVsD" data-k="bag.vsDiam" data-est="vsDiam" type="number" step="1" min="0" aria-label="Diâmetro da válvula superior"><input data-k="bag.vsAlt" data-est="vsAlt" type="number" step="1" min="0" aria-label="Altura da válvula superior"></div></div>
+          <div data-if="bag.valvInf"><label for="eViD">Válvula inferior: Ø × altura (cm)</label><div class="par"><input id="eViD" data-k="bag.viDiam" data-est="viDiam" type="number" step="1" min="0" aria-label="Diâmetro da válvula inferior"><input data-k="bag.viAlt" data-est="viAlt" type="number" step="1" min="0" aria-label="Altura da válvula inferior"></div></div>
+          <div data-if="bag.saia"><label for="eSaia">Altura da saia (cm)</label><input id="eSaia" data-k="bag.saiaAlt" data-est="saiaAlt" type="number" step="1" min="0"></div>
+          <div><label for="eAL">Alça: altura livre do laço (cm)</label><input id="eAL" data-k="bag.alcaLivre" data-est="alcaLivre" type="number" step="1" min="0"></div>
+          <div><label for="eAW">Alça: largura da fita (cm)</label><input id="eAW" data-k="bag.alcaLarg" data-est="alcaLarg" type="number" step="0.5" min="0"></div>
+          <div><label for="eAF">Alça: costura no corpo (cm)</label><input id="eAF" data-k="bag.alcaFix" data-est="alcaFix" type="number" step="1" min="0"></div>
+          <div><label for="eFa">Faces impressas</label><input id="eFa" data-k="bag.impFaces" data-est="faces" type="number" step="1" min="0" max="4"></div>
+          <div><label class="ck"><input type="checkbox" data-k="bag.alcaReforco">Alças com reforço</label></div>
+          <div><label class="ck"><input type="checkbox" data-k="bag.passador">Passador de lacre</label></div>
+          <div><label class="ck"><input type="checkbox" data-k="bag.portaDoc">Porta-documento</label></div>
+          <div><label class="ck"><input type="checkbox" data-k="bag.uv">Aditivo anti-UV</label></div>
+          <div class="w"><label for="eObs">Observações técnicas (uma por linha)</label><textarea id="eObs" data-k="bag.obsTec" rows="2" placeholder="ex.: laudo de ensaio de queda; fardos de 25 bags"></textarea></div>
+          <p class="hint w">Esses campos vão para o desenho e para a aba Ficha técnica; não mudam o custo. Exigência com custo (UV, reforço, porta-documento) entra em "Outros insumos".</p>
+        </div>
+      </details>
       <div class="w"><label for="bImp">Impressão (descrição para o orçamento)</label><input id="bImp" data-k="bag.impressao" type="text" placeholder="ex.: 1 cor, frente e verso"></div>
       <div><label for="bOu">Outros insumos 2026 (R$/bag)</label><input id="bOu" data-k="bag.outros" type="number" step="0.01"></div>
       <div><label for="bMo">Mão de obra (R$/bag) – em branco = automática</label><input id="bMo" data-k="bag.mo" type="number" step="0.01" placeholder="automática"></div>
@@ -157,13 +183,20 @@ addEventListener('message', function (e) { if (e.origin === location.origin && e
   </div>
 </div>
 
-<aside class="dz-col"><div class="card dz-card" id="dzCard"><h2>Desenho do produto</h2><div class="dz" id="dz"></div><ul class="dz-itens" id="dzItens"></ul><p class="hint">Ilustração: o corpo segue as medidas; cores, alças, válvulas, liner e impressão acompanham o que você escolhe.</p></div></aside>
+<aside class="dz-col"><div class="card dz-card" id="dzCard"><h2>Desenho do produto</h2>
+  <div class="dz-modo noprint"><div class="seg" role="group" aria-label="Tipo de desenho"><button type="button" data-dz="tec">Técnico</button><button type="button" data-dz="ilu">Ilustração</button></div><a href="#ficha" class="dz-ficha">Ficha técnica completa →</a></div>
+  <div class="dz" id="dz"></div><ul class="dz-itens" id="dzItens"></ul>
+  <p class="hint" id="dzNota"></p></div></aside>
 <div id="out"></div>
 <div class="dz-pip" id="dzPip" hidden aria-hidden="true"></div><datalist id="cores"><option>Branco</option><option>Bege</option><option>Carijó</option><option>Transparente</option><option>Preto</option><option>Azul</option><option>Verde</option></datalist>
 <datalist id="micras"><option value="0.006"><option value="0.007"><option value="0.008"><option value="0.009"><option value="0.010"><option value="0.012"><option value="0.015"><option value="0.017"><option value="0.020"></datalist>
 </div>
 </section>
 
+<section id="v-ficha" hidden>
+  <div class="ficha-acoes noprint"><button type="button" class="btn" id="fichaImprimir">Imprimir ou salvar em PDF</button><span class="hint">Os valores com * foram estimados: preencha a "Especificação técnica" no cartão Produto para trocar pelo valor do cliente.</span></div>
+  <div id="fichaout"></div>
+</section>
 <section id="v-nf" hidden><div id="nfout"></div></section>
 
 <section id="v-mo" hidden><div id="moout"></div></section>
@@ -286,6 +319,7 @@ Custo líquido 2026 = P26 × (1 − i − 9,25% × (1 − i)) = P26 × 0,7986 co
 <script type="module" src="<?= htmlspecialchars($pzV('/public/js/precificacao/pdf.min.js')) ?>"></script>
 <script src="<?= htmlspecialchars($pzV('/public/js/precificacao/motor.js')) ?>"></script>
 <script src="<?= htmlspecialchars($pzV('/public/js/precificacao/desenho.js')) ?>"></script>
+<script src="<?= htmlspecialchars($pzV('/public/js/precificacao/ficha.js')) ?>"></script>
 <script src="<?= htmlspecialchars($pzV('/public/js/precificacao/nome.js')) ?>"></script>
 <script src="<?= htmlspecialchars($pzV('/public/js/precificacao/app.js')) ?>"></script>
 </body>

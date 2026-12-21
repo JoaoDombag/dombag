@@ -152,10 +152,37 @@ document.addEventListener('input', e => {
 // enquanto você mexe no cartão Produto e o desenho grande saiu da tela.
 function desenhar() {
   if (typeof window.desenhoProduto !== 'function' || !$('#dz')) return;
-  const d = window.desenhoProduto(S, 'dz'), p = window.desenhoProduto(S, 'dzp');
-  $('#dz').innerHTML = d.svg; $('#dzItens').innerHTML = d.itens.map(t => `<li>${esc(t)}</li>`).join('');
-  $('#dzPip').innerHTML = p.svg;
+  const tec = S.dzModo !== 'ilu' && typeof window.fichaDesenho === 'function';
+  $$('[data-dz]').forEach(b => b.classList.toggle('on', b.dataset.dz === (tec ? 'tec' : 'ilu')));
+  if (tec) {
+    const d = window.fichaDesenho(S, 'dzt', { compacto: true });
+    $('#dz').innerHTML = d.svg; $('#dz').classList.add('dz-tec');
+    $('#dzItens').innerHTML = d.itens.map(([n, t]) => `<li><span class="ft-num">${esc(n)}</span>${esc(t)}</li>`).join('');
+    $('#dzNota').textContent = 'Desenho técnico em cm, sem escala. Valores com * são estimados: preencha a "Especificação técnica" para trocar pelos do cliente.';
+  } else {
+    const d = window.desenhoProduto(S, 'dz');
+    $('#dz').innerHTML = d.svg; $('#dz').classList.remove('dz-tec');
+    $('#dzItens').innerHTML = d.itens.map(t => `<li>${esc(t)}</li>`).join('');
+    $('#dzNota').textContent = 'Ilustração: o corpo segue as medidas; cores, alças, válvulas, liner e impressão acompanham o que você escolhe.';
+  }
+  $('#dzPip').innerHTML = window.desenhoProduto(S, 'dzp').svg;
+  // Campos da especificação em branco mostram o valor estimado
+  if (typeof window.fichaEspec === 'function') {
+    const E = window.fichaEspec(S);
+    $$('[data-est]').forEach(el => { const v = E.e[el.dataset.est]; el.placeholder = E.est.has(el.dataset.est) && v != null ? String(v).replace('.', ',') + ' (estimado)' : (el.placeholder && !/estimado/.test(el.placeholder) ? el.placeholder : ''); });
+  }
+  if (rotaAtual() === 'ficha') renderFicha();
 }
+function renderFicha() {
+  const el = $('#fichaout'); if (!el || typeof window.fichaTecnicaHTML !== 'function') return;
+  let r = null; try { r = calcular(S, P); } catch (e) { /* a ficha sai sem o consumo */ }
+  el.innerHTML = window.fichaTecnicaHTML(S, r, { nome: descProduto(), qtd: S.qtd, ref: S.ficha && S.ficha.ref, obs: (S.ficha && S.ficha.obs) || [] });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-dz]');
+  if (b) { S.dzModo = b.dataset.dz; desenhar(); LS('dbp27.state.v7', S); agendarSalvar(); return; }
+  if (e.target.id === 'fichaImprimir') window.print();
+});
 (function () {
   const pip = $('#dzPip'), card = $('#dzCard'), prod = $('#fBag') && $('#fBag').closest('.card');
   if (!pip || !card || !prod || !('IntersectionObserver' in window)) return;
@@ -799,7 +826,10 @@ function apCard(r) {
 // ---------- abas ----------
 function route() {
   const h = (location.hash || '#calculadora').slice(1);
-  const v = ['calculadora', 'nf', 'mo', 'estoque', 'parametros', 'metodologia'].includes(h) ? h : 'calculadora';
+  const v = ['calculadora', 'ficha', 'nf', 'mo', 'estoque', 'parametros', 'metodologia'].includes(h) ? h : 'calculadora';
+  document.body.classList.toggle('rota-ficha', v === 'ficha');
+  if (v === 'ficha') renderFicha();
+  guardarTela();
   $$('main > section').forEach(s => s.hidden = s.id !== 'v-' + v);
   $$('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === v));
   if (v === 'parametros') renderPar();
@@ -807,8 +837,25 @@ function route() {
   if (v === 'mo') renderMO();
   if (v === 'estoque') renderEst();
 }
+// ---------- Volta como você deixou: aba, rolagem e blocos abertos ----------
+let telaPronta = false;
+function guardarTela() {
+  if (!telaPronta) return;
+  LS('dbp27.tela.v1', { aba: rotaAtual(), y: Math.round(window.scrollY || 0), abertos: $$('details[id]').filter(d => d.open).map(d => d.id) });
+}
+function voltarTela() {
+  const t = LS('dbp27.tela.v1') || {};
+  if (!location.hash && t.aba && t.aba !== 'calculadora') history.replaceState(null, '', '#' + t.aba);
+  (t.abertos || []).forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
+  return t;
+}
+const telaSalva = voltarTela();
 window.addEventListener('hashchange', route);
 fillSelects(); toDom(); render(); route();
+requestAnimationFrame(() => { if (telaSalva.y) window.scrollTo(0, telaSalva.y); telaPronta = true; });
+let rolT = null;
+window.addEventListener('scroll', () => { clearTimeout(rolT); rolT = setTimeout(guardarTela, 250); }, { passive: true });
+document.addEventListener('toggle', e => { if (e.target.tagName === 'DETAILS') guardarTela(); }, true);
 
 // ---------- Ficha técnica do cliente (Big Bag) ----------
 // Lê o PDF (texto; se for escaneado, a imagem das páginas) ou a foto e pede ao Claude
@@ -872,6 +919,14 @@ Campos:
 - cadarco: metros de cadarço por bag (some todos: válvula superior, inferior, flap, alça de segurança). Se a ficha só citar os cadarços sem comprimento, estime 1,0 m para cada amarração de válvula/flap e 0,3 m para alça de segurança, e marque "cadarco" em estimados.
 - liner: true se tiver liner/saco interno. micra: espessura do liner em mm (ex.: 80 micras -> 0.08) ou null.
 - impressao: texto curto da impressão (nº de cores, frente/verso, o que vai impresso), ou "" se não tiver.
+- impFaces: nº de faces impressas (1 a 4) ou null.
+- capKg: capacidade nominal / carga de trabalho (SWL) em kg, ou null.
+- fator: fator de segurança no formato "5:1", "6:1"... ou null.
+- empilha: nº de bags no empilhamento, ou null.
+- vsDiam, vsAlt: diâmetro e altura da válvula superior em cm, ou null. viDiam, viAlt: o mesmo da válvula inferior.
+- saiaAlt: altura da saia em cm, ou null.
+- alcaLivre: altura livre do laço da alça em cm; alcaLarg: largura da fita da alça em cm; alcaFix: comprimento costurado no corpo em cm; null se não disser.
+- alcaReforco, passador (passador/porta-lacre), portaDoc (porta-documento/envelope), uv (aditivo ultravioleta): true ou false.
 - cliente: nome da empresa cliente, se aparecer.
 - ref: identificação da ficha (número, revisão, data), curta.
 - observacoes: lista curta (até 6) de exigências que mexem no custo e não cabem nos campos (fator de segurança, aditivo UV, laudos, embalagem/fardos, tinta grau alimentício, peso mínimo etc.).
@@ -904,10 +959,19 @@ function fichaRegex(t) {
   if (/UV|ultravioleta/i.test(t)) o.observacoes.push('Tecido aditivado contra UV');
   m = /Fator de Seguran[çc]a\s*([\d:x]+)/i.exec(t); if (m) o.observacoes.push('Fator de segurança ' + m[1]);
   if (/grau aliment/i.test(t)) o.observacoes.push('Tinta grau alimentício');
-  if (/Frente e Verso/i.test(t)) o.impressao = 'frente e verso';
+  if (/Frente e Verso/i.test(t)) { o.impressao = 'frente e verso'; o.impFaces = 2; }
+  m = /(?:Capacidade|Carga de trabalho|SWL)[^\d]{0,40}(\d{1,2}\.?\d{3}|\d{3,4})\s*kg/i.exec(t); if (m) o.capKg = +m[1].replace('.', '');
+  m = /Fator de Seguran[çc]a\D{0,10}(\d+)\s*:\s*1/i.exec(t); if (m) o.fator = m[1] + ':1';
+  m = /Empilhamento\D{0,20}(\d+)/i.exec(t); if (m) o.empilha = +m[1];
+  m = /v[áa]lvula superior[\s\S]{0,160}?(\d+)\s*cm\s*x\s*(\d+)\s*cm/i.exec(t); if (m) { o.vsDiam = +m[1]; o.vsAlt = +m[2]; }
+  m = /v[áa]lvula inferior[\s\S]{0,160}?(\d+)\s*cm\s*x\s*(\d+)\s*cm/i.exec(t); if (m) { o.viDiam = +m[1]; o.viAlt = +m[2]; }
+  m = /altura livre[\s\S]{0,30}?(\d+)\s*cm/i.exec(t); if (m) o.alcaLivre = +m[1];
+  o.passador = /passador|porta.?lacre/i.test(t); o.portaDoc = /porta.?documento|envelope/i.test(t); o.uv = /\bUV\b|ultravioleta/i.test(t);
   return o;
 }
-const CAMPOS_FICHA = { tecido: 'tecido do corpo', tecidoFundo: 'tecido do fundo', tecidoTampa: 'tecido da tampa', cor: 'cor', corAlca: 'cor da alça', largura: 'largura', comprimento: 'comprimento', altura: 'altura', gramatura: 'gramatura do corpo', gramFundo: 'gramatura do fundo', gramTampa: 'gramatura da tampa', travado: 'travado', tampa: 'tampa', valvSup: 'válvula superior', valvInf: 'válvula inferior', saia: 'saia', alca: 'alça', nAlcas: 'nº de alças', metrosAlca: 'metros de alça', cadarco: 'cadarço', liner: 'liner', micra: 'micra do liner', impressao: 'impressão' };
+const CAMPOS_FICHA = { tecido: 'tecido do corpo', tecidoFundo: 'tecido do fundo', tecidoTampa: 'tecido da tampa', cor: 'cor', corAlca: 'cor da alça', largura: 'largura', comprimento: 'comprimento', altura: 'altura', gramatura: 'gramatura do corpo', gramFundo: 'gramatura do fundo', gramTampa: 'gramatura da tampa', travado: 'travado', tampa: 'tampa', valvSup: 'válvula superior', valvInf: 'válvula inferior', saia: 'saia', alca: 'alça', nAlcas: 'nº de alças', metrosAlca: 'metros de alça', cadarco: 'cadarço', liner: 'liner', micra: 'micra do liner', impressao: 'impressão',
+  capKg: 'capacidade', fator: 'fator de segurança', empilha: 'empilhamento', vsDiam: 'Ø da válvula superior', vsAlt: 'altura da válvula superior', viDiam: 'Ø da válvula inferior', viAlt: 'altura da válvula inferior',
+  saiaAlt: 'altura da saia', alcaLivre: 'altura livre da alça', alcaLarg: 'largura da alça', alcaFix: 'costura da alça', alcaReforco: 'reforço das alças', passador: 'passador de lacre', portaDoc: 'porta-documento', uv: 'anti-UV', impFaces: 'faces impressas' };
 function aplicarFicha(o, arquivo, via) {
   const b = S.bag, mudou = [];
   const ok = (k, v) => v !== null && v !== undefined && !(typeof v === 'number' && !isFinite(v));
@@ -918,6 +982,9 @@ function aplicarFicha(o, arquivo, via) {
     if (k === 'alca') { v = String(v); if (!ALCAS().includes(v)) return; }
     if (['valvSup', 'valvInf', 'saia'].includes(k) && !['', 'Normal', 'HB'].includes(v)) return;
     if (['largura', 'comprimento', 'altura'].includes(k) && (v <= 0 || v > 5)) return;
+    if (['capKg', 'empilha', 'vsDiam', 'vsAlt', 'viDiam', 'viAlt', 'saiaAlt', 'alcaLivre', 'alcaLarg', 'alcaFix', 'impFaces'].includes(k) && !(+v > 0)) return;
+    if (k === 'fator' && !/^\d+:1$/.test(String(v))) return;
+    if (['alcaReforco', 'passador', 'portaDoc', 'uv'].includes(k) && typeof v !== 'boolean') return;
     b[k] = v; mudou.push(k);
   });
   if (o.liner === false) b.liner = false;
@@ -965,6 +1032,8 @@ function estadoJSON() { const c = Object.assign({}, S); delete c.yz; delete c._e
 function agendarSalvar() {
   const j = estadoJSON();
   if (j === ultimoSalvo) return;
+  // a mudança fica com a hora de agora no navegador, para não ser trocada por uma versão mais velha da conta ao voltar
+  if (dbPronto) { S._em = Date.now(); LS('dbp27.state.v7', S); }
   clearTimeout(salvarT);
   salvarT = setTimeout(async () => {
     const j2 = estadoJSON(); if (j2 === ultimoSalvo) return;
@@ -974,6 +1043,20 @@ function agendarSalvar() {
     catch (e) { /* fica no navegador; tenta de novo na próxima mudança */ }
   }, 1500);
 }
+// Ao sair da tela (trocar de menu, fechar a aba), envia na hora o que ainda não foi salvo na conta
+function salvarJa() {
+  guardarTela();
+  if (!dbPronto) return;
+  const j = estadoJSON(); if (j === ultimoSalvo) return;
+  clearTimeout(salvarT);
+  S._em = S._em || Date.now(); LS('dbp27.state.v7', S); LS('dbp27.params.v4', P);
+  try {
+    fetch(PZ.api + '?acao=estado', { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-PZ-Token': PZ.token },
+      body: JSON.stringify({ S: j, P: JSON.stringify(P), em: S._em }) }).then(r => { if (r.ok) ultimoSalvo = j; }).catch(() => {});
+  } catch (e) { /* fica no navegador */ }
+}
+window.addEventListener('pagehide', salvarJa);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') salvarJa(); });
 function salvoTxt() { return salvoEm ? `Orçamento salvo na sua conta às ${salvoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} de ${salvoEm.toLocaleDateString('pt-BR')}` : (dbPronto ? 'Orçamento salvo na sua conta' : 'Orçamento salvo neste navegador'); }
 (async () => {
   try {

@@ -58,8 +58,30 @@
       : '';
     return `<defs>${tecido}${alca}${tinta}
       <linearGradient id="${id}-brilho" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="${id}-plast" x1="0" x2="1"><stop offset="0" stop-color="#cfe3ec" stop-opacity=".8"/><stop offset=".3" stop-color="#ffffff" stop-opacity=".92"/><stop offset=".55" stop-color="#d9ebf2" stop-opacity=".72"/><stop offset=".78" stop-color="#ffffff" stop-opacity=".85"/><stop offset="1" stop-color="#b7d5e2" stop-opacity=".85"/></linearGradient>
       <radialGradient id="${id}-chao"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
     </defs>`;
+  }
+
+  // Liner: folha de plástico translúcida saindo de uma boca centrada em (cx, by).
+  // sentido -1 sobe (topo, válvula superior, saia); +1 desce (válvula inferior).
+  function plastico(cx, by, w, h, id, sentido) {
+    const k = sentido || -1, t = by + k * h, x0 = cx - w / 2, x1 = cx + w / 2, P = (x, y) => f1(x) + ',' + f1(y);
+    const borda = [[x0 + w * 0.06, t + k * -h * 0.02], [cx - w * 0.26, t + k * h * 0.16], [cx - w * 0.1, t - k * h * 0.08], [cx + w * 0.08, t + k * h * 0.14],
+      [cx + w * 0.24, t - k * h * 0.04], [x1 - w * 0.06, t + k * h * 0.1]];
+    let d = `M${P(x0, by)} C${P(x0 - w * 0.14, by + k * h * 0.4)} ${P(x0 - w * 0.06, t + k * h * 0.25)} ${P(borda[0][0], borda[0][1])}`;
+    for (let i = 1; i < borda.length; i++) {
+      const a = borda[i - 1], b = borda[i];
+      d += ` Q${P((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + k * h * (i % 2 ? -0.12 : 0.1))} ${P(b[0], b[1])}`;
+    }
+    d += ` C${P(x1 + w * 0.08, t + k * h * 0.3)} ${P(x1 + w * 0.14, by + k * h * 0.45)} ${P(x1, by)} Z`;
+    const vincos = [0.22, 0.45, 0.68, 0.84].map((f, i) => {
+      const x = x0 + w * f, xt = x + (i % 2 ? -1 : 1) * w * 0.05;
+      return `M${P(x, by + k * -2)} Q${P(x + w * 0.04, by + k * h * 0.5)} ${P(xt, t + k * h * 0.12)}`;
+    }).join(' ');
+    return `<g class="dz-liner"><path d="${d}" fill="url(#${id}-plast)" stroke="#8fbfd3" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="${vincos}" fill="none" stroke="#9cc8da" stroke-width=".9" opacity=".8"/>
+      <path d="M${P(x0 + w * 0.14, by + k * -3)} Q${P(x0 + w * 0.1, by + k * h * 0.5)} ${P(x0 + w * 0.18, t + k * h * 0.2)}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/></g>`;
   }
 
   // Alça em laço: sai de dois pontos da costura do canto e sobe em "U".
@@ -131,6 +153,7 @@
       const w = (b.valvInf === 'HB' ? 0.4 : 0.32) * s, h = (b.valvInf === 'HB' ? 0.5 : 0.38) * s;
       const cx = x0 + Lw / 2 + dx * 0.5, cy = y0 - dy * 0.5;
       p += bico(cx, cy - 4, w, h, cor, 1, +b.cadarco > 0);
+      if (b.liner) p += plastico(cx, cy - 4 + h - 2, w * 0.95, Math.max(16, 0.14 * s), id, 1);
       p += `<path d="M${f1(cx - w * 0.9)},${f1(cy + h * 0.25)} l${f1(w * 1.8)},0 l${f1(-w * 0.25)},${f1(h * 0.35)} l${f1(-w * 1.3)},0 Z" fill="url(#ID-tec)" stroke="var(--dz-linha)" stroke-width="1" opacity=".9"/>`;
     }
     p += `<path d="${lado}" fill="url(#ID-tec)" stroke="var(--dz-linha)" stroke-width="1.4"/><path d="${lado}" fill="#000" fill-opacity=".16"/>`;
@@ -150,7 +173,10 @@
       const ins = q => [q[0] + (cTopo[0] - q[0]) * i * 2, q[1] + (cTopo[1] - q[1]) * i * 2];
       p += `<path d="${topo}" fill="url(#ID-tec)" stroke="var(--dz-linha)" stroke-width="1.4"/>`;
       p += `<path d="M${pt(ins(FTL))} L${pt(ins(FTR))} L${pt(ins(BTR))} L${pt(ins(BTL))} Z" fill="#000" fill-opacity=".55"/>`;
-      if (b.liner) p += `<path d="M${pt(ins(FTL))} L${pt(ins(FTR))} L${pt(ins(BTR))} L${pt(ins(BTL))} Z" fill="#e9f3f7" fill-opacity=".55" stroke="#bfe3f0" stroke-width="1.2"/>`;
+      if (b.liner) {
+        const wl = (ins(FTR)[0] - ins(FTL)[0]) * 0.9;
+        p += plastico(cTopo[0], cTopo[1] + dy * 0.18, wl, Math.max(26, 0.3 * s), id, -1);
+      }
     }
     if (saia) {
       const h = 0.5 * s, nx = cTopo[0], ny = cTopo[1] - h, r = Math.max(8, Lw * 0.12);
@@ -161,10 +187,15 @@
       p += `<ellipse cx="${f1(nx)}" cy="${f1(ny + 6)}" rx="${f1(r)}" ry="${f1(r * 0.3)}" fill="${cor === 'carijo' ? '#d8d2c2' : sombra(cor, -0.25)}" stroke="var(--dz-linha)" stroke-width="1"/>`;
       if (+b.cadarco > 0) p += `<path d="M${f1(nx - r * 0.9)},${f1(ny + 16)} Q${f1(nx)},${f1(ny + 21)} ${f1(nx + r * 0.9)},${f1(ny + 16)}" stroke="#c8a165" stroke-width="2.6" fill="none"/><path d="M${f1(nx + r * 0.85)},${f1(ny + 16)} q9,-5 12,2 q-7,2 -12,-2 q9,5 7,14" stroke="#c8a165" stroke-width="2" fill="none" stroke-linecap="round"/>`;
     }
+    if (saia && b.liner) {
+      const nx = cTopo[0], ny = cTopo[1] - 0.5 * s, r = Math.max(8, Lw * 0.12);
+      p += plastico(nx, ny + 6, r * 1.7, Math.max(22, 0.22 * s), id, -1);
+    }
     if (b.valvSup && temTopo) {
       const w = (b.valvSup === 'HB' ? 0.42 : 0.34) * s, h = (b.valvSup === 'HB' ? 0.55 : 0.42) * s;
       p += `<ellipse cx="${f1(cTopo[0])}" cy="${f1(cTopo[1])}" rx="${f1(w / 2 + 3)}" ry="${f1(w * 0.26)}" fill="#000" fill-opacity=".12"/>`;
       p += bico(cTopo[0], cTopo[1], w, h, cor, -1, +b.cadarco > 0);
+      if (b.liner) p += plastico(cTopo[0], cTopo[1] - h + 2, w * 1.05, Math.max(20, 0.2 * s), id, -1);
     }
     // liner por dentro (tracejado) quando o topo não mostra
     if (b.liner && !aberto) {
@@ -200,7 +231,7 @@
     if (b.valvInf) itens.push(`válvula inferior${b.valvInf === 'HB' ? ' HB' : ''} com flap`);
     if (nAlcas) itens.push(`${nAlcas} alça${nAlcas > 1 ? 's' : ''} de ${br(mPorAlca, 2)} m (${String(b.alca || '').replace('.', ',')} t)${b.corAlca ? ' ' + String(b.corAlca).toLowerCase() : ''}`);
     if (+b.cadarco > 0) itens.push(`${br(b.cadarco, 1)} m de cadarço`);
-    if (b.liner) itens.push('com liner');
+    if (b.liner) itens.push(`liner${+b.micra > 0 ? ' ' + br(b.micra * 1000, 0) + ' micras' : ''} (plástico saindo ${b.valvSup && temTopo ? 'pela válvula superior' : saia ? 'pela saia' : aberto ? 'pela boca' : 'por dentro, tracejado'})`);
     if (temImp) itens.push(`impressão: ${imp}`);
     return { svg: montar(id, W, Hc, cor, corAlca, corLogo, p), itens };
   }
@@ -245,6 +276,7 @@
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Desenho do produto" xmlns="http://www.w3.org/2000/svg">${defs(id, cor, corAlca, corLogo)}${corpo.replace(/ID-tec/g, id + '-tec')}</svg>`;
   }
 
+  window.corDoTexto = corDe;   // usada também pela ficha técnica
   window.desenhoProduto = function (S, id) {
     try { return S.tipo === 'sacaria' ? sacaria(S, id || 'dz') : bigbag(S, id || 'dz'); }
     catch (e) { return { svg: '', itens: ['Não consegui desenhar: ' + esc(e.message)] }; }
