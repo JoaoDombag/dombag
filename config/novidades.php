@@ -16,6 +16,13 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-21' => [
+        'titulo' => 'Precificação 2027: desenho do produto',
+        'itens'  => [
+            ['novo', 'Na Precificação 2027, ao montar o big bag ou a sacaria, aparece o desenho do produto, que muda a cada campo: as medidas mudam a proporção, a cor do tecido e a nova Cor da alça pintam o desenho, os metros de alça aumentam ou diminuem os laços, e tampa, saia, válvulas, cadarço, travas e liner aparecem quando escolhidos. Com impressão, a logo da Dom Bag vai na frente, na cor citada (ex.: "1 cor azul"). Enquanto você rola o formulário, uma cópia pequena fica no canto da tela.', '/financeiro/precificacao'],
+            ['melhoria', 'A Precificação 2027 ficou mais limpa no topo: sem a barra com o nome da tela e sem o título, só o preço final, o valor do pedido, o valor sem impostos e o lucro.', '/financeiro/precificacao'],
+        ],
+    ],
     '2026-12-18.2' => [
         'titulo' => 'Precificação 2027 de sacaria e big bag',
         'itens'  => [

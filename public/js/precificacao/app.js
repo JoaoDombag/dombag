@@ -121,7 +121,7 @@ function descProduto() {
     if (b.valvSup) p.push(`válvula superior${b.valvSup === 'HB' ? ' em HB' : ''}`);
     if (b.valvInf) p.push(`válvula inferior${b.valvInf === 'HB' ? ' em HB' : ''} com flap`);
     if (b.saia) p.push(`saia${b.saia === 'HB' ? ' em HB' : ''}`);
-    p.push(`${b.nAlcas || 4} alças ${String(b.alca).replace('.', ',')} t (${br(b.metrosAlca, 1)} m de alça)`);
+    p.push(`${b.nAlcas || 4} alças ${String(b.alca).replace('.', ',')} t${b.corAlca ? ' ' + String(b.corAlca).toLowerCase() : ''} (${br(b.metrosAlca, 1)} m de alça)`);
     if (+b.cadarco > 0) p.push(`${br(b.cadarco, 1)} m de cadarço`);
     if (b.liner) p.push(`liner ${br(b.micra * 1000, 0)} micras`);
     if (b.impressao) p.push(`impressão: ${b.impressao}`);
@@ -132,7 +132,25 @@ function descProduto() {
 }
 // Não redesenha enquanto a pessoa está com uma lista aberta no resultado (senão a lista fecha sozinha).
 let renderPendente = false;
+// Desenho do produto: redesenha a cada mudança; a cópia pequena (canto da tela) aparece
+// enquanto você mexe no cartão Produto e o desenho grande saiu da tela.
+function desenhar() {
+  if (typeof window.desenhoProduto !== 'function' || !$('#dz')) return;
+  const d = window.desenhoProduto(S, 'dz'), p = window.desenhoProduto(S, 'dzp');
+  $('#dz').innerHTML = d.svg; $('#dzItens').innerHTML = d.itens.map(t => `<li>${esc(t)}</li>`).join('');
+  $('#dzPip').innerHTML = p.svg;
+}
+(function () {
+  const pip = $('#dzPip'), card = $('#dzCard'), prod = $('#fBag') && $('#fBag').closest('.card');
+  if (!pip || !card || !prod || !('IntersectionObserver' in window)) return;
+  let cardVisivel = true, prodVisivel = true;
+  const atualiza = () => { pip.hidden = cardVisivel || !prodVisivel || rotaAtual() !== 'calculadora'; };
+  new IntersectionObserver(e => { cardVisivel = e[0].isIntersecting; atualiza(); }, { threshold: 0.25 }).observe(card);
+  new IntersectionObserver(e => { prodVisivel = e[0].isIntersecting; atualiza(); }).observe(prod);
+  window.addEventListener('hashchange', atualiza);
+}());
 function render() {
+  desenhar();
   const a = document.activeElement;
   if (a && a.tagName === 'SELECT' && $('#out') && $('#out').contains(a)) { renderPendente = true; return; }
   renderPendente = false;
@@ -827,6 +845,7 @@ Campos:
 - valvInf: "" (sem), "Normal" ou "HB". Válvula de descarga no fundo (com flap).
 - saia: "" (sem), "Normal" ou "HB". Saia/boca aberta no topo (sem tampa).
 - alca: tonelagem da alça, um destes valores exatos: ${JSON.stringify(ALCAS())}. Escolha o mais próximo da resistência informada.
+- corAlca: cor da alça, se a ficha disser (ex.: "Azul"); senão "".
 - nAlcas: número de alças.
 - metrosAlca: metros de fita de alça por bag = nº de alças × comprimento de cada alça; se as alças forem duplas/reforçadas 100%, multiplique por 2.
 - cadarco: metros de cadarço por bag (some todos: válvula superior, inferior, flap, alça de segurança). Se a ficha só citar os cadarços sem comprimento, estime 1,0 m para cada amarração de válvula/flap e 0,3 m para alça de segurança, e marque "cadarco" em estimados.
@@ -867,7 +886,7 @@ function fichaRegex(t) {
   if (/Frente e Verso/i.test(t)) o.impressao = 'frente e verso';
   return o;
 }
-const CAMPOS_FICHA = { tecido: 'tecido do corpo', tecidoFundo: 'tecido do fundo', tecidoTampa: 'tecido da tampa', cor: 'cor', largura: 'largura', comprimento: 'comprimento', altura: 'altura', gramatura: 'gramatura do corpo', gramFundo: 'gramatura do fundo', gramTampa: 'gramatura da tampa', travado: 'travado', tampa: 'tampa', valvSup: 'válvula superior', valvInf: 'válvula inferior', saia: 'saia', alca: 'alça', nAlcas: 'nº de alças', metrosAlca: 'metros de alça', cadarco: 'cadarço', liner: 'liner', micra: 'micra do liner', impressao: 'impressão' };
+const CAMPOS_FICHA = { tecido: 'tecido do corpo', tecidoFundo: 'tecido do fundo', tecidoTampa: 'tecido da tampa', cor: 'cor', corAlca: 'cor da alça', largura: 'largura', comprimento: 'comprimento', altura: 'altura', gramatura: 'gramatura do corpo', gramFundo: 'gramatura do fundo', gramTampa: 'gramatura da tampa', travado: 'travado', tampa: 'tampa', valvSup: 'válvula superior', valvInf: 'válvula inferior', saia: 'saia', alca: 'alça', nAlcas: 'nº de alças', metrosAlca: 'metros de alça', cadarco: 'cadarço', liner: 'liner', micra: 'micra do liner', impressao: 'impressão' };
 function aplicarFicha(o, arquivo, via) {
   const b = S.bag, mudou = [];
   const ok = (k, v) => v !== null && v !== undefined && !(typeof v === 'number' && !isFinite(v));

@@ -49,10 +49,6 @@ addEventListener('message', function (e) { if (e.origin === location.origin && e
 </head>
 <body>
 <header><div class="wrap top">
-  <div>
-    <h1>Precificação 2027 · Sacaria e Big Bag</h1>
-    <p>Monte o produto, informe compra, venda e margem: o preço final sai com a base de cálculo e a alíquota de cada tributo (ICMS, CBS, IBS e IPI), pronto para explicar ao cliente.</p>
-  </div>
   <div class="hero" id="hero"></div>
 </div></header>
 <nav><div class="wrap"><a href="#calculadora" data-t="calculadora">Calculadora</a><a href="#nf" data-t="nf">Compra 2026 × 2027</a><a href="#mo" data-t="mo">Mão de obra</a><a href="#estoque" data-t="estoque">Estoque</a><a href="#parametros" data-t="parametros">Parâmetros</a><a href="#metodologia" data-t="metodologia">Metodologia e validação</a></div></nav>
@@ -104,6 +100,7 @@ addEventListener('message', function (e) { if (e.origin === location.origin && e
       <div><label for="bSa">Saia</label><select id="bSa" data-k="bag.saia"><option value="">Sem</option><option>Normal</option><option>HB</option></select></div>
       <div><label class="ck"><input type="checkbox" data-k="bag.tampa">Tampa</label></div>
       <div><label for="bAl">Alça</label><select id="bAl" data-k="bag.alca"></select></div>
+      <div><label for="bCA">Cor da alça</label><input id="bCA" data-k="bag.corAlca" type="text" list="cores" placeholder="Branco"></div>
       <div><label for="bNA">Nº de alças</label><input id="bNA" data-k="bag.nAlcas" type="number" min="1" step="1" placeholder="4"></div>
       <div><label for="bMA">Metros de alça por bag</label><input id="bMA" data-k="bag.metrosAlca" type="number" step="0.1"></div>
       <div><label for="bCa">Cadarço (m)</label><input id="bCa" data-k="bag.cadarco" type="number" step="0.5"></div>
@@ -155,7 +152,11 @@ addEventListener('message', function (e) { if (e.origin === location.origin && e
   </div>
 </div>
 
-<div id="out"></div><datalist id="cores"><option>Branco</option><option>Bege</option><option>Carijó</option><option>Transparente</option><option>Preto</option><option>Azul</option><option>Verde</option></datalist>
+<div class="col-res">
+  <div class="card dz-card" id="dzCard"><h2>Desenho do produto</h2><div class="dz" id="dz"></div><ul class="dz-itens" id="dzItens"></ul><p class="hint">Ilustração: o corpo segue as medidas; cores, alças, válvulas, liner e impressão acompanham o que você escolhe.</p></div>
+  <div id="out"></div>
+</div>
+<div class="dz-pip" id="dzPip" hidden aria-hidden="true"></div><datalist id="cores"><option>Branco</option><option>Bege</option><option>Carijó</option><option>Transparente</option><option>Preto</option><option>Azul</option><option>Verde</option></datalist>
 <datalist id="micras"><option value="0.006"><option value="0.007"><option value="0.008"><option value="0.009"><option value="0.010"><option value="0.012"><option value="0.015"><option value="0.017"><option value="0.020"></datalist>
 </div>
 </section>
@@ -281,6 +282,7 @@ Custo líquido 2026 = P26 × (1 − i − 9,25% × (1 − i)) = P26 × 0,7986 co
 <script type="module" src="<?= htmlspecialchars($pzV('/public/js/precificacao/pdf.worker.min.js')) ?>"></script>
 <script type="module" src="<?= htmlspecialchars($pzV('/public/js/precificacao/pdf.min.js')) ?>"></script>
 <script src="<?= htmlspecialchars($pzV('/public/js/precificacao/motor.js')) ?>"></script>
+<script src="<?= htmlspecialchars($pzV('/public/js/precificacao/desenho.js')) ?>"></script>
 <script src="<?= htmlspecialchars($pzV('/public/js/precificacao/app.js')) ?>"></script>
 </body>
 </html>
