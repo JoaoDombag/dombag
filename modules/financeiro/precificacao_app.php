@@ -55,13 +55,18 @@ addEventListener('message', function (e) { if (e.origin === location.origin && e
 <main class="wrap">
 
 <section id="v-calculadora">
-<div class="grid">
+<div class="grid calc">
 <div>
   <div class="card">
     <h2><span class="num">1</span>Produto</h2>
     <div class="f">
       <div class="w"><label>Tipo</label><div class="seg" data-seg="tipo"><button data-v="sacaria">Sacaria</button><button data-v="bigbag">Big Bag</button></div></div>
       <div><label for="qtd">Quantidade do pedido</label><input id="qtd" data-k="qtd" type="number" min="1" step="1"></div>
+    </div>
+    <div class="nome-prod">
+      <label for="pNome">Nome do produto</label>
+      <textarea id="pNome" rows="2" autocomplete="off" spellcheck="false" placeholder="Ex.: Big bag CDB6 90x90x150 laminado 190g, 4 alças azuis de 1 m 1,5 t, liner, impressão 1 cor azul"></textarea>
+      <p class="hint">Escreva o produto: tipo, medidas, gramatura, tecido e cor, tampa, saia, válvulas, alças (quantidade, cor, metros e toneladas), cadarço, liner e impressão são preenchidos sozinhos e o desenho acompanha. Esse nome vai no texto para o cliente. Os campos abaixo continuam editáveis.</p>
     </div>
     <div id="fSac" class="f" style="margin-top:10px">
       <div><label for="sL">Largura (cm)</label><input id="sL" data-k="sac.largura" type="number" step="1"></div>
@@ -152,10 +157,8 @@ addEventListener('message', function (e) { if (e.origin === location.origin && e
   </div>
 </div>
 
-<div class="col-res">
-  <div class="card dz-card" id="dzCard"><h2>Desenho do produto</h2><div class="dz" id="dz"></div><ul class="dz-itens" id="dzItens"></ul><p class="hint">Ilustração: o corpo segue as medidas; cores, alças, válvulas, liner e impressão acompanham o que você escolhe.</p></div>
-  <div id="out"></div>
-</div>
+<aside class="dz-col"><div class="card dz-card" id="dzCard"><h2>Desenho do produto</h2><div class="dz" id="dz"></div><ul class="dz-itens" id="dzItens"></ul><p class="hint">Ilustração: o corpo segue as medidas; cores, alças, válvulas, liner e impressão acompanham o que você escolhe.</p></div></aside>
+<div id="out"></div>
 <div class="dz-pip" id="dzPip" hidden aria-hidden="true"></div><datalist id="cores"><option>Branco</option><option>Bege</option><option>Carijó</option><option>Transparente</option><option>Preto</option><option>Azul</option><option>Verde</option></datalist>
 <datalist id="micras"><option value="0.006"><option value="0.007"><option value="0.008"><option value="0.009"><option value="0.010"><option value="0.012"><option value="0.015"><option value="0.017"><option value="0.020"></datalist>
 </div>
@@ -283,6 +286,7 @@ Custo líquido 2026 = P26 × (1 − i − 9,25% × (1 − i)) = P26 × 0,7986 co
 <script type="module" src="<?= htmlspecialchars($pzV('/public/js/precificacao/pdf.min.js')) ?>"></script>
 <script src="<?= htmlspecialchars($pzV('/public/js/precificacao/motor.js')) ?>"></script>
 <script src="<?= htmlspecialchars($pzV('/public/js/precificacao/desenho.js')) ?>"></script>
+<script src="<?= htmlspecialchars($pzV('/public/js/precificacao/nome.js')) ?>"></script>
 <script src="<?= htmlspecialchars($pzV('/public/js/precificacao/app.js')) ?>"></script>
 </body>
 </html>

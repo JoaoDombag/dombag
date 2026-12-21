@@ -16,6 +16,13 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-21.2' => [
+        'titulo' => 'Precificação 2027: nome do produto e KPIs no topo',
+        'itens'  => [
+            ['novo', 'Na Precificação 2027, o novo campo Nome do produto monta o produto conforme você escreve: "Big bag CDB6 90x90x150 laminado bege, 4 alças azuis de 1 m 1,5 t, liner, impressão 1 cor azul" preenche o tipo, as medidas, o tecido e a cor, tampa, saia, válvulas, as alças, o cadarço, o liner e a impressão, e o desenho acompanha. Esse nome vai no texto para o cliente.', '/financeiro/precificacao'],
+            ['melhoria', 'O topo da Precificação 2027 virou cartões de KPI (preço final, valor do pedido, sem impostos, impostos e lucro) e a tela usa a largura toda: em telas largas, o formulário, o desenho e o resultado ficam lado a lado, com o desenho sempre à vista.', '/financeiro/precificacao'],
+        ],
+    ],
     '2026-12-21' => [
         'titulo' => 'Precificação 2027: desenho do produto',
         'itens'  => [

@@ -100,6 +100,7 @@ function toDom() {
     else el.value = v ?? '';
   });
   $$('[data-seg]').forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S[g.dataset.seg])));
+  { const n = $('#pNome'); if (n && document.activeElement !== n) n.value = S.nome || ''; }
   $('#fSac').hidden = S.tipo !== 'sacaria'; $('#fBag').hidden = S.tipo !== 'bigbag'; 
   $$('[data-if]').forEach(el => el.hidden = !get(S, el.dataset.if));
   $$('[data-if-ipi]').forEach(el => el.hidden = S.ipiModo === 'sem');
@@ -110,6 +111,7 @@ function toDom() {
 }
 
 function descProduto() {
+  if (String(S.nome || '').trim()) return String(S.nome).trim();   // o nome digitado é o nome do produto
   const br = (x, d = 2) => (+x).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
   const tec = t => String(t || '').replace(/\s*\d+\s*$/, '').trim().toLowerCase();   // tira a gramatura que vem no nome do tecido (ex.: Carijó 240)
   if (S.tipo === 'bigbag') {
@@ -132,6 +134,20 @@ function descProduto() {
 }
 // Não redesenha enquanto a pessoa está com uma lista aberta no resultado (senão a lista fecha sozinha).
 let renderPendente = false;
+// Nome do produto: o texto monta os campos (tipo, medidas, tecido, acessórios, alças, impressão).
+function aplicarNome() {
+  if (typeof window.lerNomeProduto !== 'function') return;
+  const o = window.lerNomeProduto(S.nome, { tipoAtual: S.tipo, tecBag: Object.keys(P.precos.tecidoBag), tecSac: Object.keys(P.precos.tecidoSac),
+    alcas: Object.keys(P.precos.alca), nAlcasAtual: +(S.bag && S.bag.nAlcas) || 4, cadarcoAtual: +(S.bag && S.bag.cadarco) || 0 });
+  if (o.tipo && o.tipo !== S.tipo) { S.tipo = o.tipo; applyPreset(S.tipo === 'bigbag' ? 1 : 0); }
+  if (o.qtd) S.qtd = o.qtd;
+  if (S.tipo === 'bigbag') Object.assign(S.bag, o.bag); else Object.assign(S.sac, o.sac);
+}
+document.addEventListener('input', e => {
+  if (e.target.id !== 'pNome') return;
+  S.nome = e.target.value; aplicarNome(); toDom(); render();
+});
+
 // Desenho do produto: redesenha a cada mudança; a cópia pequena (canto da tela) aparece
 // enquanto você mexe no cartão Produto e o desenho grande saiu da tela.
 function desenhar() {
@@ -160,8 +176,13 @@ function render() {
   if (c.erro) { $('#out').innerHTML = `<div class="card warn">A margem somada a comissão e frete passa de 100% do preço: reduza a margem.</div>`; $('#hero').innerHTML = ''; return; }
   const t = c.tr, tot = t.total, ipiTxt = S.ipiModo === 'sem' ? 'Sem IPI' : S.ipiModo === 'base' ? 'IPI na base do ICMS' : 'IPI fora da base do ICMS';
   const un = S.tipo === 'bigbag' ? 'bag' : 'un';
-  $('#hero').innerHTML = `<div class="lab">Preço final ao cliente (NF total, por ${un})</div><div class="big">${R4(tot)} <small>/ ${un}</small></div>
-    <div class="chips"><span>Pedido: <b>${R2(tot * q)}</b></span><span>Sem impostos: <b>${R4(t.L)}</b></span><span>Lucro: <b>${R4(c.lucro)}</b> (${pc(c.lucro / (t.vProd + t.CI))} do preço)</span></div><div class="hint noprint" id="salvoSt" style="margin-top:6px;color:inherit;opacity:.8">${typeof salvoTxt === 'function' ? esc(salvoTxt()) : ''}</div>`;
+  const unP = un === 'bag' ? 'bags' : 'un', mg = c.lucro / (t.vProd + t.CI);
+  $('#hero').innerHTML = `<div class="kpi kpi-pri"><span>Preço final ao cliente</span><b>${R4(tot)}</b><small>por ${un} · total da nota</small></div>
+    <div class="kpi"><span>Valor do pedido</span><b>${R2(tot * q)}</b><small>${q.toLocaleString('pt-BR')} ${unP}</small></div>
+    <div class="kpi"><span>Sem impostos</span><b>${R4(t.L)}</b><small>por ${un} · ${pc(t.L / tot)} do preço</small></div>
+    <div class="kpi"><span>Impostos na nota</span><b>${R4(tot - t.L)}</b><small>ICMS ${R4(t.ICMS)} · CBS/IBS ${R4(t.CI)}${t.IPI ? ' · IPI ' + R4(t.IPI) : ''}</small></div>
+    <div class="kpi kpi-ok"><span>Lucro</span><b>${R4(c.lucro)}</b><small>${pc(mg)} do preço · ${R2(c.lucro * q)} no pedido</small></div>
+    <div class="kpi-salvo noprint" id="salvoSt">${typeof salvoTxt === 'function' ? esc(salvoTxt()) : ''}</div>`;
 
   const rows = [
     ['Valor sem impostos (receita líquida)', '—', '—', t.L, 'Custo + mão de obra + comissão + frete + lucro'],
