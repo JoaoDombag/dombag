@@ -8,7 +8,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/relatorios/rel_defeitos_dados
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/pcp/rastreabilidade_dados.php';
 
 // ══════════════════════════════════════════════════════════════
-//  DOMBAG — Rastreabilidade: busca por NSU, O.P, pedido ou lote
+//  DOMBAG — Rastreabilidade: busca por NSU, O.P, pedido, lote ou fornecedor
 //  ?campo=…&q=termo    → procura só no campo escolhido (1 resultado abre direto)
 //  ?tipo=nsu|op|lote&id=… → ficha do resultado
 //  Consultas: rastreabilidade_dados.php
@@ -76,14 +76,14 @@ function rtTabelaLotes(array $lotes, array $busca): void
         echo '<div class="rt-vazio">Nenhum consumo de material registrado nesta O.P.</div>';
         return;
     }
-    echo '<div class="table-wrap"><table><thead><tr><th>Material</th><th>Lote</th><th>Fornecedor</th><th>Nota de compra</th><th>Fabricação</th><th class="rt-num">Consumido</th></tr></thead><tbody>';
+    echo '<div class="table-wrap"><table><thead><tr><th>Material</th><th>Lote</th><th>Fornecedor</th><th>Nota de compra</th><th>Fabricação</th><th class="rt-num">Peso do lote</th><th class="rt-num">Consumido</th></tr></thead><tbody>';
     foreach ($lotes as $l) {
         $lote = $l['lt_codigo'] === null
             ? '<span class="rt-muted">Sem lote</span>'
             : '<a class="rt-link" href="' . rtE(rtLink('lote', $l['lt_codigo'], $busca)) . '">' . rtE($l['lote'] ?: $l['lt_codigo']) . '</a>';
         echo '<tr><td>' . rtE($l['material'] ?? '—') . '</td><td class="rt-nowrap">' . $lote . '</td><td>' . rtE($l['fornecedor'] ?? '—')
             . '</td><td class="rt-nowrap">' . rtE($l['nota'] ?? '—') . '</td><td class="rt-nowrap">' . rtFmtData($l['fabricacao'], false)
-            . '</td><td class="rt-num">' . rtQtd($l['qtd']) . ' ' . rtE($l['unidade'] ?? '') . '</td></tr>';
+            . '</td><td class="rt-num">' . rtPeso($l['peso_kg']) . '</td><td class="rt-num">' . rtQtd($l['qtd']) . ' ' . rtE($l['unidade'] ?? '') . '</td></tr>';
     }
     echo '</tbody></table></div>';
 }
@@ -145,7 +145,7 @@ function rtTabelaLotes(array $lotes, array $busca): void
       <div class="topbar-left">
         <div class="page-title">
           <h1>Rastreabilidade</h1>
-          <p>Encontre um bag, uma O.P, um pedido ou um lote: quem produziu, quando e com qual material.</p>
+          <p>Encontre um bag, uma O.P, um pedido, um lote ou os lotes de um fornecedor: quem produziu, quando e com qual material.</p>
         </div>
       </div>
     </header>
@@ -162,7 +162,7 @@ function rtTabelaLotes(array $lotes, array $busca): void
           <input type="search" name="q" id="rtTermo" value="<?= rtE($q) ?>" aria-label="Termo da busca" autofocus required>
           <button type="submit" class="btn-refresh">Buscar</button>
         </form>
-        <div class="rt-dica">NSU e lote aceitam parte do número. O.P e pedido precisam do número completo.</div>
+        <div class="rt-dica">NSU e lote aceitam parte do número. O.P e pedido precisam do número completo. Fornecedor aceita parte do nome ou o CNPJ.</div>
       </div>
 
       <?php if ($error !== ''): ?>
@@ -451,6 +451,8 @@ function rtTabelaLotes(array $lotes, array $busca): void
           <div class="rt-dado"><span>Nota de compra</span><b><?= rtE($l['nota'] ?? '—') ?></b></div>
           <div class="rt-dado"><span>Recebimento</span><b><?= rtFmtData($l['recebimento'], false) ?></b></div>
           <div class="rt-dado"><span>Fabricação</span><b><?= rtFmtData($l['fabricacao'], false) ?></b></div>
+          <div class="rt-dado"><span>Peso na entrada</span><b><?= rtPeso($l['peso_kg']) ?></b></div>
+          <div class="rt-dado"><span>Saldo atual</span><b><?= $l['saldo'] === null ? '—' : rtQtd($l['saldo']) . ' ' . rtE(strtolower(trim((string) $l['unidade']))) ?></b></div>
           <div class="rt-dado destaque"><span>O.Ps que usaram</span><b><?= rtQtd(count(array_unique(array_column($ficha['consumo'], 'op')))) ?></b></div>
           <div class="rt-dado destaque"><span>Bags nessas O.Ps</span><b><?= rtQtd($totalBags) ?></b></div>
         </div>
@@ -480,7 +482,12 @@ function rtTabelaLotes(array $lotes, array $busca): void
         </div>
 
       <?php elseif ($resultados !== null):
-          $total = count($resultados['nsu']) + count($resultados['op']) + count($resultados['lote']); ?>
+          $total = count($resultados['nsu']) + count($resultados['op']) + count($resultados['lote']);
+          $porForn = $campo === 'fornecedor';
+          $limLote = $porForn ? RT_LIMITE_FORNECEDOR : RT_LIMITE_BUSCA;
+          $lotesVis = array_slice($resultados['lote'], 0, $limLote);
+          $pesoVis  = array_sum(array_map(fn ($r) => (float) ($r['peso_kg'] ?? 0), $lotesVis));
+          $saldoKg  = array_sum(array_map(fn ($r) => trim((string) ($r['unidade'] ?? '')) === 'KG' ? max(0.0, (float) $r['saldo']) : 0.0, $lotesVis)); ?>
         <?php if ($total === 0): ?>
           <div class="panel-table"><div class="rt-vazio">Nada encontrado em <?= rtE(RT_CAMPOS[$campo]) ?> para "<?= rtE($q) ?>". Confira o número ou escolha outro campo.</div></div>
         <?php endif; ?>
@@ -528,21 +535,29 @@ function rtTabelaLotes(array $lotes, array $busca): void
 
         <?php if ($resultados['lote']): ?>
           <div class="panel-table rt-bloco">
-            <div class="panel-header"><span class="panel-title">Lotes</span></div>
+            <div class="panel-header"><span class="panel-title"><?= $porForn ? 'Lotes do fornecedor' : 'Lotes' ?><?php if ($pesoVis > 0): ?> · <?= rtPeso($pesoVis) ?> recebidos, <?= rtPeso($saldoKg) ?> em estoque<?php endif; ?></span><?php if ($porForn): ?><span class="source-badge src-erp">ERP</span><?php endif; ?></div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Lote</th><th>Material</th><th class="rt-num">O.Ps que usaram</th></tr></thead>
+              <thead><tr><th>Lote</th><th>Material</th><?php if ($porForn): ?><th>Fornecedor</th><th>Fabricação</th><?php endif; ?><th class="rt-num">Peso na entrada</th><th class="rt-num">Saldo atual</th><th class="rt-num">O.Ps que usaram</th></tr></thead>
               <tbody>
-                <?php foreach (array_slice($resultados['lote'], 0, RT_LIMITE_BUSCA) as $r): ?>
+                <?php foreach ($lotesVis as $r): ?>
                   <tr>
                     <td class="rt-nowrap"><a class="rt-link" href="<?= rtE(rtLink('lote', $r['lt_codigo'], $busca)) ?>"><?= rtE($r['lote'] ?: $r['lt_codigo']) ?></a></td>
                     <td><?= rtE($r['material'] ?? '—') ?></td>
+                    <?php if ($porForn): ?>
+                      <td><?= rtE($r['fornecedor'] ?? '—') ?></td>
+                      <td class="rt-nowrap"><?= rtFmtData($r['fabricacao'], false) ?></td>
+                    <?php endif; ?>
+                    <td class="rt-num"><?= rtPeso($r['peso_kg']) ?></td>
+                    <td class="rt-num"><?= $r['saldo'] === null ? '—' : rtQtd($r['saldo']) . ' ' . rtE(strtolower(trim((string) $r['unidade']))) ?></td>
                     <td class="rt-num"><?= rtQtd($r['ops']) ?></td>
                   </tr>
                 <?php endforeach; ?>
               </tbody>
             </table></div>
-            <?php if (count($resultados['lote']) > RT_LIMITE_BUSCA): ?>
-              <div class="rt-aviso">Mostrando os <?= RT_LIMITE_BUSCA ?> mais recentes. Digite mais números do lote para refinar.</div>
+            <?php if (count($resultados['lote']) > $limLote): ?>
+              <div class="rt-aviso">Mostrando os <?= $limLote ?> mais recentes. <?= $porForn ? 'Para um lote mais antigo, busque pelo número do lote.' : 'Digite mais números do lote para refinar.' ?></div>
+            <?php elseif ($porForn): ?>
+              <div class="rt-aviso">Lotes com o fornecedor gravado no ERP. Abra um lote para ver as O.Ps e os bags que o usaram.</div>
             <?php endif; ?>
           </div>
         <?php endif; ?>
@@ -554,7 +569,7 @@ function rtTabelaLotes(array $lotes, array $busca): void
 <script>
 // Exemplo no campo de busca conforme o que será pesquisado
 (function () {
-  const exemplos = { nsu: 'Ex.: BBG000075313', op: 'Número da O.P', pedido: 'Número do pedido', lote: 'Número do lote' };
+  const exemplos = { nsu: 'Ex.: BBG000075313', op: 'Número da O.P', pedido: 'Número do pedido', lote: 'Número do lote', fornecedor: 'Nome, fantasia ou CNPJ do fornecedor' };
   const campo = document.getElementById('rtCampo');
   const termo = document.getElementById('rtTermo');
   const atualizar = () => { termo.placeholder = exemplos[campo.value]; };

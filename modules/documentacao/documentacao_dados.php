@@ -73,7 +73,7 @@ const DOC_TELAS = [
 
     '/relatorios/producao'      => ['conferir', 'Produção por máquina e por dia, com bag e sacaria somados. Gera PDF.'],
     '/relatorios/defeitos'      => ['conferir', 'Bags produzidos, com defeito, corrigidos e descartados no período. As duas tabelas ocupam a tela e rolam por dentro. Clique numa O.P para ver as peças e filtre por situação (Pendentes, Corrigidas ou Descartadas). No detalhe, as peças ficam agrupadas pela etapa que gerou o defeito (Costura alça, Costura fundo, Corte, Análise...), na ordem da fábrica; cada etapa começa fechada e abre ao clicar (ou em Expandir todas), e cada defeito mostra essa etapa e a etapa em que foi apontado, quase sempre a Análise; a peça com defeitos de etapas diferentes aparece em cada uma. O lote sem NSU aparece num cartão próprio e conta a quantidade de peças apontada. Gera PDF do período ou da O.P, respeitando o filtro escolhido.'],
-    '/pcp/rastreabilidade'      => ['conferir', 'Encontre um bag, uma OP, um pedido ou um lote: quem produziu, quando e com qual material. O pedido pode ser digitado com ou sem os zeros da frente (4154 ou 004154); a OP de cada pedido vem do vínculo gravado quando a OP é gerada do pedido no Yzidro. O lote de um bag produzido (criado no fechamento da OP) mostra o produto, a OP, o pedido, o cliente, a quantidade, quem produziu e os materiais da OP; o lote de matéria-prima mostra fornecedor, nota de compra e as OPs que o consumiram.'],
+    '/pcp/rastreabilidade'      => ['conferir', 'Encontre um bag, uma OP, um pedido, um lote ou os lotes de um fornecedor: quem produziu, quando e com qual material. Em Fornecedor, digite parte do nome, o nome fantasia ou o CNPJ: a lista traz os 200 lotes mais recentes desse fornecedor, com material, fabricação e quantas OPs usaram cada um; o fornecedor é o gravado no lote no Yzidro (lote sem fornecedor não aparece). Cada lote mostra o peso na entrada (o que veio na nota de compra, em kg; fio comprado em metro usa o peso em kg informado na entrada; sem esse dado aparece um traço) e o saldo atual (entradas menos saídas do lote, na unidade do material); na busca por fornecedor, o topo soma o peso recebido e o que ainda está em estoque. O pedido pode ser digitado com ou sem os zeros da frente (4154 ou 004154); a OP de cada pedido vem do vínculo gravado quando a OP é gerada do pedido no Yzidro. O lote de um bag produzido (criado no fechamento da OP) mostra o produto, a OP, o pedido, o cliente, a quantidade, quem produziu e os materiais da OP; o lote de matéria-prima mostra fornecedor, nota de compra e as OPs que o consumiram.'],
     '/relatorios/analise-bag'   => ['conferir', 'Análise dos apontamentos do ERP.'],
 
     '/relatorios/historico-faturamento' => ['saida', 'Pedidos que saíram no período, pela data de finalização. Valores sem IPI. Gera PDF.'],
@@ -159,6 +159,11 @@ const DOC_GUIAS = [
         'Abra a Rastreabilidade.',
         'Digite o NSU, a OP, o pedido ou o lote.',
         'Veja quem produziu, quando e com qual material.',
+    ]],
+    ['Ver onde foi usado o material de um fornecedor', [
+        'Abra a Rastreabilidade e escolha Fornecedor no campo de busca.',
+        'Digite parte do nome, o nome fantasia ou o CNPJ e clique em Buscar.',
+        'Clique no lote para ver as OPs, os pedidos, os clientes e os bags que usaram aquele material.',
     ]],
     ['Colocar o Agendamento na TV da fábrica', [
         'No navegador da TV, abra o endereço de acesso da TV que o administrador do sistema passou (o endereço do sistema com a chave da TV). A TV entra sozinha, sem usuário e senha, e só a partir da rede da empresa.',

@@ -10,6 +10,12 @@ declare(strict_types=1);
 //  Lote → OP_ITENS_CONSUMIDOS liga lote à OP. O ERP NÃO registra qual rolo
 //        foi em qual bag: o lote de um bag é "os lotes consumidos pela OP".
 //  Nota de compra → primeiro ANDAMENTO_ESTOQUE do lote com CMP_CODIGO.
+//  Peso do lote → ANDAMENTO_ESTOQUE do lote: entrada da nota de compra (CMP_CODIGO,
+//        operação E). Material em KG usa a quantidade; em outra unidade (fio em
+//        MT), a 2ª unidade quando for KG. Saldo = entradas − saídas (AN_OPERACAO;
+//        AN_TIPO vem vazio).
+//  Fornecedor → LOTE.FOR_CODIGO (busca por nome, fantasia ou CNPJ): lista os
+//        lotes desse fornecedor; a ficha do lote mostra as OPs que o usaram.
 //  Produzido → etapa final do tipo (prodProntoSql em producao_tipo.php): bag
 //        na Análise (mesma regra do Relatório de Defeitos, que define as
 //        funções rd*); sacaria no Corte. Sacaria sem Corte apontado segue
@@ -22,8 +28,9 @@ declare(strict_types=1);
 // ══════════════════════════════════════════════════════════════
 
 const RT_LIMITE_BUSCA = 50;
+const RT_LIMITE_FORNECEDOR = 200; // lotes listados por fornecedor (os mais recentes)
 const RT_BAGS_PAGINA  = 500;
-const RT_CAMPOS = ['nsu' => 'NSU', 'op' => 'O.P', 'pedido' => 'Pedido', 'lote' => 'Lote'];
+const RT_CAMPOS = ['nsu' => 'NSU', 'op' => 'O.P', 'pedido' => 'Pedido', 'lote' => 'Lote', 'fornecedor' => 'Fornecedor'];
 
 function rtE($value): string
 {
@@ -34,6 +41,12 @@ function rtFmtData(?string $value, bool $hora = true): string
 {
     $ts = $value ? strtotime($value) : false;
     return $ts ? date($hora ? 'd/m/Y H:i:s' : 'd/m/Y', $ts) : '—';
+}
+
+// Peso em kg ("—" quando o ERP não tem): 1.234,5 kg
+function rtPeso($kg): string
+{
+    return $kg === null || $kg === '' ? '—' : rtQtd($kg) . ' kg';
 }
 
 function rtQtd($value): string
@@ -61,6 +74,21 @@ function rtPedidoSql(string $op, string $ref): string
 {
     return "COALESCE((SELECT MIN(IVO.VEN_COD_PEDIDO)::TEXT FROM IMPORT_VENDA_OP IVO WHERE IVO.PROD_CODIGO = {$op}),
                      NULLIF(TRIM({$ref}), ''))";
+}
+
+// Peso e saldo do lote $l (alias de LOTE) com o produto em $p (alias de PRODUTO).
+// Junte com LEFT JOIN LATERAL ... PS ON TRUE e leia PS.PESO_KG e PS.SALDO.
+function rtPesoLateral(string $l, string $p): string
+{
+    return "LEFT JOIN LATERAL (
+        SELECT CASE WHEN TRIM({$p}.PRO_UNIDADE) = 'KG'
+                    THEN SUM(AE.AN_QUANTIDADE) FILTER (WHERE AE.CMP_CODIGO IS NOT NULL AND AE.AN_OPERACAO = 'E')
+                    ELSE SUM(AE.AN_QTD_SEG_UN) FILTER (WHERE AE.CMP_CODIGO IS NOT NULL AND AE.AN_OPERACAO = 'E'
+                                                         AND TRIM(AE.AN_SEG_UNIDADE) = 'KG') END AS PESO_KG
+              ,SUM(CASE AE.AN_OPERACAO WHEN 'E' THEN AE.AN_QUANTIDADE WHEN 'S' THEN -AE.AN_QUANTIDADE ELSE 0 END) AS SALDO
+          FROM ANDAMENTO_ESTOQUE AE
+         WHERE AE.LT_CODIGO = {$l}.LT_CODIGO
+    ) PS ON TRUE";
 }
 
 // ── Busca: consulta só o campo escolhido ─────────────────────────────────────
@@ -98,14 +126,34 @@ function rtBuscar($pg, string $termo, string $campo): array
         ", [$termo]);
     } elseif ($campo === 'lote') {
         $res['lote'] = rtQuery($pg, "
-            SELECT L.LT_CODIGO, TRIM(L.LT_DESCRICAO) AS LOTE, P.PRO_DESCRICAO AS MATERIAL
+            SELECT L.LT_CODIGO, TRIM(L.LT_DESCRICAO) AS LOTE, P.PRO_DESCRICAO AS MATERIAL, P.PRO_UNIDADE AS UNIDADE
+                  ,PS.PESO_KG, PS.SALDO
                   ,(SELECT COUNT(DISTINCT O.PROD_CODIGO) FROM OP_ITENS_CONSUMIDOS O WHERE O.LT_CODIGO = L.LT_CODIGO) AS OPS
               FROM LOTE L
               LEFT JOIN PRODUTO P ON P.PRO_CODIGO = L.PRO_CODIGO
+              " . rtPesoLateral('L', 'P') . "
              WHERE L.LT_CODIGO::TEXT = \$2 OR L.LT_DESCRICAO ILIKE \$1 OR L.LT_CODBARRA ILIKE \$1
              ORDER BY (TRIM(L.LT_DESCRICAO) = \$2 OR L.LT_CODIGO::TEXT = \$2) DESC, L.LT_CODIGO DESC
              LIMIT {$lim}
         ", [$like, $termo]);
+    } elseif ($campo === 'fornecedor') {
+        // CNPJ com ou sem pontuação: compara só os dígitos (a partir de 8)
+        $digitos = preg_replace('/\D/', '', $termo);
+        $limF = RT_LIMITE_FORNECEDOR + 1;
+        $res['lote'] = rtQuery($pg, "
+            SELECT L.LT_CODIGO, TRIM(L.LT_DESCRICAO) AS LOTE, P.PRO_DESCRICAO AS MATERIAL, L.LT_FABRICACAO AS FABRICACAO
+                  ,P.PRO_UNIDADE AS UNIDADE, PS.PESO_KG, PS.SALDO
+                  ,COALESCE(NULLIF(TRIM(F.FOR_NOMEFANTASIA), ''), F.FOR_NOME) AS FORNECEDOR
+                  ,(SELECT COUNT(DISTINCT O.PROD_CODIGO) FROM OP_ITENS_CONSUMIDOS O WHERE O.LT_CODIGO = L.LT_CODIGO) AS OPS
+              FROM LOTE L
+             INNER JOIN FORNECEDOR F ON F.FOR_CODIGO = L.FOR_CODIGO
+              LEFT JOIN PRODUTO P    ON P.PRO_CODIGO = L.PRO_CODIGO
+              " . rtPesoLateral('L', 'P') . "
+             WHERE F.FOR_NOME ILIKE \$1 OR F.FOR_NOMEFANTASIA ILIKE \$1
+                OR (LENGTH(\$2) >= 8 AND REGEXP_REPLACE(COALESCE(F.FOR_CNPJ, ''), '\\D', '', 'g') LIKE '%' || \$2 || '%')
+             ORDER BY L.LT_CODIGO DESC
+             LIMIT {$limF}
+        ", [$like, $digitos]);
     }
     return $res;
 }
@@ -121,7 +169,7 @@ function rtLotesOp($pg, int $op, ?int $pro = null): array
     }
     return rtQuery($pg, "
         SELECT I.LT_CODIGO, TRIM(L.LT_DESCRICAO) AS LOTE, P.PRO_DESCRICAO AS MATERIAL, P.PRO_UNIDADE AS UNIDADE
-              ,L.LT_FABRICACAO AS FABRICACAO, SUM(I.OIC_QTD) AS QTD, MIN(I.OIC_DATA_INICIO) AS DATA
+              ,L.LT_FABRICACAO AS FABRICACAO, SUM(I.OIC_QTD) AS QTD, MIN(I.OIC_DATA_INICIO) AS DATA, MAX(PS.PESO_KG) AS PESO_KG
               ,COALESCE(NULLIF(TRIM(F.FOR_NOMEFANTASIA), ''), F.FOR_NOME) AS FORNECEDOR
               ,(SELECT CMP.NUMERO_FORNECEDOR FROM ANDAMENTO_ESTOQUE AE
                  INNER JOIN COMPRA CMP ON CMP.CMP_CODIGO = AE.CMP_CODIGO
@@ -130,6 +178,7 @@ function rtLotesOp($pg, int $op, ?int $pro = null): array
           LEFT JOIN LOTE L       ON L.LT_CODIGO = I.LT_CODIGO
           LEFT JOIN PRODUTO P    ON P.PRO_CODIGO = I.PRO_CODIGO
           LEFT JOIN FORNECEDOR F ON F.FOR_CODIGO = L.FOR_CODIGO
+          " . rtPesoLateral('L', 'P') . "
          WHERE I.PROD_CODIGO = \$1 {$filtro}
          GROUP BY I.LT_CODIGO, L.LT_DESCRICAO, P.PRO_DESCRICAO, P.PRO_UNIDADE, L.LT_FABRICACAO, F.FOR_NOMEFANTASIA, F.FOR_NOME
          ORDER BY (P.PRO_DESCRICAO ILIKE 'TEC%') DESC, P.PRO_DESCRICAO, 2
@@ -361,7 +410,7 @@ function rtFichaLote($pg, int $lt): ?array
         SELECT L.LT_CODIGO, TRIM(L.LT_DESCRICAO) AS LOTE, L.LT_FABRICACAO AS FABRICACAO, L.LT_VALIDADE AS VALIDADE
               ,P.PRO_DESCRICAO AS MATERIAL, P.PRO_UNIDADE AS UNIDADE
               ,COALESCE(NULLIF(TRIM(F.FOR_NOMEFANTASIA), ''), F.FOR_NOME) AS FORNECEDOR
-              ,N.NUMERO_FORNECEDOR AS NOTA, N.CMP_DATA_RECEBIMENTO AS RECEBIMENTO
+              ,N.NUMERO_FORNECEDOR AS NOTA, N.CMP_DATA_RECEBIMENTO AS RECEBIMENTO, PS.PESO_KG, PS.SALDO
           FROM LOTE L
           LEFT JOIN PRODUTO P    ON P.PRO_CODIGO = L.PRO_CODIGO
           LEFT JOIN FORNECEDOR F ON F.FOR_CODIGO = L.FOR_CODIGO
@@ -372,6 +421,7 @@ function rtFichaLote($pg, int $lt): ?array
                 WHERE AE.LT_CODIGO = L.LT_CODIGO
                 ORDER BY AE.AN_DATA LIMIT 1
           ) N ON TRUE
+          " . rtPesoLateral('L', 'P') . "
          WHERE L.LT_CODIGO = \$1
     ", [$lt]);
     if (!$rows) {

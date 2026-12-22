@@ -16,6 +16,13 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-22.2' => [
+        'titulo' => 'Rastreabilidade: busca por fornecedor e peso dos lotes',
+        'itens'  => [
+            ['novo', 'Na Rastreabilidade, escolha Fornecedor no campo de busca e digite parte do nome, o nome fantasia ou o CNPJ: aparecem os lotes desse fornecedor (os 200 mais recentes), com material, data de fabricação e quantas O.Ps usaram cada um. Clique no lote para ver as O.Ps, os pedidos, os clientes e os bags que usaram aquele material.', '/pcp/rastreabilidade'],
+            ['novo', 'A Rastreabilidade mostra o peso dos lotes: o peso que entrou na nota de compra (para fio comprado em metro, o peso em kg informado na entrada) e o saldo atual do lote. Aparece na lista de lotes, na ficha do lote e nos materiais consumidos pela O.P e pelo bag. Na busca por fornecedor, o topo da lista soma os kg recebidos e os que ainda estão em estoque.', '/pcp/rastreabilidade'],
+        ],
+    ],
     '2026-12-22' => [
         'titulo' => 'Precificação 2027: manual completo na Documentação',
         'itens'  => [
