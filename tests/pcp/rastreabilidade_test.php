@@ -86,5 +86,17 @@ $sqlPedido = rtPedidoSql('PR.PROD_CODIGO', 'PR.VENDA_REF');
 confere('pedido da OP vem da importação', str_contains($sqlPedido, 'IMPORT_VENDA_OP IVO WHERE IVO.PROD_CODIGO = PR.PROD_CODIGO'), true);
 confere('VENDA_REF só como reserva', strpos($sqlPedido, 'IMPORT_VENDA_OP') < strpos($sqlPedido, 'PR.VENDA_REF'), true);
 
+// Busca por fornecedor aparece no seletor e lista mais lotes que a busca comum
+confere('fornecedor é campo de busca', RT_CAMPOS['fornecedor'] ?? null, 'Fornecedor');
+confere('fornecedor lista mais lotes', RT_LIMITE_FORNECEDOR > RT_LIMITE_BUSCA, true);
+
+// Peso do lote: kg da entrada; sem peso no ERP mostra traço
+confere('peso em kg', rtPeso('1234.5'), '1.234,50 kg');
+confere('peso inteiro', rtPeso('252'), '252 kg');
+confere('lote sem peso', rtPeso(null), '—');
+$lat = rtPesoLateral('L', 'P');
+confere('saldo usa AN_OPERACAO', str_contains($lat, "CASE AE.AN_OPERACAO WHEN 'E'"), true);
+confere('peso só da nota de compra', substr_count($lat, 'AE.CMP_CODIGO IS NOT NULL'), 2);
+
 echo $falhas ? "\n{$falhas} falha(s)\n" : "\nTudo certo\n";
 exit($falhas ? 1 : 0);

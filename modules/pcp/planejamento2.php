@@ -372,6 +372,37 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') ==
     exit;
 }
 
+// ── AJAX: remover da programação (pedido adicionado por engano) ─────────────
+// Apaga o pedido da programação e os dias dele no Agendamento. Não altera o ERP.
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'remover') {
+    header('Content-Type: application/json; charset=utf-8');
+    $prgCodigo = (int) ($_POST['prg_codigo'] ?? 0);
+    try {
+        if (!$prgCodigo) {
+            throw new RuntimeException('Dados inválidos.');
+        }
+        $pdo->beginTransaction();
+        $stmt = $pdo->prepare('DELETE FROM PCP_PROGRAMACAO WHERE PRG_CODIGO = ? AND PRG_FINALIZADO = 0');
+        $stmt->execute([$prgCodigo]);
+        if ($stmt->rowCount() === 0) {
+            $pdo->rollBack();
+            throw new RuntimeException('Pedido não encontrado na programação.');
+        }
+        $temAgenda = $pdo->query("SHOW TABLES LIKE 'PCP_AGENDA'")->fetchColumn();
+        if ($temAgenda) {
+            $pdo->prepare('DELETE FROM PCP_AGENDA WHERE PRG_CODIGO = ?')->execute([$prgCodigo]);
+        }
+        $pdo->commit();
+        echo json_encode(['ok' => true]);
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        echo json_encode(['error' => $e->getMessage()]);
+    }
+    exit;
+}
+
 // ── AJAX: atualizar etapa de produção de um pedido programado ────────────────
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'atualizar_etapa') {
     header('Content-Type: application/json; charset=utf-8');
@@ -486,7 +517,12 @@ if (!$pg && $error === '') {
   .p2-tipo-btn[aria-pressed="false"]::before { opacity: .3; }
   .p2-tipo-btn:focus-visible { outline: 2px solid var(--blue-light); outline-offset: 2px; }
   /* Tipo do produto: faixa na borda esquerda da linha (metade de cada cor quando a OP tem os dois) */
-  #p2Tbody td.p2-cod { padding-left: 16px; background: linear-gradient(rgb(var(--t1)) 0 50%, rgb(var(--t2)) 50% 100%) left / 5px 100% no-repeat; }
+  #p2Tbody td.p2-cod { padding-left: 16px; background-image: linear-gradient(rgb(var(--t1)) 0 50%, rgb(var(--t2)) 50% 100%); background-position: left; background-size: 5px 100%; background-repeat: no-repeat; }
+  /* Etapa de produção: a linha inteira fica tingida com a cor da etapa */
+  #p2Tbody tr > td { background-color: color-mix(in srgb, var(--etp, transparent) 30%, transparent); }
+  #p2Tbody tr:hover > td { background-color: color-mix(in srgb, var(--etp, transparent) 40%, transparent); }
+  :root[data-theme="claro"] #p2Tbody tr > td { background-color: color-mix(in srgb, var(--etp, transparent) 28%, transparent); }
+  :root[data-theme="claro"] #p2Tbody tr:hover > td { background-color: color-mix(in srgb, var(--etp, transparent) 38%, transparent); }
   /* Celular (tabela em cards): a faixa do tipo fica à esquerda do número da O.P */
   @media (max-width: 600px) { #p2Tbody td.p2-cod { padding-left: 12px !important; } }
   .p2-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -525,6 +561,8 @@ if (!$pg && $error === '') {
   .p2-add-btn:disabled { opacity: .5; cursor: default; }
   .p2-finalizar-btn { padding: 5px 12px; height: 28px; border-radius: 7px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-family: 'Encode Sans', 'Segoe UI', sans-serif; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .p2-finalizar-btn:hover { background: rgba(0,201,167,.12); color: var(--teal); border-color: rgba(0,201,167,.3); }
+  .p2-acoes { display: inline-flex; gap: 6px; justify-content: flex-end; }
+  .p2-remover-btn:hover { background: rgba(239,68,68,.12); color: #ef4444; border-color: rgba(239,68,68,.35); }
 </style>
 </head>
 <body>
@@ -688,7 +726,10 @@ if (!$pg && $error === '') {
                     <td class="td-nowrap"><?= p2Escape(p2FmtDateTime($row['prg_adicionado_em'] ?? '')) ?></td>
                     <td class="td-muted"><?= p2Escape($row['prg_adicionado_por'] ?? '—') ?></td>
                     <td class="td-right">
-                      <button type="button" class="p2-finalizar-btn" onclick="p2Finalizar(<?= (int) $row['prg_codigo'] ?>)">Marcar como Finalizado</button>
+                      <div class="p2-acoes">
+                        <button type="button" class="p2-finalizar-btn" onclick="p2Finalizar(<?= (int) $row['prg_codigo'] ?>)">Marcar como Finalizado</button>
+                        <button type="button" class="p2-finalizar-btn p2-remover-btn" onclick="p2Remover(<?= (int) $row['prg_codigo'] ?>, <?= (int) $row['prod_codigo'] ?>)">Remover do planejamento</button>
+                      </div>
                     </td>
                   </tr>
                 <?php endforeach; ?>
@@ -878,6 +919,31 @@ function p2Finalizar(prgCodigo) {
       }
     })
     .catch(() => alert('Erro ao finalizar o pedido.'));
+}
+
+// ── Remover da programação (adicionado por engano) ────────────────────────────
+function p2Remover(prgCodigo, opCodigo) {
+  if (!confirm('Remover a O.P ' + opCodigo + ' do planejamento?\n\nOs dias dela no Agendamento também serão apagados. Ela volta para a lista de pedidos que podem ser adicionados.')) return;
+  fetch('?action=remover', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+    body: 'action=remover&prg_codigo=' + encodeURIComponent(prgCodigo),
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error || !data.ok) {
+        alert(data.error || 'Não foi possível remover.');
+        return;
+      }
+      const row = document.getElementById('p2-row-' + prgCodigo);
+      if (row) row.remove();
+      if (window.p2AplicarTipos) window.p2AplicarTipos();
+      const tbody = document.getElementById('p2Tbody');
+      if (tbody && !tbody.querySelector('tr:not(.p2-empty-row)')) {
+        tbody.innerHTML = '<tr class="p2-empty-row"><td colspan="12">Nenhum pedido na programação. Clique em "Adicionar Pedido à Programação" para começar.</td></tr>';
+      }
+    })
+    .catch(() => alert('Erro ao remover o pedido.'));
 }
 
 // ── Início da produção e entrega esperada de um pedido programado ────────────
