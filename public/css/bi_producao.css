@@ -1,0 +1,134 @@
+/* ══════════════════════════════════════════════════════════════════════
+   DOMBAG — BI da Produção (/pcp/bi)
+   Mesmos componentes do Dashboard (kpi-card, panel, dash-row, dw-pill em
+   dashboard.css e unified_admin.css) e só os tokens de cor do sistema:
+   segue o tema claro/escuro. Aqui fica apenas o encaixe do painel na tela:
+   o #bipPainel é desenhado em no mínimo 1280 x 760 e escalado
+   (bi_producao.js: ajustarEscala) para ocupar a área inteira sem rolagem,
+   nunca maior que o tamanho normal fora da tela cheia. Os blocos ficam em
+   três linhas flexíveis: esconder um faz os vizinhos crescerem. Abaixo de
+   900px (fora da tela cheia) vira uma página rolável comum.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* A área tem altura fixa; o painel é posicionado e escalado dentro dela */
+.content#bipArea { position: relative; display: block; overflow: hidden; padding: 0; min-width: 0; gap: 0; }
+@media (max-width: 768px) {
+  .app-wrapper { height: 100vh !important; overflow: hidden !important; flex-direction: row !important; }
+  .main { height: 100vh !important; overflow: hidden !important; }
+  .content#bipArea { padding: 0 !important; overflow: hidden !important; height: auto !important; min-height: 0; flex: 1 1 auto !important; }
+}
+
+#bipPainel { position: absolute; left: 0; top: 0; transform-origin: 0 0; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 14px; padding: 20px 24px; }
+.bip-linha { display: flex; gap: 14px; min-height: 0; }
+.bip-linha[hidden] { display: none; }
+.bip-linha-kpi { flex: 0 0 auto; }
+.bip-linha-meio { flex: 1.15 1 0; }
+.bip-linha-baixo { flex: 1 1 0; }
+.bip-bloco { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.bip-bloco[hidden] { display: none !important; }
+.bip-corpo { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.bip-corpo > .kpi-card, .bip-corpo > .panel { flex: 1 1 auto; margin: 0; min-height: 0; }
+.bip-corpo > .dw-esqueleto { min-height: 110px; }
+
+.bip-erro { flex: 0 0 auto; }
+.bip-erro[hidden] { display: none; }
+
+/* ── KPIs (kpi-card do sistema) ────────────────────────────────────── */
+.bip-kpi .kpi-value { display: flex; align-items: baseline; gap: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bip-kpi .kpi-value small { font-size: 12.5px; font-weight: 600; letter-spacing: 0; color: var(--text-muted); }
+.bip-kpi .kpi-footer { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bip-kpi .kpi-footer + .kpi-footer { margin-top: 3px; }
+.bip-kpi .kpi-footer b { color: var(--text-primary); font-weight: 600; }
+.bip-kpi .kpi-meta-bar { position: relative; overflow: visible; }
+.bip-kpi .kpi-meta-fill.meio { background: var(--amber); }
+.bip-kpi .kpi-meta-fill.ruim { background: var(--red); }
+button.bip-kpi-acao { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+button.bip-kpi-acao:hover { border-color: rgba(12,183,242,.45); }
+button.bip-kpi-acao:focus-visible { outline: 2px solid var(--blue-light); outline-offset: 2px; }
+.bip-marca { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; background: var(--text-primary); opacity: .55; }
+
+/* ── Painéis (panel do sistema) ────────────────────────────────────── */
+.bip-bloco .dw-panel .panel-header { padding-right: 18px; }
+.bip-bloco .panel-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.bip-bloco .dw-head-r { min-width: 0; }
+.bip-bloco .dw-body { max-height: none; overflow: hidden; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.bip-extra { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bip-extra b { color: var(--text-primary); font-weight: 600; }
+.bip-extra .up { color: var(--teal); }
+.bip-extra .down { color: var(--red); }
+.bip-extra .meio { color: var(--amber); }
+
+/* Gráfico ocupa o que sobra do painel */
+.bip-grafico { position: relative; flex: 1 1 auto; min-height: 0; margin: 8px 16px 10px; }
+
+/* Listas: linha que não cabe some inteira (bi_producao.js: cortarListas) */
+.bip-lista { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.bip-lista .dash-row { padding: 9px 18px; }
+.bip-pessoas { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); grid-auto-rows: min-content; align-content: start; }
+.bip-pessoas .dash-row:last-child { border-bottom: 1px solid var(--border); }
+.bip-pos { width: 18px; text-align: right; font-size: 11px; font-weight: 700; color: var(--text-muted); flex-shrink: 0; }
+.dash-row-v small { font-size: 10.5px; font-weight: 600; color: var(--text-muted); margin-left: 3px; }
+.dash-row-r .dw-hora b { color: var(--teal); font-weight: 700; }
+.bip-etapa-pronta { background: rgba(0,201,167,.06); }
+.dash-bar-fill.meio { background: var(--amber); }
+
+/* Paradas: pílulas no rodapé do painel de etapas */
+.bip-paradas { flex: 0 0 auto; border-top: 1px solid var(--border); }
+.bip-paradas .dw-sub { padding: 9px 18px 0; }
+.bip-paradas .dw-pills { padding: 8px 14px 12px; max-height: 64px; overflow: hidden; }
+.bip-paradas .dw-pill { flex: 0 1 auto; min-width: 0; }
+
+/* ── Topo ──────────────────────────────────────────────────────────── */
+.bip-vivo { display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 600; color: var(--teal); white-space: nowrap; }
+.bip-vivo.erro { color: var(--red); }
+.bip-vivo.erro .dash-live { background: var(--red); box-shadow: none; }
+@media (max-width: 1100px) { .topbar-actions { flex-wrap: wrap; row-gap: 6px; } }
+@media (max-width: 640px) { .last-update { display: none; } }
+@media (max-width: 420px) { #bipBtnMetas span, #bipBtnPersonalizar span, #bipBtnTela span { display: none; } }
+
+/* ── Tela cheia: só o painel ───────────────────────────────────────── */
+.bip-sair-tela { display: none; position: fixed; top: 12px; right: 12px; z-index: 50; width: 38px; height: 38px; border-radius: 50%;
+  border: 1px solid var(--border); background: var(--card-bg); color: var(--text-primary); cursor: pointer;
+  align-items: center; justify-content: center; opacity: .3; transition: opacity .2s; }
+.bip-sair-tela:hover, .bip-sair-tela:focus-visible { opacity: 1; }
+body.bip-tela-cheia .sidebar, body.bip-tela-cheia .topbar,
+body.bip-tela-cheia .mobile-topbar, body.bip-tela-cheia .mob-sub,
+body.bip-tela-cheia .mob-scroll, body.bip-tela-cheia .mob-sub-backdrop { display: none !important; }
+body.bip-tela-cheia .app-wrapper { height: 100vh !important; overflow: hidden !important; }
+body.bip-tela-cheia .main { margin-left: 0 !important; padding-top: 0 !important; height: 100vh !important; overflow: hidden !important; }
+body.bip-tela-cheia .content#bipArea { height: 100vh !important; flex: 1 1 auto !important; }
+body.bip-tela-cheia .bip-sair-tela { display: inline-flex; }
+
+/* ── Modais ────────────────────────────────────────────────────────── */
+.bip-modal-fundo { position: fixed; inset: 0; z-index: 1000; background: rgba(5,10,20,.6); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.bip-modal-fundo[hidden] { display: none; }
+.bip-modal { width: 460px; max-width: 100%; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--modal-bg, var(--card-bg)); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 22px 24px; color: var(--text-primary); box-shadow: var(--shadow); }
+.bip-modal h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+.bip-modal > p { font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.5; }
+.bip-grupo-tit { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); margin: 12px 0 6px; }
+.bip-opcao { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; min-height: 40px; }
+.bip-opcao:hover { background: var(--card-hover); }
+.bip-opcao input { width: 17px; height: 17px; accent-color: var(--blue-accent, #007aa0); }
+.bip-campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: 13px; }
+.bip-campo span { font-weight: 600; }
+.bip-campo small { font-size: 11.5px; color: var(--text-muted); }
+.bip-modal-nota { font-size: 12px !important; color: var(--text-muted); }
+.bip-modal-erro { font-size: 12.5px; color: var(--red); margin-bottom: 10px; }
+.bip-modal-erro[hidden] { display: none; }
+.bip-modal-acoes { display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px; align-items: center; margin-top: 16px; }
+.bip-btn-link { background: none; border: none; color: var(--blue-light); font-size: 12.5px; cursor: pointer; padding: 8px 0; }
+.bip-btn-link:hover { text-decoration: underline; }
+
+/* ── Celular ou janela estreita: página rolável comum ──────────────── */
+body.bip-movel .content#bipArea { overflow-y: auto !important; overflow-x: hidden !important; -webkit-overflow-scrolling: touch; }
+body.bip-movel #bipPainel { position: static; transform: none !important; width: auto !important; height: auto !important; max-width: 100%; padding: 12px; gap: 12px; }
+body.bip-movel .bip-linha { flex: none !important; flex-direction: column; gap: 12px; min-width: 0; }
+body.bip-movel .bip-linha-kpi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body.bip-movel .bip-bloco { flex: none !important; }
+body.bip-movel .bip-grafico { flex: none; height: 230px; }
+body.bip-movel .bip-lista { overflow: visible; }
+body.bip-movel .bip-pessoas { grid-template-columns: 1fr; }
+body.bip-movel .bip-paradas .dw-pills { max-height: none; }
+@media (max-width: 420px) { body.bip-movel .bip-linha-kpi { grid-template-columns: 1fr; } }

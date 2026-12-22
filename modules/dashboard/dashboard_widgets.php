@@ -3,68 +3,101 @@ declare(strict_types=1);
 
 // ══════════════════════════════════════════════════════════════════════
 //  DOMBAG — Catálogo de widgets do Dashboard + preferências por usuário
-//  Usado por modules/dashboard/dashboard.php e modules/parametros/widgets.php
+//
+//  Cada widget é um arquivo em modules/dashboard/widgets/<chave>.php que
+//  devolve um array (ver widgets/LEIA-ME.md). Para criar um widget novo basta
+//  criar o arquivo: o Dashboard, a tela Widgets e as permissões o encontram.
+//
+//  Permissão: o widget declara a página de onde vêm os dados ('pagina').
+//  O usuário vê o widget se pode abrir essa página (grupo e "Menus Ativos"
+//  vêm de config/pages.php). Página pública (ex.: /compras) vale para todos.
 // ══════════════════════════════════════════════════════════════════════
 
-// Preferências salvas em PARAMETROS['dashboard_widgets_v2_<usuário>'] (lista
-// ordenada de chaves). O "v2" separa das preferências do dashboard antigo,
-// cujos widgets liam tabelas locais que pararam de ser alimentadas.
+// Preferências em PARAMETROS['dashboard_widgets_v2_<usuário>']: lista ordenada
+// de {"k": chave, "t": tamanho}. Listas antigas (só chaves) continuam valendo.
 const DASH_WIDGETS_PREFIXO = 'dashboard_widgets_v2_';
 
-// key => [rótulo, descrição, ícone SVG, página exigida, grupo de menu]
-const DASH_WIDGETS = [
-    'kpi_producao' => [
-        'label' => 'KPIs — Produção',
-        'desc'  => 'Bags produzidos (analisados) hoje vs. dia anterior, bags do mês x meta e quem está produzindo agora',
-        'icon'  => '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
-        'pagina' => '/pcp/bi', 'menu' => 'producao',
-    ],
-    'kpi_saida' => [
-        'label' => 'KPIs — Saída',
-        'desc'  => 'Pedidos que saíram hoje e no mês (bags e sacaria) e valor dos pedidos finalizados',
-        'icon'  => '<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
-        'pagina' => '/relatorios/historico-faturamento', 'menu' => 'relatorios',
-    ],
-    'grafico_14dias' => [
-        'label' => 'Produção x Saída — 14 Dias',
-        'desc'  => 'Gráfico diário de bags produzidos x bags que saíram',
-        'icon'  => '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/>',
-        'pagina' => '/pcp/bi', 'menu' => 'producao',
-    ],
-    'ops_produzindo' => [
-        'label' => 'O.Ps em Produção Agora',
-        'desc'  => 'O.Ps com apontamento aberto: cliente, pessoas e quanto já foi lido do pedido',
-        'icon'  => '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
-        'pagina' => '/pcp/bi', 'menu' => 'producao',
-    ],
-    'saidas_hoje' => [
-        'label' => 'Saídas de Hoje',
-        'desc'  => 'Lista dos pedidos que saíram hoje, com cliente, quantidades e valor',
-        'icon'  => '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
-        'pagina' => '/relatorios/historico-faturamento', 'menu' => 'relatorios',
-    ],
-    'access_points' => [
-        'label' => 'Access Points',
-        'desc'  => 'Status de cada access point da fábrica (GWN.Cloud), clientes conectados e há quanto tempo está no ar ou fora',
-        'icon'  => '<path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>',
-        'pagina' => '/rede/access-points', 'menu' => 'grupo:rede',
-    ],
-    'trello_geral' => [
-        'label' => 'Trello — Visão Geral',
-        'desc'  => 'Cards por lista com indicadores de vencidos e prazos de hoje',
-        'icon'  => '<rect x="3" y="3" width="7" height="18" rx="2"/><rect x="14" y="3" width="7" height="11" rx="2"/>',
-        'pagina' => '/trello', 'menu' => 'trello',
-    ],
-    'trello_atividade' => [
-        'label' => 'Trello — Atividade',
-        'desc'  => 'Movimentos recentes de cards entre listas do board',
-        'icon'  => '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
-        'pagina' => '/trello', 'menu' => 'trello',
-    ],
+// Tamanho = colunas numa grade de 12 (no celular tudo ocupa a largura toda,
+// menos o KPI, que fica dois por linha).
+const DASH_TAMANHOS = [
+    'kpi'   => ['KPI', 3],
+    'p'     => ['Pequeno', 4],
+    'm'     => ['Médio', 6],
+    'g'     => ['Grande', 8],
+    'total' => ['Largura total', 12],
 ];
 
-// Sem preferência salva: os de produção e saída (Trello só se a pessoa ligar)
-const DASH_WIDGETS_PADRAO = ['kpi_producao', 'kpi_saida', 'grafico_14dias', 'ops_produzindo', 'saidas_hoje'];
+// Seções da tela Widgets, na ordem
+const DASH_SECOES = ['Produção', 'Planejamento', 'Saída', 'Vendas', 'Compras', 'Financeiro', 'CRM', 'Rede', 'Trello'];
+
+// Widgets antigos que viraram vários (preferência salva antes da reformulação)
+const DASH_WIDGETS_ALIAS = [
+    'kpi_producao' => ['prod_bags_hoje', 'prod_bags_mes', 'prod_agora'],
+    'kpi_saida'    => ['saida_hoje', 'saida_mes', 'saida_valor_mes'],
+];
+
+/**
+ * Catálogo: chave => definição (sem o render, que só o endpoint carrega).
+ * Ordenado por 'ordem'.
+ */
+function dashCatalogo(): array
+{
+    static $cat = null;
+    if ($cat !== null) {
+        return $cat;
+    }
+    $cat = [];
+    foreach (glob(__DIR__ . '/widgets/*.php') ?: [] as $arq) {
+        $chave = basename($arq, '.php');
+        if (!preg_match('/^[a-z0-9_]+$/', $chave)) {
+            continue;
+        }
+        $w = dashCarregarWidget($chave);
+        if ($w) {
+            unset($w['render']);
+            $cat[$chave] = $w;
+        }
+    }
+    uasort($cat, static fn ($a, $b) => $a['ordem'] <=> $b['ordem']);
+    return $cat;
+}
+
+/** Definição completa (com render) de um widget, ou null. */
+function dashCarregarWidget(string $chave): ?array
+{
+    static $cache = [];
+    if (array_key_exists($chave, $cache)) {
+        return $cache[$chave];
+    }
+    $arq = __DIR__ . '/widgets/' . $chave . '.php';
+    if (!preg_match('/^[a-z0-9_]+$/', $chave) || !is_file($arq)) {
+        return $cache[$chave] = null;
+    }
+    $w = require $arq;
+    if (!is_array($w) || empty($w['label']) || !isset($w['render']) || !is_callable($w['render'])) {
+        error_log('[DASHBOARD] Widget inválido: ' . $chave);
+        return $cache[$chave] = null;
+    }
+    $w += [
+        'desc'      => '',
+        'secao'     => 'Outros',
+        'icon'      => '<rect x="3" y="3" width="18" height="18" rx="2"/>',
+        'pagina'    => null,     // null = todos os logados
+        'admin'     => false,    // true = só administrador, além da página
+        'tamanho'   => 'm',
+        'tamanhos'  => null,     // null = todos
+        'padrao'    => false,
+        'ordem'     => 500,
+        'erp'       => false,
+        'atualizar' => 0,        // segundos; 0 = só ao abrir ou no botão
+    ];
+    $w['tamanhos'] = $w['tamanhos'] ?: array_keys(DASH_TAMANHOS);
+    if (!in_array($w['tamanho'], $w['tamanhos'], true)) {
+        $w['tamanho'] = $w['tamanhos'][0];
+    }
+    $w['chave'] = $chave;
+    return $cache[$chave] = $w;
+}
 
 // Admin, permissões do grupo e menus desativados — carregados uma vez
 function dashAcesso(int $uid): array
@@ -93,54 +126,126 @@ function dashAcesso(int $uid): array
     return $cache[$uid] = $a;
 }
 
-// O usuário pode ver o widget? (menu desativado vale até pra admin)
+/** Página de config/pages.php (grupo, publico, admin_only), ou null. */
+function dashPaginas(): array
+{
+    static $mapa = null;
+    if ($mapa === null) {
+        $paginas = $GLOBALS['DOMBAG_PAGINAS'] ?? null;
+        if (!is_array($paginas)) {
+            require $_SERVER['DOCUMENT_ROOT'] . '/config/pages.php';
+            $paginas = $DOMBAG_PAGINAS ?? [];
+        }
+        $mapa = array_column($paginas, null, 'href');
+    }
+    return $mapa;
+}
+
+function dashPaginaInfo(string $href): ?array
+{
+    return dashPaginas()[$href] ?? null;
+}
+
+// Nome de cada tela (href => label), para a etiqueta "Ir para ..." dos links do painel
+function dashNomesTelas(): array
+{
+    $nomes = [];
+    foreach (dashPaginas() as $href => $p) {
+        if (!empty($p['label'])) {
+            $nomes[$href] = (string) $p['label'];
+        }
+    }
+    return $nomes;
+}
+
+// O usuário pode abrir a página? Menus Ativos guardam "grupo:<grupo>" e o href;
+// menu desativado vale até para admin. Página pública vale para todos.
+function dashPaginaPermitida(string $pagina, ?string $grupo, int $uid): bool
+{
+    $a = dashAcesso($uid);
+    $info = dashPaginaInfo($pagina);
+    $grupo ??= $info['grupo'] ?? null;
+    if (in_array($pagina, $a['desativados'], true) || ($grupo && in_array('grupo:' . $grupo, $a['desativados'], true))) {
+        return false;
+    }
+    if (!empty($info['admin_only']) && !$a['admin']) {
+        return false;
+    }
+    return $a['admin'] || !empty($info['publico']) || in_array($pagina, $a['perms'], true);
+}
+
+// O usuário pode ver o widget?
 function dashWidgetPermitido(string $key, int $uid): bool
 {
-    if (!isset(DASH_WIDGETS[$key])) {
+    $w = dashCatalogo()[$key] ?? null;
+    if (!$w) {
         return false;
     }
-    $a = dashAcesso($uid);
-    $w = DASH_WIDGETS[$key];
-    if (in_array($w['menu'], $a['desativados'], true)) {
+    if ($w['admin'] && !dashAcesso($uid)['admin']) {
         return false;
     }
-    return $a['admin'] || in_array($w['pagina'], $a['perms'], true);
+    return $w['pagina'] === null || dashPaginaPermitida($w['pagina'], null, $uid);
 }
 
-// Lista ordenada dos widgets ativos do usuário (padrão se nunca personalizou)
+/** Layout padrão de quem nunca personalizou: os marcados 'padrao' que ele pode ver. */
+function dashLayoutPadrao(int $uid): array
+{
+    $lista = [];
+    foreach (dashCatalogo() as $k => $w) {
+        if ($w['padrao'] && dashWidgetPermitido($k, $uid)) {
+            $lista[] = ['k' => $k, 't' => $w['tamanho']];
+        }
+    }
+    return $lista;
+}
+
+/** Normaliza uma lista salva: aplica aliases, descarta chaves e tamanhos inválidos. */
+function dashNormalizarLayout(array $lista): array
+{
+    $cat = dashCatalogo();
+    $out = [];
+    $vistos = [];
+    foreach ($lista as $item) {
+        $k = is_array($item) ? (string) ($item['k'] ?? '') : (string) $item;
+        $t = is_array($item) ? (string) ($item['t'] ?? '') : '';
+        foreach (DASH_WIDGETS_ALIAS[$k] ?? [$k] as $chave) {
+            if (!isset($cat[$chave]) || isset($vistos[$chave])) {
+                continue;
+            }
+            $vistos[$chave] = true;
+            $out[] = ['k' => $chave, 't' => in_array($t, $cat[$chave]['tamanhos'], true) ? $t : $cat[$chave]['tamanho']];
+        }
+    }
+    return $out;
+}
+
+/** Layout do usuário: [['k' => chave, 't' => tamanho], ...] na ordem da tela. */
+function dashLayoutDoUsuario(int $uid): array
+{
+    $v = dashParametro(DASH_WIDGETS_PREFIXO . $uid);
+    if ($v !== null) {
+        $lista = json_decode($v, true);
+        return is_array($lista) ? dashNormalizarLayout($lista) : [];
+    }
+    return dashLayoutPadrao($uid);
+}
+
+/** Só as chaves do layout (compatibilidade). */
 function dashWidgetsDoUsuario(int $uid): array
 {
-    try {
-        $st = dbPDO()->prepare('SELECT PAR_VALOR FROM PARAMETROS WHERE PAR_CHAVE = :k');
-        $st->execute([':k' => DASH_WIDGETS_PREFIXO . $uid]);
-        $v = $st->fetchColumn();
-        if ($v !== false) {
-            $lista = json_decode((string) $v, true);
-            return is_array($lista) ? array_values(array_filter($lista, fn ($k) => isset(DASH_WIDGETS[$k]))) : [];
-        }
-    } catch (Throwable) {}
-    return DASH_WIDGETS_PADRAO;
+    return array_column(dashLayoutDoUsuario($uid), 'k');
 }
 
-function dashSalvarWidgets(int $uid, array $lista): void
+function dashSalvarLayout(int $uid, array $lista): array
 {
-    $lista = array_values(array_unique(array_filter($lista, fn ($k) => isset(DASH_WIDGETS[$k]))));
-    dbPDO()->prepare('
-        INSERT INTO PARAMETROS (PAR_CHAVE, PAR_VALOR) VALUES (:k, :v)
-        ON DUPLICATE KEY UPDATE PAR_VALOR = VALUES(PAR_VALOR)
-    ')->execute([':k' => DASH_WIDGETS_PREFIXO . $uid, ':v' => json_encode($lista)]);
+    $lista = dashNormalizarLayout($lista);
+    dashSalvarParametro(DASH_WIDGETS_PREFIXO . $uid, json_encode($lista));
+    return $lista;
 }
 
-// O usuário pode abrir a página? Usado por avisos que não são widgets (ex.:
-// defeitos pendentes). $grupo é o grupo do menu em config/pages.php; os
-// Menus Ativos guardam "grupo:<grupo>" e o href da página.
-function dashPaginaPermitida(string $pagina, string $grupo, int $uid): bool
+function dashRestaurarPadrao(int $uid): void
 {
-    $a = dashAcesso($uid);
-    if (in_array($pagina, $a['desativados'], true) || in_array('grupo:' . $grupo, $a['desativados'], true)) {
-        return false;
-    }
-    return $a['admin'] || in_array($pagina, $a['perms'], true);
+    dbPDO()->prepare('DELETE FROM PARAMETROS WHERE PAR_CHAVE = :k')->execute([':k' => DASH_WIDGETS_PREFIXO . $uid]);
 }
 
 // ── Aviso de defeitos pendentes: regra do administrador + escolha do usuário ──
