@@ -103,7 +103,9 @@ function chatRepresentantesDoUsuario(int $uid): ?array
         return null;
     }
     try {
-        return chatPGConsulta($pg, 'SELECT RE_CODIGO AS re_codigo, RE_NOME AS re_nome FROM REPRESENTANTES WHERE USU_CODIGO = $1 ORDER BY RE_CODIGO', [$uid]);
+        // Representante do cadastro do usuário (USU_RE_CODIGO) ou, sem ele, o vínculo antigo do ERP
+        require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/representante.php';
+        return repDoUsuario($pg, $uid);
     } catch (Throwable $e) {
         error_log('[CHAT] ' . $e->getMessage());
         return null;

@@ -1,6 +1,9 @@
 <?php
 require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/whatsapp.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/representante.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/pcp/pcp_engine.php';
 
 // ══════════════════════════════════════════════════════════════════════════════
 //  DOMBAG — Cadastro / Edição de Usuário
@@ -58,6 +61,46 @@ function sanitizarGrupo($valorPost, array $gruposValidos): ?int
     return ($cod && in_array($cod, $gruposValidos, true)) ? $cod : null;
 }
 
+// ── Grupo Representante: exige o representante do Yzidro ──────────────────────
+$gru_rep = repGrupoCodigo($pdo);
+
+// Lista do ERP, carregada só quando necessário (abre o formulário ou salva no grupo Representante)
+$reps_yzidro = null;
+$reps_erro   = '';
+function carregarRepresentantes(int $manter): void
+{
+    global $reps_yzidro, $reps_erro;
+    if ($reps_yzidro !== null) return;
+    $reps_yzidro = [];
+    $pg = pcpGetPG();
+    if (!$pg) {
+        $reps_erro = 'Não foi possível conectar ao ERP para listar os representantes.';
+        return;
+    }
+    try {
+        $reps_yzidro = repListaYzidro($pg, $manter);
+    } catch (Throwable $e) {
+        error_log('[CAD USUARIOS] ' . $e->getMessage());
+        $reps_erro = 'Não foi possível consultar os representantes no ERP.';
+    }
+    pg_close($pg);
+}
+
+// Valida o representante quando o grupo é Representante. Devolve [código ou null, mensagem de erro].
+function validarRepresentante(?int $gru, ?int $gruRep, $valorPost, int $atual): array
+{
+    global $reps_yzidro, $reps_erro;
+    if ($gruRep === null || $gru !== $gruRep) return [null, ''];
+    $cod = (int) $valorPost;
+    if ($cod <= 0) return [null, 'Usuário do grupo Representante: escolha o representante do Yzidro.'];
+    carregarRepresentantes($atual);
+    if ($reps_erro !== '') return [null, $reps_erro . ' Tente de novo em instantes.'];
+    if (!in_array($cod, array_map('intval', array_column($reps_yzidro, 're_codigo')), true)) {
+        return [null, 'O representante escolhido não existe mais no Yzidro. Escolha outro.'];
+    }
+    return [$cod, ''];
+}
+
 // ── Modo: edição ou criação ───────────────────────────────────────────────────
 $id_editar = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $registro  = null;
@@ -79,6 +122,9 @@ $f_login    = $registro['USU_LOGIN']   ?? '';
 $f_nome     = $registro['USU_NOME']    ?? '';
 $f_perfil   = $registro['USU_PERFIL']  ?? 'usuario';
 $f_gru      = (int) ($registro['GRU_CODIGO'] ?? 0);
+$f_telefone = waTelefoneFormatar((string) ($registro['USU_TELEFONE'] ?? ''));
+$f_re       = (int) ($registro['USU_RE_CODIGO'] ?? 0);
+$re_atual   = $f_re;
 
 // ── Processamento POST ────────────────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -90,8 +136,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $f_nome   = trim($_POST['nome']    ?? '');
         $f_perfil = in_array($_POST['perfil'] ?? '', ['admin','usuario']) ? $_POST['perfil'] : 'usuario';
         $f_gru    = sanitizarGrupo($_POST['gru_codigo'] ?? 0, $grupos_validos);
+        $f_telefone = trim($_POST['telefone'] ?? '');
+        $telefone   = waTelefoneNormalizar($f_telefone);
         $senha    = $_POST['senha']    ?? '';
         $conf     = $_POST['confirma'] ?? '';
+        $f_re     = (int) ($_POST['re_codigo'] ?? 0);
+        [$re_salvar, $re_msg] = validarRepresentante($f_gru, $gru_rep, $f_re, 0);
 
         if (!$f_login || !$f_nome || !$senha) {
             $msg = 'Preencha todos os campos obrigatórios.';
@@ -99,17 +149,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (strlen($f_login) > 25) {
             $msg = 'O login deve ter no máximo 25 caracteres.';
             $msg_tipo = 'err';
+        } elseif ($telefone === null) {
+            $msg = 'Telefone inválido. Informe DDD e número, ex.: (41) 99999-8888.';
+            $msg_tipo = 'err';
         } elseif (strlen($senha) < 6) {
             $msg = 'A senha deve ter ao menos 6 caracteres.';
             $msg_tipo = 'err';
         } elseif ($senha !== $conf) {
             $msg = 'As senhas não coincidem.';
             $msg_tipo = 'err';
+        } elseif ($re_msg !== '') {
+            $msg = $re_msg;
+            $msg_tipo = 'err';
         } else {
             try {
                 $pdo->prepare(
-                    'INSERT INTO USUARIOS (USU_LOGIN, USU_SENHA, USU_NOME, USU_PERFIL, USU_ADMIN, GRU_CODIGO)
-                     VALUES (:login, :senha, :nome, :perfil, :admin, :gru)'
+                    'INSERT INTO USUARIOS (USU_LOGIN, USU_SENHA, USU_NOME, USU_PERFIL, USU_ADMIN, GRU_CODIGO, USU_TELEFONE, USU_RE_CODIGO)
+                     VALUES (:login, :senha, :nome, :perfil, :admin, :gru, :tel, :re)'
                 )->execute([
                     ':login'  => $f_login,
                     ':senha'  => password_hash($senha, PASSWORD_DEFAULT),
@@ -117,6 +173,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ':perfil' => $f_perfil,
                     ':admin'  => $f_perfil === 'admin' ? 1 : 0,
                     ':gru'    => $f_gru,
+                    ':tel'    => $telefone,
+                    ':re'     => $re_salvar,
                 ]);
                 header('Location: /usuarios');
                 exit;
@@ -140,6 +198,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $f_nome   = trim($_POST['nome']    ?? '');
         $f_perfil = in_array($_POST['perfil'] ?? '', ['admin','usuario']) ? $_POST['perfil'] : 'usuario';
         $f_gru    = sanitizarGrupo($_POST['gru_codigo'] ?? 0, $grupos_validos);
+        $f_telefone = trim($_POST['telefone'] ?? '');
+        $telefone   = waTelefoneNormalizar($f_telefone);
+        $f_re       = (int) ($_POST['re_codigo'] ?? 0);
+        [$re_salvar, $re_msg] = validarRepresentante($f_gru, $gru_rep, $f_re, $re_atual);
 
         if (!$cod || !$f_login || !$f_nome) {
             $msg = 'Preencha todos os campos obrigatórios.';
@@ -147,10 +209,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (strlen($f_login) > 25) {
             $msg = 'O login deve ter no máximo 25 caracteres.';
             $msg_tipo = 'err';
+        } elseif ($telefone === null) {
+            $msg = 'Telefone inválido. Informe DDD e número, ex.: (41) 99999-8888.';
+            $msg_tipo = 'err';
+        } elseif ($re_msg !== '') {
+            $msg = $re_msg;
+            $msg_tipo = 'err';
         } else {
             try {
                 $pdo->prepare(
-                    'UPDATE USUARIOS SET USU_LOGIN=:login, USU_NOME=:nome, USU_PERFIL=:perfil, USU_ADMIN=:admin, GRU_CODIGO=:gru
+                    'UPDATE USUARIOS SET USU_LOGIN=:login, USU_NOME=:nome, USU_PERFIL=:perfil, USU_ADMIN=:admin, GRU_CODIGO=:gru, USU_TELEFONE=:tel, USU_RE_CODIGO=:re
                      WHERE USU_CODIGO=:cod'
                 )->execute([
                     ':login'  => $f_login,
@@ -158,6 +226,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ':perfil' => $f_perfil,
                     ':admin'  => $f_perfil === 'admin' ? 1 : 0,
                     ':gru'    => $f_gru,
+                    ':tel'    => $telefone,
+                    ':re'     => $re_salvar,
                     ':cod'    => $cod,
                 ]);
                 header('Location: /usuarios');
@@ -175,6 +245,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+
+// Lista de representantes para o formulário
+if ($gru_rep !== null) {
+    carregarRepresentantes($re_atual);
+}
+$mostra_rep = $gru_rep !== null && (int) $f_gru === $gru_rep;
 
 $titulo_pagina = $editando
     ? 'Editando: ' . htmlspecialchars($registro['USU_NOME'])
@@ -209,6 +285,7 @@ $titulo_pagina = $editando
 
 .f-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .f-row.t3 { grid-template-columns: repeat(3, 1fr); }
+.f-row[hidden] { display: none; }
 .f-hint { font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.5; }
 
 .field select { text-transform: uppercase; }
@@ -316,6 +393,20 @@ $titulo_pagina = $editando
               </div>
             </div>
 
+            <!-- Contato -->
+            <div class="cad-section">
+              <div class="section-label">Contato</div>
+              <div class="f-row">
+                <div class="field">
+                  <label for="f_telefone">Telefone</label>
+                  <input type="tel" name="telefone" id="f_telefone"
+                         value="<?= htmlspecialchars($f_telefone) ?>"
+                         placeholder="(41) 99999-8888" maxlength="25" inputmode="tel" autocomplete="off">
+                  <span class="f-hint">Celular com WhatsApp, com DDD. Usado nos avisos do menu WhatsApp → Parâmetros do WhatsApp (alertas e aprovação de compras). Número de fora do Brasil: comece com + e o código do país.</span>
+                </div>
+              </div>
+            </div>
+
             <!-- Permissões -->
             <div class="cad-section">
               <div class="section-label">Permissões</div>
@@ -333,13 +424,34 @@ $titulo_pagina = $editando
                     <option value="0">— SEM GRUPO —</option>
                     <?php foreach ($grupos_usu as $g): ?>
                     <option value="<?= $g['GRU_CODIGO'] ?>"
-                      <?= (int)$f_gru === (int)$g['GRU_CODIGO'] ? 'selected' : '' ?>>
+                      <?= (int)$f_gru === (int)$g['GRU_CODIGO'] ? 'selected' : '' ?>
+                      <?= (int)$g['GRU_CODIGO'] === $gru_rep ? 'data-representante="1"' : '' ?>>
                       <?= $g['GRU_DESCRICAO'] ?>
                     </option>
                     <?php endforeach; ?>
                   </select>
                 </div>
               </div>
+              <?php if ($gru_rep !== null): ?>
+              <div class="f-row" id="rowRep" <?= $mostra_rep ? '' : 'hidden' ?>>
+                <div class="field">
+                  <label for="f_re">Representante no Yzidro *</label>
+                  <select name="re_codigo" id="f_re" <?= $mostra_rep ? 'required' : '' ?>>
+                    <option value="">— ESCOLHA O REPRESENTANTE —</option>
+                    <?php foreach ($reps_yzidro ?? [] as $r): ?>
+                    <option value="<?= (int) $r['re_codigo'] ?>" <?= (int) $r['re_codigo'] === (int) $f_re ? 'selected' : '' ?>>
+                      <?= htmlspecialchars($r['re_nome']) ?> (<?= (int) $r['re_codigo'] ?>)
+                    </option>
+                    <?php endforeach; ?>
+                  </select>
+                  <?php if ($reps_erro !== ''): ?>
+                  <span class="f-hint" style="color:var(--red);"><?= htmlspecialchars($reps_erro) ?></span>
+                  <?php else: ?>
+                  <span class="f-hint">Obrigatório no grupo Representante. O usuário vê só os pedidos deste representante no Dashboard de Vendas e no Assistente IA.</span>
+                  <?php endif; ?>
+                </div>
+              </div>
+              <?php endif; ?>
             </div>
 
             <!-- Segurança -->
@@ -418,6 +530,21 @@ document.getElementById('f_conf').addEventListener('input', function() {
   document.getElementById('conf_err').style.display = (this.value && !match) ? 'block' : 'none';
 });
 <?php endif; ?>
+
+// Grupo Representante: mostra e exige o representante do Yzidro
+(function () {
+  const gru = document.getElementById('f_gru');
+  const row = document.getElementById('rowRep');
+  const sel = document.getElementById('f_re');
+  if (!gru || !row || !sel) return;
+  const atualizar = () => {
+    const ehRep = gru.selectedOptions[0]?.dataset.representante === '1';
+    row.hidden = !ehRep;
+    sel.required = ehRep;
+  };
+  gru.addEventListener('change', atualizar);
+  atualizar();
+})();
 
 const alertEl = document.getElementById('alertEl');
 if (alertEl) setTimeout(() => {

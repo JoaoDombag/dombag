@@ -8,8 +8,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
 //  Usada para gravar os vídeos da Análise do App da Meta: envia o template
 //  hello_world e texto livre, cria e lista modelos de mensagem.
 //  Todas as chamadas à Graph API saem daqui, pelo servidor (cURL); o token
-//  nunca vai para o navegador. Credenciais em Parâmetros, aba WhatsApp
-//  (ou config/whatsapp.local.php; modelo em config/whatsapp.local.example.php).
+//  nunca vai para o navegador. Credenciais só em Parâmetros, aba WhatsApp.
 // ══════════════════════════════════════════════════════════════════════════════
 
 require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/whatsapp.php';   // waConfig(), waGraph()
@@ -46,7 +45,7 @@ if ($ehAjax) {
     $precisa = in_array($acao, ['hello_world', 'texto'], true) ? ['WA_TOKEN', 'WA_PHONE_NUMBER_ID'] : ['WA_TOKEN', 'WA_WABA_ID'];
     $faltam = array_filter($precisa, static fn ($k) => $cfg[$k] === '');
     if ($faltam) {
-        $falha('Configure ' . implode(', ', $faltam) . ' em Parâmetros, aba WhatsApp.');
+        $falha('Configure ' . implode(', ', $faltam) . ' em WhatsApp → Parâmetros do WhatsApp.');
     }
 
     switch ($acao) {
@@ -185,7 +184,7 @@ $h      = static fn ($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'U
       <?php if ($faltam): ?>
       <div class="wa-alerta">
         Falta configurar <b><?= $h(implode(', ', $faltam)) ?></b>. Preencha em
-        <a href="/modules/parametros/parametros.php?aba=whatsapp">Parâmetros, aba WhatsApp</a>, com os valores do App da Meta.
+        <a href="/whatsapp/parametros">WhatsApp → Parâmetros do WhatsApp</a>, com os valores do App da Meta.
       </div>
       <?php endif; ?>
 
