@@ -203,6 +203,11 @@ const DOC_GUIAS = [
     ]],
 ];
 
+// Manuais completos, com imagens, em página própria. [href, título, resumo, só admin]
+const DOC_MANUAIS = [
+    ['/documentacao/precificacao', 'Precificação 2027: fluxo completo', 'Do pedido do cliente ao preço de 2027 com CBS/IBS por fora e ICMS por dentro: passo a passo com as telas, fórmulas com exemplo, regras dos impostos, composição dos custos, de onde vêm os dados do Yzidro, cuidados e dúvidas comuns.', true],
+];
+
 const DOC_NUMEROS = [
     ['Como é calculado o OEE do BI de Eficiência?',
      'O índice é por pessoa e por produto (bag ou sacaria, pelo grupo do produto apontado): cada pessoa tem o seu OEE em cada atividade de cada produto, e a atividade só agrupa (o OEE dela é a média simples das pessoas que trabalharam nela). O OEE geral é a média das pessoas, cada uma com o seu OEE em todas as atividades com meta; quem teve menos de 1 hora produzindo no período não aparece nas listas nem entra na média. OEE = Disponibilidade × Desempenho × Qualidade. Disponibilidade = tempo produzindo ÷ (produzindo + setup + pausas com motivo). Desempenho = produzido ÷ (horas produzindo × meta diária por pessoa ÷ jornada), então meio dia de trabalho vale meia meta. Qualidade = peças sem defeito ÷ produzido. O defeito é lançado na Análise, mas o ERP guarda a atividade e a pessoa que o geraram, e é nelas que ele pesa; conta por peça, corrigida ou não, pela data do defeito. Numa pessoa que fez mais de uma atividade, cada peça vale o tempo da meta (jornada ÷ meta diária), para juntar bags e sacarias. 85% é a referência de classe mundial; acima de 100% indica meta abaixo do ritmo real.'],

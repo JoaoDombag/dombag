@@ -16,6 +16,12 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-22' => [
+        'titulo' => 'Precificação 2027: manual completo na Documentação',
+        'itens'  => [
+            ['novo', 'A Documentação ganhou o manual completo da Precificação 2027, só para administradores: o fluxo do pedido ao preço, o passo a passo com as telas de verdade, as fórmulas com exemplo, as regras dos impostos, a composição dos custos, de onde vêm os dados do Yzidro, cuidados e dúvidas comuns. Abra em Documentação → Manuais completos.', '/financeiro/precificacao'],
+        ],
+    ],
     '2026-12-21.3' => [
         'titulo' => 'Precificação 2027: ficha técnica do produto',
         'itens'  => [
