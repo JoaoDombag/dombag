@@ -50,6 +50,24 @@ $DOMBAG_GRUPOS = [
         'admin_only' => false,
         'icon'       => '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
     ],
+    'compras' => [
+        'label'      => 'Compras',
+        'tooltip'    => 'Compras',
+        'admin_only' => false,
+        'icon'       => '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+    ],
+    'financeiro' => [
+        'label'      => 'Financeiro',
+        'tooltip'    => 'Financeiro',
+        'admin_only' => true,
+        'icon'       => '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/>',
+    ],
+    'whatsapp' => [
+        'label'      => 'WhatsApp',
+        'tooltip'    => 'WhatsApp',
+        'admin_only' => false,
+        'icon'       => '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+    ],
     'cadastros' => [
         'label'      => 'Cadastros',
         'tooltip'    => 'Cadastros',
@@ -128,6 +146,7 @@ $DOMBAG_PAGINAS = [
     ['href' => '/pcp/tv', 'label' => 'Agendamento na TV', 'grupo' => 'planejamento', 'menu' => true, 'publico' => false],
     ['href' => '/pcp/kanban', 'label' => 'Kanban de Produção', 'grupo' => 'planejamento', 'menu' => true, 'publico' => false],
     ['href' => '/pcp/status-ops', 'label' => 'Status das OPs', 'grupo' => 'planejamento', 'menu' => true, 'publico' => false],
+    ['href' => '/trello', 'label' => 'Pedidos no Trello', 'grupo' => 'planejamento', 'menu' => true, 'publico' => false],
     ['href' => '/pcp/etapas', 'label' => 'Etapas de Produção', 'grupo' => 'planejamento', 'menu' => false, 'publico' => false],
 
     // ── Produção ────────────────────────────────────────────────────────────────
@@ -145,23 +164,55 @@ $DOMBAG_PAGINAS = [
     ['href' => '/relatorios/defeitos', 'label' => 'Relatório de Defeitos', 'grupo' => 'conferencia', 'menu' => true, 'publico' => false],
     ['href' => '/relatorios/producao', 'label' => 'Relatório de Produção', 'grupo' => 'conferencia', 'menu' => true, 'publico' => false],
 
-    // ── Vendas ──────────────────────────────────────────────────────────────────
-    ['href' => '/yzidro/pedidos', 'label' => 'Importar Pedidos do ERP', 'grupo' => 'comercial', 'menu' => true, 'publico' => false],
-    ['href' => '/yzidro/consulta', 'label' => 'Pedidos em Aberto no ERP', 'grupo' => 'comercial', 'menu' => true, 'publico' => false],
-    ['href' => '/trello', 'label' => 'Pedidos no Trello', 'grupo' => 'comercial', 'menu' => true, 'publico' => false],
+    // ── Vendas (em reformulação: as telas do ERP ficam fora do menu por enquanto) ──
+    ['href' => '/dashboard-vendas', 'label' => 'Dashboard de Vendas', 'grupo' => 'comercial', 'menu' => true, 'publico' => false],
+    // CRM: só administrador (as conversas completas ficam aqui). O vendedor vê o
+    // painel WhatsApp no Dashboard de Vendas. A permissão de /crm cobre as abas /crm/...
+    ['href' => '/crm', 'label' => 'CRM', 'grupo' => 'comercial', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/crm/conversas', 'label' => 'CRM · Conversas', 'grupo' => 'comercial', 'menu' => false, 'publico' => false, 'admin_only' => true],
+    ['href' => '/crm/sem-contato', 'label' => 'CRM · Clientes sem contato', 'grupo' => 'comercial', 'menu' => false, 'publico' => false, 'admin_only' => true],
+    ['href' => '/crm/funil', 'label' => 'CRM · Funil de oportunidades', 'grupo' => 'comercial', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/yzidro/pedidos', 'label' => 'Importar Pedidos do ERP', 'grupo' => 'comercial', 'menu' => false, 'publico' => false],
+    ['href' => '/yzidro/consulta', 'label' => 'Pedidos em Aberto no ERP', 'grupo' => 'comercial', 'menu' => false, 'publico' => false],
 
     // ── Saída e Estoque ─────────────────────────────────────────────────────────
     ['href' => '/relatorios/historico-faturamento', 'label' => 'Histórico de Pedidos Finalizados', 'grupo' => 'estoque', 'menu' => true, 'publico' => false],
     ['href' => '/relatorios/posicao-estoque', 'label' => 'Posição de Estoque', 'grupo' => 'estoque', 'menu' => true, 'publico' => false],
     ['href' => '/relatorios/estoque-futuro', 'label' => 'Estoque Futuro', 'grupo' => 'estoque', 'menu' => true, 'publico' => false],
     ['href' => '/relatorios/controle-estoque', 'label' => 'Controle de Estoque', 'grupo' => 'estoque', 'menu' => true, 'publico' => false],
+    ['href' => '/relatorios/programacao-compras', 'label' => 'Programação de Compras', 'grupo' => 'estoque', 'menu' => true, 'publico' => false, 'admin_only' => true],
+
+    // ── Compras: requisição → cotação → aprovação → entrada do Yzidro ───────────
+    // Requisição é de todos. Quem tem permissão em /compras/cotacoes é comprador
+    // (cota, envia para aprovação e vincula a entrada). Só administrador aprova.
+    ['href' => '/compras', 'label' => 'Requisições de Compra', 'grupo' => 'compras', 'menu' => true, 'publico' => true],
+    ['href' => '/compras/cotacoes', 'label' => 'Cotações (comprador)', 'grupo' => 'compras', 'menu' => true, 'publico' => false],
+    ['href' => '/compras/aprovacao', 'label' => 'Aprovação de Compras', 'grupo' => 'compras', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/compras/requisicao', 'label' => 'Requisição de Compra (detalhe)', 'grupo' => 'compras', 'menu' => false, 'publico' => true],
+
+    // ── Financeiro (só admin) ───────────────────────────────────────────────────
+    ['href' => '/financeiro/fluxo-caixa', 'label' => 'Fluxo de Caixa', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/financeiro/conciliacao-bancaria', 'label' => 'Conciliação Bancária', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/financeiro/projecao-fiscal', 'label' => 'Projeção Fiscal', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/financeiro/rentabilidade', 'label' => 'Rentabilidade Mensal', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/financeiro/precificacao', 'label' => 'Precificação 2027', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/financeiro/precificacao-2026', 'label' => 'Precificação 2026', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/financeiro/conferencia-pagamentos', 'label' => 'Conferência de Pagamentos', 'grupo' => 'financeiro', 'menu' => true, 'publico' => false, 'admin_only' => true],
 
     // ── Cadastros ───────────────────────────────────────────────────────────────
     ['href' => '/produtos', 'label' => 'Produtos', 'grupo' => 'cadastros', 'menu' => true, 'publico' => false],
     ['href' => '/produtos/cadastro', 'label' => 'Cadastro de Produtos', 'grupo' => 'cadastros', 'menu' => false, 'publico' => false],
     ['href' => '/maquinas', 'label' => 'Máquinas', 'grupo' => 'cadastros', 'menu' => true, 'publico' => false],
-    ['href' => '/modules/crm/whatsapp_contatos.php', 'label' => 'Contatos WhatsApp', 'grupo' => 'cadastros', 'menu' => true, 'publico' => false],
-    ['href' => '/modules/crm/whatsapp_sincronizar.php', 'label' => 'Sincronizar WhatsApp', 'grupo' => 'cadastros', 'menu' => true, 'publico' => false],
+
+    // ── WhatsApp: tudo ligado ao WhatsApp da empresa (o CRM continua em Vendas) ──
+    // Os endereços não mudaram ao vir para cá, então as permissões dos grupos valem.
+    ['href' => '/whatsapp/parametros', 'label' => 'Parâmetros do WhatsApp', 'grupo' => 'whatsapp', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/whatsapp/modelos', 'label' => 'Modelos de Mensagem WhatsApp', 'grupo' => 'whatsapp', 'menu' => true, 'publico' => false],
+    ['href' => '/crm/conectar', 'label' => 'Números do WhatsApp (CRM)', 'grupo' => 'whatsapp', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    ['href' => '/whatsapp-teste', 'label' => 'Teste WhatsApp API', 'grupo' => 'whatsapp', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    // Protótipo antigo (WhatsApp Web pelo serviço Node): fora do menu desde o CRM de Vendas (14/12/2026)
+    ['href' => '/modules/crm/whatsapp_contatos.php', 'label' => 'Contatos WhatsApp', 'grupo' => 'whatsapp', 'menu' => false, 'publico' => false],
+    ['href' => '/modules/crm/whatsapp_sincronizar.php', 'label' => 'Sincronizar WhatsApp', 'grupo' => 'whatsapp', 'menu' => false, 'publico' => false],
 
     // ── Usuários ────────────────────────────────────────────────────────────────
     ['href' => '/minha-senha', 'label' => 'Minha Senha', 'grupo' => 'usuarios', 'menu' => true, 'publico' => true, 'admin_only' => false],
@@ -179,7 +230,6 @@ $DOMBAG_PAGINAS = [
     ['href' => '/admin/menus-ativos', 'label' => 'Menus Ativos', 'grupo' => 'administrador', 'menu' => true, 'publico' => false, 'admin_only' => true],
     ['href' => '/admin/migrations', 'label' => 'Migrations BD', 'grupo' => 'administrador', 'menu' => true, 'publico' => false, 'admin_only' => true],
     ['href' => '/admin/atualiza-bd', 'label' => 'Console SQL', 'grupo' => 'administrador', 'menu' => true, 'publico' => false, 'admin_only' => true],
-    ['href' => '/whatsapp-teste', 'label' => 'Teste WhatsApp API', 'grupo' => 'administrador', 'menu' => true, 'publico' => false, 'admin_only' => true],
 
     // ── Rede (só admin) ──────────────────────────────────────────────────────────────────────────────
     ['href' => '/rede/access-points', 'label' => 'Access Points', 'grupo' => 'rede', 'menu' => true, 'publico' => false, 'admin_only' => true],

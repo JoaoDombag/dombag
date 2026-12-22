@@ -16,6 +16,139 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-22.5' => [
+        'titulo' => 'BI da Produção refeito',
+        'itens'  => [
+            ['novo', 'O BI da Produção foi refeito. No topo: bags hoje x meta do dia, ritmo da última hora, bags no mês com a projeção de fechamento, sacarias, quem está produzindo agora e defeitos de hoje. No meio: bags analisados hora a hora (comparados com o último dia com produção) e o que cada etapa fez hoje, com as paradas. Embaixo: OPs em produção, produção por pessoa e bags por dia. O visual é o mesmo do Dashboard e segue o modo claro ou escuro.', '/pcp/bi'],
+            ['novo', 'Cartão Meta do mês no BI da Produção: quantos bags por dia útil faltam para bater a meta, quanto falta no total e a média do mês até agora. Clique nele para ver ou mudar as metas.', '/pcp/bi'],
+            ['correcao', 'O BI da Produção passa a contar como bag só o bag analisado. Antes, a sacaria que passa pela Análise entrava junto e inflava os bags do mês. Confira a meta do mês em Metas: ela pode ter sido definida sobre a conta antiga.', '/pcp/bi'],
+            ['novo', 'Tudo no BI é clicável no computador: cada número, linha e barra abre a tela de origem já filtrada. Em Personalizar, escolha os blocos (fica salvo no navegador, então a TV pode mostrar outros). Abra com ?tv=1 para já entrar em tela cheia.', '/pcp/bi'],
+        ],
+    ],
+    '2026-12-22.4' => [
+        'titulo' => 'Dashboard novo: modular e todo clicável',
+        'itens'  => [
+            ['novo', 'O Dashboard foi refeito. Agora reúne o que importa de todo o sistema: produção (bags e sacarias, quem está produzindo, O.Ps em andamento), planejamento (agenda dos próximos 7 dias e entregas previstas ou atrasadas), saída, vendas (vendido no mês, carteira, orçamentos, 12 meses e maiores clientes), compras (requisições que esperam por você e materiais em risco) e, para administradores, saldo em banco, fluxo de caixa de 30 dias, extrato sem baixa e WhatsApp sem resposta. Cada pessoa vê só o que o seu acesso permite.', '/dashboard'],
+            ['novo', 'Tudo é clicável: o número do KPI, cada linha das listas, as pílulas de resumo e as barras dos gráficos abrem a tela de origem já filtrada (por exemplo, clicar numa barra do gráfico Produção x Saída abre aquele dia). Ao passar o mouse, uma etiqueta mostra para onde o clique leva, como "Ir para Relatório de Produção".', '/dashboard'],
+            ['novo', 'Monte o seu painel: em Editar painel, arraste os blocos (ou use ◀ ▶), escolha o tamanho de cada um e remova o que não usa; depois clique em Salvar painel. Em + Adicionar widgets (ou Parâmetros → Widgets do Dashboard) ligue os widgets novos, separados por área.', '/dashboard'],
+            ['melhoria', 'O painel abre na hora e cada bloco aparece quando fica pronto; os números se atualizam sozinhos de tempos em tempos e cada bloco tem o botão de atualizar (passe o mouse no canto).', '/dashboard'],
+        ],
+    ],
+    '2026-12-22.3' => [
+        'titulo' => 'Rastreabilidade: busca por fornecedor e peso dos lotes',
+        'itens'  => [
+            ['novo', 'Na Rastreabilidade, escolha Fornecedor no campo de busca e digite parte do nome, o nome fantasia ou o CNPJ: aparecem os lotes desse fornecedor (os 200 mais recentes), com material, data de fabricação e quantas O.Ps usaram cada um. Clique no lote para ver as O.Ps, os pedidos, os clientes e os bags que usaram aquele material.', '/pcp/rastreabilidade'],
+            ['novo', 'A Rastreabilidade mostra o peso dos lotes: o peso que entrou na nota de compra (para fio comprado em metro, o peso em kg informado na entrada) e o saldo atual do lote. Aparece na lista de lotes, na ficha do lote e nos materiais consumidos pela O.P e pelo bag. Na busca por fornecedor, o topo da lista soma os kg recebidos e os que ainda estão em estoque.', '/pcp/rastreabilidade'],
+        ],
+    ],
+    '2026-12-22.2' => [
+        'titulo' => 'Nova tela: Precificação 2026',
+        'itens'  => [
+            ['novo', 'No menu Financeiro, só para administradores, a Precificação 2026: a mesma calculadora da Precificação 2027, com a conta da planilha de 2026. ICMS e PIS/Cofins dentro do preço (21,25% na venda Normal; 12% ou 5% na SUFRAMA), material × 0,7875, mão de obra da tabela 2026 e preço = custo ÷ (1 − impostos − margem − comissão − frete). O orçamento salvo é separado do de 2027.', '/financeiro/precificacao-2026'],
+        ],
+    ],
+    '2026-12-21.3' => [
+        'titulo' => 'Precificação 2027: ficha técnica do produto',
+        'itens'  => [
+            ['novo', 'Na Precificação 2027, o desenho do produto ganhou o modo Técnico: vista frontal cotada em cm, com largura, altura, válvulas, saia e alças, e cada peça numerada e explicada (tecido e gramatura do corpo, fundo e tampa, válvulas, flap, alças, cadarço, passador de lacre, porta-documento, liner e impressão). O botão Ilustração volta para o desenho colorido.', '/financeiro/precificacao'],
+            ['novo', 'Nova aba Ficha técnica na Precificação 2027: uma folha para imprimir ou salvar em PDF com vista frontal e superior cotadas, tabelas de dimensões, tecidos, fechamento, alças, desempenho (capacidade, fator de segurança e carga de ruptura), liner, impressão e consumo de material por unidade. O bloco Especificação técnica, no cartão Produto, recebe as medidas que a ficha do cliente pede; o que ficar em branco sai estimado, marcado com *.', '/financeiro/precificacao'],
+            ['melhoria', 'Com liner, o desenho do bag mostra o plástico saindo pela boca, pela saia ou pelas válvulas.', '/financeiro/precificacao'],
+            ['melhoria', 'Ao sair da Precificação 2027 e voltar, a tela abre na mesma aba, na mesma altura da página e com o orçamento como você deixou, mesmo que tenha saído logo depois de mudar um campo.', '/financeiro/precificacao'],
+        ],
+    ],
+    '2026-12-21' => [
+        'titulo' => 'Precificação 2027: desenho do produto e manual na Documentação',
+        'itens'  => [
+            ['novo', 'A Documentação ganhou o manual completo da Precificação 2027, só para administradores: o fluxo do pedido ao preço, o passo a passo com as telas de verdade, as fórmulas com exemplo, as regras dos impostos, a composição dos custos, de onde vêm os dados do Yzidro, cuidados e dúvidas comuns. Abra em Documentação → Manuais completos.', '/financeiro/precificacao'],
+            ['novo', 'Na Precificação 2027, ao montar o big bag ou a sacaria, aparece o desenho do produto, que muda a cada campo: as medidas mudam a proporção, a cor do tecido e a nova Cor da alça pintam o desenho, os metros de alça aumentam ou diminuem os laços, e tampa, saia, válvulas, cadarço, travas e liner aparecem quando escolhidos. Com impressão, a logo da Dom Bag vai na frente, na cor citada (ex.: "1 cor azul"). Enquanto você rola o formulário, uma cópia pequena fica no canto da tela.', '/financeiro/precificacao'],
+            ['novo', 'Na Precificação 2027, o novo campo Nome do produto monta o produto conforme você escreve: "Big bag CDB6 90x90x150 laminado bege, 4 alças azuis de 1 m 1,5 t, liner, impressão 1 cor azul" preenche o tipo, as medidas, o tecido e a cor, tampa, saia, válvulas, as alças, o cadarço, o liner e a impressão, e o desenho acompanha. Esse nome vai no texto para o cliente.', '/financeiro/precificacao'],
+            ['melhoria', 'O topo da Precificação 2027 virou cartões de KPI (preço final, valor do pedido, sem impostos, impostos e lucro) e a tela usa a largura toda: em telas largas, o formulário, o desenho e o resultado ficam lado a lado, com o desenho sempre à vista.', '/financeiro/precificacao'],
+        ],
+    ],
+    '2026-12-18.2' => [
+        'titulo' => 'Reunião de Planejamento: remover pedido e linha na cor da etapa',
+        'itens'  => [
+            ['melhoria', 'Na Reunião de Planejamento, o novo botão "Remover do planejamento" tira da programação um pedido adicionado por engano. Os dias dele no Agendamento de Produção também saem, e o pedido volta para a lista de pedidos que podem ser adicionados. Nada muda no ERP. Para pedido que terminou de produzir, continue usando "Marcar como Finalizado".', '/pcp/reuniao'],
+            ['melhoria', 'Na Reunião de Planejamento, a linha inteira de cada pedido fica com o fundo na cor da etapa de produção, para ver a etapa de longe. A faixa verde (Big Bag) e roxa (Sacaria) continua na ponta esquerda da linha.', '/pcp/reuniao'],
+        ],
+    ],
+    '2026-12-18' => [
+        'titulo' => 'Precificação 2027 de sacaria e big bag',
+        'itens'  => [
+            ['novo', 'Nova tela Precificação 2027, no menu Financeiro, só para administradores. Você monta a sacaria ou o big bag, informa a compra, a venda (normal ou SUFRAMA), o IPI, a comissão, o frete e a margem, e sai o preço de 2027 com a CBS e o IBS por fora e o ICMS por dentro. A tela mostra a memória da nota, o crédito × débito, a simulação de IPI, o preço mínimo para o preço que o cliente propõe e o texto pronto para explicar os impostos ao cliente. É a mesma calculadora do site da Alessa, agora com os custos lidos direto do Yzidro (estoque e últimas notas de entrada da DON CASCO), o consumo real das OPs e o último orçamento salvo no seu usuário. No big bag, a ficha técnica do cliente em PDF ou foto preenche as medidas com a IA do sistema.', '/financeiro/precificacao'],
+        ],
+    ],
+    '2026-12-17.2' => [
+        'titulo' => 'Posição de Estoque: escolha os locais',
+        'itens'  => [
+            ['melhoria', 'Na Posição de Estoque você marca quais locais entram (Fábrica, Estoque, Auxiliar, Embrasa, Procópio, Pracafé); o padrão continua Fábrica e Estoque, e a escolha vale para o PDF e o CSV. O local Auxiliar vem com aviso: ele não é estoque físico e soma produção que já foi vendida.', '/relatorios/posicao-estoque'],
+        ],
+    ],
+    '2026-12-17' => [
+        'titulo' => 'Novos menus Compras e WhatsApp',
+        'itens'  => [
+            ['melhoria', 'O vendedor passa a ver o WhatsApp só no Dashboard de Vendas, na nova seção WhatsApp: conecta o próprio número ali, vê as conversas por dia, os 15 últimos contatos e busca o último contato com um número, nome ou cliente. Ele vê só números e datas; as conversas completas e as telas do CRM (Conversas, Clientes sem contato e Funil) ficam só com o administrador.', '/dashboard-vendas'],
+            ['novo', 'Novo menu Compras. Em Requisições de Compra, qualquer pessoa pede uma compra: itens (com busca no cadastro do Yzidro), quantidade, para que é, até quando precisa e se é urgente. A própria requisição mostra em que etapa está, quem fez cada passo e, depois da aprovação, o fornecedor escolhido e o prazo de entrega. Os valores da compra ficam só com o comprador e o administrador.', '/compras'],
+            ['novo', 'Cotações, para o comprador: cadastra os orçamentos de cada fornecedor (valor, frete, prazo, pagamento, validade, link e o anexo da proposta), com a opção de separar o preço por item e um comparativo item a item entre os fornecedores, marca o recomendado e envia para aprovação. Depois da aprovação, a nota é lançada no Yzidro como sempre e o comprador vincula a entrada à requisição, com a sugestão das notas do fornecedor aprovado e a diferença para o valor aprovado. Quem tem a tela Cotações liberada no grupo é o comprador.', '/compras/cotacoes'],
+            ['novo', 'Aprovação de Compras pelo WhatsApp: quando o comprador envia para aprovação, quem foi escolhido em Parâmetros do WhatsApp recebe uma mensagem com o resumo e o link da requisição, entra no sistema e aprova, devolve ao comprador ou reprova, com o motivo no histórico.', '/compras/aprovacao'],
+            ['novo', 'Novo menu WhatsApp, com tudo o que é ligado ao WhatsApp da empresa: Parâmetros do WhatsApp (a antiga aba WhatsApp de Parâmetros do Sistema, agora dividida nas abas Conexão, Alertas automáticos, Aprovação de Compras e CRM de Vendas), Modelos de Mensagem (saiu de Cadastros), Números do WhatsApp do CRM e Teste WhatsApp API (saiu de Administrador). O CRM continua em Vendas.', '/whatsapp/parametros'],
+            ['novo', 'Em Parâmetros do WhatsApp, a nova aba Aprovação de Compras define quem recebe a mensagem e aprova as compras, mesmo sem ser administrador.', '/whatsapp/parametros'],
+            ['melhoria', 'A mensagem de aprovação de compra ficou organizada em linhas, com requisição, itens, quem pediu, prioridade, fornecedor recomendado, valor e link. Para ativar, clique uma vez em Criar o modelo na Meta, na aba Aprovação de Compras; até a Meta aprovar, ela chega no formato de uma linha.', '/whatsapp/parametros'],
+            ['melhoria', 'Quem abre um link do sistema sem estar logado agora volta para essa tela depois de entrar, em vez de cair no Dashboard.', null],
+            ['correcao', 'Nos campos de token e chave secreta de Parâmetros do Sistema e de Parâmetros do WhatsApp, o navegador não oferece mais as senhas de login salvas (evita gravar a senha de alguém como token). O botão Testar conexão aparece só na aba Conexão.', '/whatsapp/parametros'],
+        ],
+    ],
+    '2026-12-16' => [
+        'titulo' => 'Posição de Estoque sem o Total Venda e Rentabilidade só por pedido',
+        'itens'  => [
+            ['melhoria', 'A Posição de Estoque (tela e PDF) não mostra mais o card Total Venda, que multiplicava o saldo pelo preço de venda do cadastro e dava um valor sem sentido para matéria-prima. O valor do estoque fica no Total Custo.', '/relatorios/posicao-estoque'],
+            ['melhoria', 'A Rentabilidade Mensal ficou só com a lista Pedidos do mês: saíram os cards e o resultado do mês, a conferência com as NF-e e as abas por representante, tipo de produto e cliente.', '/financeiro/rentabilidade'],
+        ],
+    ],
+    '2026-12-14.2' => [
+        'titulo' => 'Programação de Compras e novo menu Financeiro',
+        'itens'  => [
+            ['novo', 'Nova Rentabilidade Mensal, no menu Financeiro: o resultado de cada pedido finalizado no mês, com CMV, comissão, frete, imposto gerencial e custo fixo rateado, a margem líquida contra o alvo de 8% e o preço-alvo. Separa os pedidos com fonte incompleta e confere o Histórico com as NF-e.', '/financeiro/rentabilidade'],
+            ['novo', 'Nova Projeção Fiscal, no menu Financeiro: ICMS, IPI, PIS e COFINS do mês nos dias 10, 20 e no fechamento, com o que já saiu nas notas e a estimativa do que falta faturar e comprar. O saldo credor do mês anterior é informado na tela, a partir do fechamento da contabilidade.', '/financeiro/projecao-fiscal'],
+            ['novo', 'Nova Conciliação Bancária, no menu Financeiro: para cada banco, o saldo do dia conferido entre o extrato e o Yzidro e a lista do que falta, separando o que só falta conciliar, o que está só no banco (com sugestão do título para dar baixa) e o que está só no Yzidro.', '/financeiro/conciliacao-bancaria'],
+            ['novo', 'Novo Fluxo de Caixa, no menu Financeiro: o saldo dos bancos projetado dia a dia com o que entra e o que sai, separando o que já está agendado no banco, o provisionado e os pedidos de compra. Mostra o menor saldo e os dias críticos abaixo do saldo mínimo que você define.', '/financeiro/fluxo-caixa'],
+            ['novo', 'Nova Programação de Compras, em Saída e Estoque: o estoque de cada matéria-prima dia a dia, com o consumo 3 dias antes da saída prevista dos pedidos e a entrega das compras. Mostra o dia da ruptura, a maior falta, a ação recomendada (comprar, antecipar, cobrar o fornecedor ou validar o consumo) e um gráfico por material.', '/relatorios/programacao-compras'],
+            ['novo', 'Novo menu Financeiro com a Conferência de Pagamentos: saldo dos bancos com a conta sugerida para cada pagamento, vencimentos dos próximos sete dias, pagamentos feitos no banco ainda sem baixa no Yzidro, possíveis duplicidades e boletos com valor diferente da parcela.', '/financeiro/conferencia-pagamentos'],
+        ],
+    ],
+    '2026-12-14' => [
+        'titulo' => 'Dashboard de Vendas e menu Vendas reformulado',
+        'itens'  => [
+            ['melhoria', 'Pedidos no Trello saiu do menu Vendas e agora fica em Planejamento.', '/trello'],
+            ['novo', 'Novo Dashboard de Vendas, no menu Vendas: valor vendido, pedidos, ticket médio e clientes do período comparados com o período anterior, pedidos finalizados, carteira em aberto, orçamentos, gráfico dos últimos 12 meses, Bag x Sacaria, vendas por representante e maiores clientes. Representante vê só os próprios pedidos.', '/dashboard-vendas'],
+            ['novo', 'Novo CRM no menu Vendas. O vendedor conecta o próprio WhatsApp Business ali mesmo, na tela do CRM, pelo QR Code oficial da Meta, e continua usando o app no celular; o sistema recebe uma cópia. Abas: Meus contatos (com o cliente do ERP ligado pelo telefone), Conversas (só leitura), Clientes sem contato (quem comprou e está sem conversa há 15 a 90 dias) e Funil de oportunidades (Prospecção a Ganho/Perdido). Contatos WhatsApp e Sincronizar WhatsApp saíram do menu Cadastros.', '/crm'],
+            ['novo', 'Em Parâmetros do Sistema, aba WhatsApp, a nova seção CRM de Vendas guarda o app da Meta usado pela conexão dos vendedores (ID do app, chave secreta, ID da configuração e token do webhook, com botão para gerar o token). A chave secreta e o token ficam criptografados.', '/parametros'],
+            ['novo', 'O grupo Representante já vem pronto no sistema, em Grupos de Usuários. No Cadastro de Usuários, quem fica nesse grupo precisa escolher o seu representante no Yzidro, e passa a ver só os pedidos dele no Dashboard de Vendas e no Assistente IA.', '/usuarios'],
+            ['melhoria', 'O menu Vendas está sendo reformulado. Importar Pedidos do ERP e Pedidos em Aberto no ERP saíram do menu, mas continuam funcionando pelo endereço de sempre e pelo botão na tela de Pedidos Importados.', null],
+        ],
+    ],
+    '2026-12-11.2' => [
+        'titulo' => 'Produção por Funcionário com todos os setores, modelos de WhatsApp e ajustes de tela',
+        'itens'  => [
+            ['novo', 'Novo cadastro de Modelos de Mensagem do WhatsApp, em Cadastros: cria, edita, testa e exclui os modelos da conta do WhatsApp Business, com prévia de como a mensagem chega e o status da aprovação da Meta.', '/whatsapp/modelos'],
+            ['melhoria', 'Produção por Funcionário mostra a produção completa: cada pessoa em todos os setores que apontam (impressão, cortes, costuras, Análise de bag e de sacaria), cada um na sua unidade e com a média por hora, e o total de cada setor no período.', '/pcp/painel-funcionarios'],
+            ['melhoria', 'Clicando numa pessoa, abre o detalhe com as OPs que ela produziu (cliente, produto, quantidade, horas e dias) e o dia a dia por setor e OP. Na Visão Simples os cartões também abrem o detalhe.', '/pcp/painel-funcionarios'],
+            ['correcao', 'Produção por Funcionário (e o PDF) contava a sacaria passada na Análise como bag analisado. Agora só bag entra em Bags prontos e na média por hora; a sacaria aparece como setor próprio, a Análise de sacaria.', '/pcp/painel-funcionarios'],
+            ['correcao', 'Produção por Funcionário: apontamento esquecido aberto não soma mais a noite como hora produtiva, o tempo pausado conta só pausas com motivo e apontamentos cancelados ficam de fora.', '/pcp/painel-funcionarios'],
+            ['correcao', 'O BI da Produção volta a caber inteiro na tela do computador, sem barra de rolagem, em qualquer tamanho de janela.', '/pcp/bi'],
+            ['melhoria', 'No Relatório de Defeitos, as tabelas Totais por O.P e Apontamentos por tipo ocupam a tela até embaixo e rolam por dentro, com o cabeçalho sempre visível.', '/relatorios/defeitos'],
+            ['melhoria', 'No detalhe da O.P do Relatório de Defeitos, as peças ficam agrupadas pela etapa que gerou o defeito (Costura alça, Corte, Análise...), cada etapa abre e fecha com um clique (ou Expandir todas), e cada defeito mostra a etapa em que foi gerado e em que foi apontado. O PDF da O.P ganhou a coluna Etapa que gerou.', '/relatorios/defeitos'],
+            ['correcao', 'No detalhe da O.P do Relatório de Defeitos, o lote sem NSU agora conta a quantidade apontada (um lote de 9 conta 9 peças, e não 1), e os totais por etapa e por situação batem com a tabela.', '/relatorios/defeitos'],
+        ],
+    ],
+    '2026-12-11' => [
+        'titulo' => 'Alerta de apontamento aberto pelo WhatsApp',
+        'itens'  => [
+            ['novo', 'Parâmetros do Sistema, aba WhatsApp, ganhou o alerta Alertar Apontamento em Aberto: avisa pelo WhatsApp os usuários escolhidos quando um apontamento fica aberto há mais horas que o limite, na frequência definida.', '/modules/parametros/parametros.php'],
+            ['novo', 'O cadastro de usuários ganhou o campo Telefone (celular com WhatsApp), usado para receber os alertas.', '/usuarios'],
+            ['melhoria', 'Toda a configuração do WhatsApp fica em Parâmetros do Sistema, aba WhatsApp, inclusive o registro de um número novo na Meta (Registrar o número, com PIN). O Testar conexão avisa quando o número ainda não está ativo, e o botão Enviar agora manda o alerta na hora, para testar.', '/modules/parametros/parametros.php'],
+        ],
+    ],
     '2026-12-10' => [
         'titulo' => 'Nova identidade visual e modo claro',
         'itens'  => [

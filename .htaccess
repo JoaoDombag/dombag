@@ -67,6 +67,7 @@ RewriteRule ^dashboard/widgets$        modules/parametros/widgets.php          [
 
 # Vendas (módulo Pedidos)
 RewriteRule ^vendas$                   modules/pedidos/pedidos_importados.php  [L,QSA]
+RewriteRule ^dashboard-vendas$         modules/comercial/dashboard_vendas.php  [L,QSA]
 
 # ERP Yzidro
 RewriteRule ^yzidro/pedidos$           modules/yzidro/pedidos.php              [L,QSA]
@@ -74,6 +75,9 @@ RewriteRule ^yzidro/consulta$          modules/yzidro/consulta_vendas.php      [
 
 # PCP — Produção
 RewriteRule ^documentacao$             modules/documentacao/documentacao.php   [L,QSA]
+RewriteRule ^documentacao/precificacao$          modules/documentacao/doc_precificacao.php          [L,QSA]
+RewriteRule ^documentacao/precificacao/pdf$      modules/documentacao/doc_precificacao.php?pdf=1    [L,QSA]
+RewriteRule ^documentacao/precificacao/img/([a-z0-9-]+)$ modules/documentacao/doc_precificacao.php?img=$1 [L,QSA]
 RewriteRule ^pcp/reuniao$              modules/pcp/planejamento2.php           [L,QSA]
 RewriteRule ^pcp/agendamento$          modules/pcp/agendamento.php             [L,QSA]
 RewriteRule ^pcp/kanban$               modules/pcp/kanban.php                  [L,QSA]
@@ -99,6 +103,17 @@ RewriteRule ^relatorios/posicao-estoque$       modules/relatorios/rel_posicao_es
 RewriteRule ^relatorios/estoque-futuro/pdf$    modules/relatorios/rel_estoque_futuro_pdf.php  [L,QSA]
 RewriteRule ^relatorios/posicao-estoque/pdf$   modules/relatorios/rel_posicao_estoque_pdf.php [L,QSA]
 RewriteRule ^relatorios/controle-estoque$  modules/relatorios/rel_controle_estoque.php [L,QSA]
+RewriteRule ^relatorios/programacao-compras$ modules/relatorios/programacao_compras.php [L,QSA]
+RewriteRule ^financeiro/conferencia-pagamentos$ modules/financeiro/conferencia_pagamentos.php [L,QSA]
+RewriteRule ^financeiro/fluxo-caixa$ modules/financeiro/fluxo_caixa.php [L,QSA]
+RewriteRule ^financeiro/conciliacao-bancaria$ modules/financeiro/conciliacao_bancaria.php [L,QSA]
+RewriteRule ^financeiro/projecao-fiscal$ modules/financeiro/projecao_fiscal.php [L,QSA]
+RewriteRule ^financeiro/rentabilidade$ modules/financeiro/rentabilidade.php [L,QSA]
+RewriteRule ^financeiro/precificacao$ modules/financeiro/precificacao.php [L,QSA]
+RewriteRule ^financeiro/precificacao/app$ modules/financeiro/precificacao_app.php [L,QSA]
+RewriteRule ^financeiro/precificacao/api$ modules/financeiro/precificacao_api.php [L,QSA]
+RewriteRule ^financeiro/precificacao-2026$ modules/financeiro/precificacao.php?ano=2026 [L,QSA]
+RewriteRule ^financeiro/precificacao-2026/app$ modules/financeiro/precificacao_app.php?ano=2026 [L,QSA]
 RewriteRule ^relatorios/historico-faturamento$     modules/relatorios/rel_historico_faturamento.php     [L,QSA]
 RewriteRule ^relatorios/historico-faturamento/pdf$ modules/relatorios/rel_historico_faturamento_pdf.php [L,QSA]
 RewriteRule ^relatorios/defeitos$          modules/relatorios/rel_defeitos.php         [L,QSA]
@@ -126,7 +141,21 @@ RewriteRule ^admin/atualiza-bd$        modules/admin/atualiza_bd.php           [
 RewriteRule ^admin/menus-ativos$       modules/admin/menus_ativos.php          [L,QSA]
 RewriteRule ^admin/migrations$         modules/admin/migrations.php            [L,QSA]
 RewriteRule ^whatsapp-teste$           modules/admin/whatsapp_teste.php        [L,QSA]
+RewriteRule ^whatsapp/modelos$         modules/whatsapp/modelos.php            [L,QSA]
+RewriteRule ^whatsapp/parametros$      modules/whatsapp/parametros.php         [L,QSA]
+RewriteRule ^crm$                      modules/crm/contatos.php                [L,QSA]
+RewriteRule ^crm/conversas$            modules/crm/conversas.php               [L,QSA]
+RewriteRule ^crm/sem-contato$          modules/crm/sem_contato.php             [L,QSA]
+RewriteRule ^crm/funil$                modules/crm/funil.php                   [L,QSA]
+RewriteRule ^crm/conectar$             modules/crm/conectar.php                [L,QSA]
+RewriteRule ^webhooks/whatsapp$        modules/crm/webhook.php                 [L,QSA]
 RewriteRule ^rede/access-points$       modules/rede/access_points.php          [L,QSA]
+
+# Compras: requisição → cotação → aprovação → entrada do Yzidro
+RewriteRule ^compras$                  modules/compras/requisicoes.php         [L,QSA]
+RewriteRule ^compras/cotacoes$         modules/compras/requisicoes.php         [L,QSA]
+RewriteRule ^compras/aprovacao$        modules/compras/requisicoes.php         [L,QSA]
+RewriteRule ^compras/requisicao$       modules/compras/requisicao.php          [L,QSA]
 
 
 # Chat com IA

@@ -1,6 +1,8 @@
 <?php
 // Corpo da Documentação. Recebe $telasPorArea e $novidades de documentacao.php.
 $h = static fn (string $t): string => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
+// Manuais só de administrador ficam fora para os demais ($_sb_admin vem da sidebar).
+$docManuais = array_values(array_filter(DOC_MANUAIS, static fn ($m) => empty($m[3]) || !empty($_sb_admin)));
 ?>
 <style>
   /* A linha de costura e o tecido de ráfia vêm do produto: é o caminho do pedido. */
@@ -129,6 +131,7 @@ $h = static fn (string $t): string => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
   <div class="doc-corpo">
     <nav class="doc-indice" aria-label="Nesta página">
       <a href="#guias">Passo a passo</a>
+      <?php if ($docManuais): ?><a href="#manuais">Manuais completos</a><?php endif; ?>
       <hr>
       <?php foreach ($telasPorArea as $id => $area): ?>
         <a href="#area-<?= $h($id) ?>"><?= $h($area['nome']) ?></a>
@@ -156,6 +159,16 @@ $h = static fn (string $t): string => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
           </details>
         <?php endforeach; ?>
       </section>
+
+      <?php if ($docManuais): ?>
+      <section class="doc-secao" id="manuais" data-doc-secao>
+        <h3>Manuais completos</h3>
+        <p>O fluxo inteiro de um assunto, com as telas, exemplos e regras.</p>
+        <?php foreach ($docManuais as [$mHref, $mTitulo, $mTexto]): ?>
+          <div class="doc-linha" data-doc><a href="<?= $h($mHref) ?>"><?= $h($mTitulo) ?></a><span><?= $h($mTexto) ?></span></div>
+        <?php endforeach; ?>
+      </section>
+      <?php endif; ?>
 
       <?php foreach ($telasPorArea as $id => $area): ?>
         <section class="doc-secao" id="area-<?= $h($id) ?>" data-doc-secao>
