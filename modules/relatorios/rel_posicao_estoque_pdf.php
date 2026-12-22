@@ -2,21 +2,20 @@
 declare(strict_types=1);
 require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/estoque_locais.php';
 
 $filtro_codigo     = trim((string) ($_GET['codigo']      ?? ''));
 $filtro_produto    = trim((string) ($_GET['produto']     ?? ''));
-$filtro_local      = trim((string) ($_GET['local']       ?? ''));
 $filtro_bloqueio   = trim((string) ($_GET['bloqueio']    ?? ''));
 $filtro_grupo      = trim((string) ($_GET['grupo']       ?? ''));
 $filtro_qtd_status = trim((string) ($_GET['qtd_status']  ?? ''));
 $filtro_qtd_abaixo = isset($_GET['qtd_abaixo']) && $_GET['qtd_abaixo'] !== ''
                      ? (float)$_GET['qtd_abaixo'] : null;
 
-$locais_sql = match($filtro_local) {
-    '7'     => 'AND ELC.ELC_CODIGO IN (7)',
-    '2'     => 'AND ELC.ELC_CODIGO IN (2)',
-    default => 'AND ELC.ELC_CODIGO IN (7, 2)',
-};
+// Locais escolhidos: lidos do Yzidro dentro do try (o SQL leva um marcador)
+$locaisDisp = [];
+$locaisSel  = PE_LOCAIS_PADRAO;
+$locais_sql = '{{LOCAIS}}';
 
 $erp_ok  = true;
 $erp_msg = '';
@@ -75,6 +74,9 @@ SELECT P.PRO_CODIGO, P.PRO_CODIGO_OR, P.PRO_DESCRICAO, P.PRO_UNIDADE
 try {
     $pg = dbPG();
     if (!$pg) throw new RuntimeException('Sem conexão com o ERP.');
+    $locaisDisp = peLocaisDisponiveis($pg);
+    $locaisSel  = peLocaisEscolhidos($_GET, $locaisDisp);
+    $sql = str_replace('{{LOCAIS}}', peLocaisSql($locaisSel), $sql);
     $res = pg_query($pg, $sql);
     if (!$res) throw new RuntimeException('Erro na consulta: ' . pg_last_error($pg));
     while ($r = pg_fetch_assoc($res)) $rows[] = $r;
@@ -120,7 +122,6 @@ $totalBloqueados = count(array_filter($rows, fn($r) => $r['pro_bloqueio'] === 'S
 $totalAbaixoMin  = count(array_filter($rows, fn($r) =>
     (float)$r['up_disponivel'] < (float)$r['pro_estoque_minimo'] && (float)$r['pro_estoque_minimo'] > 0));
 $valorTotalCusto = array_sum(array_column($rows, 'total_custo'));
-$valorTotalVenda = array_sum(array_column($rows, 'total_venda'));
 
 function pdfFmt(float $v, int $d = 3): string { return number_format($v, $d, ',', '.'); }
 function pdfMoney(float $v): string { return 'R$ ' . number_format($v, 2, ',', '.'); }
@@ -130,7 +131,8 @@ $geradoEm = date('d/m/Y H:i');
 $filtros = array_filter([
     $filtro_codigo   ? 'Código: ' . $filtro_codigo   : '',
     $filtro_produto  ? 'Produto: ' . $filtro_produto  : '',
-    $filtro_local    ? 'Local: ' . ($filtro_local==='7'?'Estoque':'Fábrica') : '',
+    'Locais: ' . ($locaisDisp ? peLocaisRotulo($locaisSel, $locaisDisp) : 'Fábrica, Estoque')
+        . (in_array(PE_LOCAL_AUXILIAR, $locaisSel, true) ? ' (o Auxiliar não é estoque físico)' : ''),
     $filtro_bloqueio ? 'Bloqueio: ' . $filtro_bloqueio : '',
     $filtro_grupo    ? 'Grupo: ' . $filtro_grupo      : '',
 ]);
@@ -206,7 +208,6 @@ tr.bloqueado td { opacity:.45; }
   <div class="kpi"><div class="kpi-lbl">Abaixo do Mínimo</div><div class="kpi-val" style="color:#b45309;"><?= number_format($totalAbaixoMin, 0, ',', '.') ?></div></div>
   <div class="kpi"><div class="kpi-lbl">Bloqueados</div><div class="kpi-val" style="color:#c00;"><?= number_format($totalBloqueados, 0, ',', '.') ?></div></div>
   <div class="kpi"><div class="kpi-lbl">Total Custo</div><div class="kpi-val"><?= pdfMoney($valorTotalCusto) ?></div></div>
-  <div class="kpi"><div class="kpi-lbl">Total Venda</div><div class="kpi-val"><?= pdfMoney($valorTotalVenda) ?></div></div>
 </div>
 
 <?php if (!$erp_ok): ?>

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/estoque_locais.php';
 
 // ── Export CSV (antes de qualquer output HTML) ────────────────────────────────
 $exportCsv = (!empty($_GET['export']) && $_GET['export'] === 'csv');
@@ -9,7 +10,6 @@ $exportCsv = (!empty($_GET['export']) && $_GET['export'] === 'csv');
 // ── Filtros ───────────────────────────────────────────────────────────────────
 $filtro_codigo     = trim((string) ($_GET['codigo']      ?? ''));
 $filtro_produto    = trim((string) ($_GET['produto']     ?? ''));   // descrição
-$filtro_local      = trim((string) ($_GET['local']       ?? ''));   // '7', '2' ou ''
 $filtro_bloqueio   = trim((string) ($_GET['bloqueio']    ?? ''));   // 'SIM', 'NAO' ou ''
 $filtro_grupo      = trim((string) ($_GET['grupo']       ?? ''));
 $filtro_qtd_status = trim((string) ($_GET['qtd_status']  ?? ''));   // 'positivo','negativo','alerta'
@@ -20,12 +20,10 @@ $erp_ok  = true;
 $erp_msg = '';
 $rows    = [];
 
-// ── Monta filtro de local dinamicamente ───────────────────────────────────────
-$locais_sql = match($filtro_local) {
-    '7'     => 'AND ELC.ELC_CODIGO IN (7)',
-    '2'     => 'AND ELC.ELC_CODIGO IN (2)',
-    default => 'AND ELC.ELC_CODIGO IN (7, 2)',
-};
+// ── Locais escolhidos: lidos do Yzidro dentro do try (o SQL leva um marcador) ──
+$locaisDisp = [];
+$locaisSel  = PE_LOCAIS_PADRAO;
+$locais_sql = '{{LOCAIS}}';
 
 $sql = "
 SELECT P.PRO_CODIGO
@@ -106,6 +104,9 @@ SELECT P.PRO_CODIGO
 try {
     $pg = dbPG();
     if (!$pg) throw new RuntimeException('Sem conexão com o ERP.');
+    $locaisDisp = peLocaisDisponiveis($pg);
+    $locaisSel  = peLocaisEscolhidos($_GET, $locaisDisp);
+    $sql = str_replace('{{LOCAIS}}', peLocaisSql($locaisSel), $sql);
     $res = pg_query($pg, $sql);
     if (!$res) throw new RuntimeException('Erro na consulta: ' . pg_last_error($pg));
     while ($r = pg_fetch_assoc($res)) $rows[] = $r;
@@ -173,7 +174,6 @@ $totalAbaixoMin  = count(array_filter($rows, fn($r) =>
     (float)$r['up_disponivel'] < (float)$r['pro_estoque_minimo'] && (float)$r['pro_estoque_minimo'] > 0
 ));
 $valorTotalCusto = array_sum(array_column($rows, 'total_custo'));
-$valorTotalVenda = array_sum(array_column($rows, 'total_venda'));
 
 // ── Export CSV ────────────────────────────────────────────────────────────────
 if ($exportCsv) {
@@ -220,7 +220,8 @@ function fmt(float $v, int $dec = 3): string { return number_format($v, $dec, ',
 function money(float $v): string { return 'R$ ' . number_format($v, 2, ',', '.'); }
 function esc($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
 
-$temFiltro = $filtro_codigo || $filtro_produto || $filtro_local || $filtro_bloqueio
+$filtroLocal = !peLocaisSaoPadrao($locaisSel);
+$temFiltro = $filtro_codigo || $filtro_produto || $filtroLocal || $filtro_bloqueio
           || $filtro_grupo  || $filtro_qtd_status || $filtro_qtd_abaixo !== null;
 ?>
 <!DOCTYPE html>
@@ -252,6 +253,24 @@ $temFiltro = $filtro_codigo || $filtro_produto || $filtro_local || $filtro_bloqu
 .btn-export{height:36px;padding:0 14px;background:rgba(0,201,167,.1);border:1px solid rgba(0,201,167,.25);border-radius:8px;color:var(--teal);font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;margin-left:auto;}
 .btn-export:hover{background:rgba(0,201,167,.2);}
 .sep-filtro{width:1px;height:24px;background:var(--border);margin:0 2px;}
+/* Locais: lista de marcar que abre sobre a página */
+.locais-sel{position:relative;}
+.locais-sel summary{list-style:none;cursor:pointer;height:36px;display:flex;align-items:center;gap:4px;padding:0 30px 0 10px;background:var(--card-bg);border:1px solid var(--border);border-radius:8px;font-size:12.5px;color:var(--text-muted);white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis;position:relative;}
+.locais-sel summary::-webkit-details-marker{display:none;}
+.locais-sel summary::after{content:'';position:absolute;right:11px;top:50%;width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-70%) rotate(45deg);}
+.locais-sel summary b{color:var(--text-primary);font-weight:600;overflow:hidden;text-overflow:ellipsis;}
+.locais-sel[open] summary{border-color:rgba(12,183,242,.5);}
+.locais-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:30;min-width:300px;background:var(--modal-bg, #152845);border:1px solid var(--border);border-radius:10px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.35);}
+.locais-op{display:flex;align-items:flex-start;gap:9px;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:12.5px;color:var(--text-primary);}
+.locais-op:hover{background:var(--card-hover);}
+.locais-op input{margin-top:2px;width:15px;height:15px;accent-color:var(--blue-accent);flex-shrink:0;}
+.locais-op small{display:block;font-size:11px;color:var(--amber);margin-top:2px;}
+.locais-acoes{display:flex;gap:6px;border-top:1px solid var(--border);margin-top:4px;padding:8px 4px 2px;}
+.locais-acoes button{white-space:nowrap;height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--text-muted);font:inherit;font-size:12px;cursor:pointer;}
+.locais-acoes button:hover{background:var(--card-hover);color:var(--text-primary);}
+.locais-acoes .locais-ok{margin-left:auto;background:var(--blue-accent);border-color:var(--blue-accent);color:#fff;font-weight:600;}
+.aviso-aux{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:var(--text-primary);border-radius:8px;padding:10px 14px;font-size:12.5px;margin-bottom:12px;flex-shrink:0;}
+.aviso-aux b{color:var(--amber);}
 /* Celular: filtros em grade, rótulo acima, todos da mesma largura, botões numa linha só deles.
    !important vence as larguras fixas escritas no style="" de cada campo. */
 @media(max-width:768px){
@@ -264,8 +283,8 @@ $temFiltro = $filtro_codigo || $filtro_produto || $filtro_local || $filtro_bloqu
 }
 
 /* ── KPIs ── */
-.kpi-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;flex-shrink:0;margin-bottom:14px;}
-@media(max-width:1100px){.kpi-strip{grid-template-columns:repeat(3,1fr);}}
+.kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;flex-shrink:0;margin-bottom:14px;}
+@media(max-width:1100px){.kpi-strip{grid-template-columns:repeat(2,1fr);}}
 
 /* ── Tabela ── */
 .panel-table{flex:1;min-height:0;}
@@ -337,11 +356,22 @@ tr.bloqueado td{opacity:.45;}
 
         <div class="sep-filtro"></div>
 
-        <select name="local" style="width:145px;">
-          <option value="">Todos os locais</option>
-          <option value="7" <?= $filtro_local==='7'?'selected':'' ?>>Estoque</option>
-          <option value="2" <?= $filtro_local==='2'?'selected':'' ?>>Fábrica</option>
-        </select>
+        <details class="locais-sel" id="locaisSel">
+          <summary title="Locais de estoque">Locais: <b><?= esc($locaisDisp ? peLocaisRotulo($locaisSel, $locaisDisp) : 'Fábrica, Estoque') ?></b></summary>
+          <div class="locais-menu">
+            <?php foreach ($locaisDisp as $cod => $nome): ?>
+            <label class="locais-op">
+              <input type="checkbox" name="locais[]" value="<?= $cod ?>" <?= in_array($cod, $locaisSel, true) ? 'checked' : '' ?>>
+              <span><?= esc($nome) ?><?php if ($cod === PE_LOCAL_AUXILIAR): ?><small>Cópia do Yzidro, não é estoque físico</small><?php endif; ?></span>
+            </label>
+            <?php endforeach; ?>
+            <div class="locais-acoes">
+              <button type="button" data-locais="padrao">Fábrica e Estoque</button>
+              <button type="button" data-locais="todos">Todos</button>
+              <button type="submit" class="locais-ok">Aplicar</button>
+            </div>
+          </div>
+        </details>
 
         <select name="grupo" style="width:165px;">
           <option value="">Todos os grupos</option>
@@ -381,6 +411,12 @@ tr.bloqueado td{opacity:.45;}
         <?php endif; ?>
       </form>
 
+      <?php if (in_array(PE_LOCAL_AUXILIAR, $locaisSel, true)): ?>
+      <div class="aviso-aux">
+        <b>O local Auxiliar está marcado.</b> Ele não é estoque físico: cada produção entra nele e na Fábrica, mas a saída do faturamento quase nunca é lançada nele, então ele soma o que já foi vendido. Os valores abaixo ficam bem maiores que o estoque real.
+      </div>
+      <?php endif; ?>
+
       <!-- KPIs -->
       <div class="kpi-strip">
         <div class="kpi-mini c-blue">
@@ -398,10 +434,6 @@ tr.bloqueado td{opacity:.45;}
         <div class="kpi-mini c-teal">
           <div class="kpi-mini-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
           <div><div class="kpi-mini-val" style="font-size:14px;"><?= money($valorTotalCusto) ?></div><div class="kpi-mini-lbl">Total Custo</div></div>
-        </div>
-        <div class="kpi-mini c-blue">
-          <div class="kpi-mini-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
-          <div><div class="kpi-mini-val" style="font-size:14px;"><?= money($valorTotalVenda) ?></div><div class="kpi-mini-lbl">Total Venda</div></div>
         </div>
       </div>
 
@@ -495,6 +527,19 @@ tr.bloqueado td{opacity:.45;}
   </div>
 </div>
 <script>
+(function () {
+  var sel = document.getElementById('locaisSel');
+  if (!sel) return;
+  var caixas = sel.querySelectorAll('input[name="locais[]"]');
+  sel.querySelectorAll('[data-locais]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var padrao = <?= json_encode(PE_LOCAIS_PADRAO) ?>.map(String);
+      caixas.forEach(function (c) { c.checked = b.dataset.locais === 'todos' || padrao.indexOf(c.value) >= 0; });
+    });
+  });
+  // Pelo menos um local: sem nenhum, a tela volta para Fábrica e Estoque
+  document.addEventListener('click', function (e) { if (sel.open && !sel.contains(e.target)) sel.open = false; });
+})();
 function gerarPdf() {
   var qs = new URLSearchParams(window.location.search).toString();
   window.open('/relatorios/posicao-estoque/pdf' + (qs ? '?' + qs : ''), '_blank');
