@@ -11,18 +11,10 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/dashboard/dashboard_widgets.p
 
 $uid = (int)($_SESSION['usu_codigo'] ?? 0);
 
-function widgetPermitido(string $key): bool {
-    global $uid;
-    return dashWidgetPermitido($key, $uid);
-}
-
-// ── Definição de todos os widgets disponíveis ─────────────────────────────────
-$todosWidgets = [];
-foreach (DASH_WIDGETS as $k => $d) {
-    $todosWidgets[] = ['key' => $k, 'label' => $d['label'], 'desc' => $d['desc'], 'icon' => $d['icon']];
-}
-
-$activos = dashWidgetsDoUsuario($uid);
+// ── Catálogo (um arquivo por widget em modules/dashboard/widgets) ────────────
+$catalogo = dashCatalogo();
+$layout   = dashLayoutDoUsuario($uid);
+$ativos   = array_column($layout, 't', 'k');      // chave => tamanho
 
 // Aviso de defeitos pendentes: a pessoa só escolhe se o admin deixou ("escolhe")
 $avisoPermitido = dashAvisoDefeitosPermitido($uid);
@@ -33,23 +25,21 @@ $msgType = '';
 
 // ── POST: salvar (PRG — F5 não reenvia) ───────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $allKeys  = array_column($todosWidgets, 'key');
-    $checked  = array_keys(array_filter($_POST['widget'] ?? [], fn($v) => $v === '1'));
-    // Respeita a ordem do drag-and-drop se enviada
-    $orderRaw = json_decode($_POST['order'] ?? '[]', true);
-    $order    = (is_array($orderRaw) && count($orderRaw)) ? $orderRaw : $allKeys;
-    if (isset($_POST['restaurar'])) {
-        $novosActivos = DASH_WIDGETS_PADRAO;
-    } else {
-        // Só keys válidas, na ordem do drag, apenas as marcadas
-        $novosActivos = array_values(array_filter(
-            $order,
-            fn($k) => in_array($k, $checked, true) && in_array($k, $allKeys, true)
-        ));
-    }
-
     try {
-        dashSalvarWidgets($uid, $novosActivos);
+        if (isset($_POST['restaurar'])) {
+            dashRestaurarPadrao($uid);
+        } else {
+            $marcados = array_keys(array_filter($_POST['widget'] ?? [], fn($v) => $v === '1'));
+            $tam = (array) ($_POST['tam'] ?? []);
+            // Mantém a ordem do painel; os recém-ligados entram no fim
+            $novo = [];
+            foreach (array_merge(array_keys($ativos), array_keys($catalogo)) as $k) {
+                if (in_array($k, $marcados, true) && !isset($novo[$k]) && dashWidgetPermitido($k, $uid)) {
+                    $novo[$k] = ['k' => $k, 't' => (string) ($tam[$k] ?? $ativos[$k] ?? '')];
+                }
+            }
+            dashSalvarLayout($uid, array_values($novo));
+        }
         if ($avisoPermitido && $avisoRegra === 'escolhe') {
             dashSalvarAvisoPreferencia($uid, !isset($_POST['restaurar']) && ($_POST['aviso_defeitos'] ?? '') === '1');
         }
@@ -65,6 +55,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $msgType = 'ok';
     unset($_SESSION['widgets_flash']);
 }
+
+// Seções na ordem do menu; widgets sem permissão vão para o fim da seção
+$porSecao = [];
+foreach ($catalogo as $k => $w) {
+    $porSecao[$w['secao']][$k] = $w;
+}
+uksort($porSecao, fn($a, $b) => (array_search($a, DASH_SECOES, true) === false ? 99 : array_search($a, DASH_SECOES, true))
+                              <=> (array_search($b, DASH_SECOES, true) === false ? 99 : array_search($b, DASH_SECOES, true)));
 
 function esc($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
 ?>
@@ -132,20 +130,18 @@ function esc($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-
 .widget-toggle input:checked + .toggle-track { background: rgba(12,183,242,.25); border-color: rgba(12,183,242,.5); }
 .widget-toggle input:checked + .toggle-track .toggle-thumb { transform: translateX(16px); background: #0cb7f2; }
 
-/* Drag handle */
-.drag-handle { display:flex; align-items:center; color:var(--text-muted); cursor:grab; padding:0 4px 0 0; flex-shrink:0; opacity:.45; transition:opacity .15s; }
-.widget-card:hover .drag-handle { opacity:.8; }
 .widget-card.bloqueado { opacity:.35; cursor:not-allowed; }
 .widget-card.bloqueado:hover { background: var(--card-bg); }
-.widget-card.bloqueado .drag-handle { display:none; }
-.widget-card.dragging { opacity:.4; border-style:dashed; }
-.widget-card.drag-over { border-color:rgba(12,183,242,.6); background:var(--card-hover); }
 
 @media(max-width:600px) { .widgets-grid { grid-template-columns: 1fr; } }
 
 .sec-titulo { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin:0 2px 10px; }
 .aviso-card { margin-bottom:24px; max-width:640px; }
 .aviso-card .widget-icon { background:rgba(240,166,56,.12); color:var(--amber, #f0a638); }
+.widgets-grid { margin-bottom:22px; }
+.widget-extra { font-size:9.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); border:1px solid var(--border); border-radius:6px; padding:0 5px; margin-left:4px; vertical-align:1px; }
+.widget-tam { display:inline-flex; align-items:center; gap:6px; margin-top:8px; font-size:11px; color:var(--text-muted); }
+.widget-tam select { font:inherit; font-size:11.5px; background:var(--card-bg); color:var(--text-primary); border:1px solid var(--border); border-radius:6px; padding:3px 6px; min-height:28px; }
 .aviso-regra { font-size:10.5px; font-weight:600; color:var(--text-muted); white-space:nowrap; flex-shrink:0; text-align:right; }
 </style>
 </head>
@@ -164,7 +160,7 @@ function esc($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-
       <div class="topbar-actions">
         <button type="button" class="btn-secondary" onclick="toggleTodos(true)">Ativar todos</button>
         <button type="button" class="btn-secondary" onclick="toggleTodos(false)">Desativar todos</button>
-        <button type="submit" form="formWidgets" name="restaurar" value="1" class="btn-secondary" title="Volta para os widgets de produção e saída">Restaurar padrão</button>
+        <button type="submit" form="formWidgets" name="restaurar" value="1" class="btn-secondary" title="Volta para o painel padrão do seu acesso" onclick="return confirm('Voltar o painel para o padrão? A ordem e os tamanhos que você escolheu serão perdidos.')">Restaurar padrão</button>
         <button type="submit" form="formWidgets" class="btn-primary">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
             <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
@@ -188,12 +184,12 @@ function esc($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-
       <?php endif; ?>
 
       <p class="tip">
-        As preferências são pessoais — cada usuário configura o seu próprio dashboard.<br>
-        Clique num card para ativar ou desativar o widget correspondente.
+        As preferências são pessoais: cada usuário monta o próprio painel.<br>
+        Ligue os widgets que quer ver e escolha o tamanho. A ordem se ajusta no próprio Dashboard, em <b>Editar painel</b> (arrastando os blocos).
+        Widgets com cadeado dependem de uma tela que o seu grupo não acessa.
       </p>
 
       <form method="POST" id="formWidgets">
-        <input type="hidden" name="order" id="orderInput" value="<?= esc(json_encode(array_column($todosWidgets, 'key'))) ?>">
 
         <?php if ($avisoPermitido):
             $avisoEscolhe = $avisoRegra === 'escolhe';
@@ -217,58 +213,46 @@ function esc($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-
           <span class="aviso-regra" title="Definido pelo administrador em Parâmetros do Sistema, aba Avisos"><?= $avisoOn ? 'Sempre ligado' : 'Desligado' ?><br>pelo administrador</span>
           <?php endif; ?>
         </div>
-        <div class="sec-titulo">Widgets</div>
         <?php endif; ?>
-        <div class="widgets-grid" id="widgetsGrid">
-          <?php
-          // Exibe na ordem salva (ativos primeiro), depois os inativos
-          $allKeys = array_column($todosWidgets, 'key');
-          $todosByKey = array_column($todosWidgets, null, 'key');
-          $ordered = array_merge(
-              array_filter(array_map(fn($k) => $todosByKey[$k] ?? null, $activos)),
-              array_filter($todosWidgets, fn($w) => !in_array($w['key'], $activos, true))
-          );
-          foreach ($ordered as $w):
-            $on      = in_array($w['key'], $activos, true);
-            $bloq    = !widgetPermitido($w['key']);
-          ?>
-          <div class="widget-card <?= $on && !$bloq ? 'active' : 'inactive' ?> <?= $bloq ? 'bloqueado' : '' ?>"
-               data-key="<?= esc($w['key']) ?>"
-               draggable="<?= $bloq ? 'false' : 'true' ?>"
+        <?php foreach ($porSecao as $secao => $lista): ?>
+        <div class="sec-titulo"><?= esc($secao) ?></div>
+        <div class="widgets-grid">
+          <?php foreach ($lista as $k => $w):
+            $bloq = !dashWidgetPermitido($k, $uid);
+            $on   = isset($ativos[$k]) && !$bloq;
+            $tAtual = $ativos[$k] ?? $w['tamanho']; ?>
+          <div class="widget-card <?= $on ? 'active' : 'inactive' ?> <?= $bloq ? 'bloqueado' : '' ?>"
                <?= $bloq ? '' : 'onclick="toggleWidget(this)"' ?>>
-            <span class="drag-handle" onclick="event.stopPropagation()" title="Arrastar para reordenar">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1" fill="currentColor"/><circle cx="15" cy="5" r="1" fill="currentColor"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/><circle cx="9" cy="19" r="1" fill="currentColor"/><circle cx="15" cy="19" r="1" fill="currentColor"/></svg>
-            </span>
             <div class="widget-icon">
-              <?php if ($bloq): ?>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                <?= $bloq ? '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>' : $w['icon'] ?>
               </svg>
-              <?php else: ?>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <?= $w['icon'] ?>
-              </svg>
-              <?php endif; ?>
             </div>
             <div class="widget-info">
-              <div class="widget-label"><?= esc($w['label']) ?></div>
+              <div class="widget-label"><?= esc($w['label']) ?><?= $w['padrao'] ? '' : ' <span class="widget-extra">extra</span>' ?></div>
               <div class="widget-desc"><?= $bloq ? 'Sem permissão de acesso.' : esc($w['desc']) ?></div>
+              <?php if (!$bloq && count($w['tamanhos']) > 1): ?>
+              <label class="widget-tam" onclick="event.stopPropagation()">Tamanho
+                <select name="tam[<?= esc($k) ?>]">
+                  <?php foreach ($w['tamanhos'] as $t): ?>
+                    <option value="<?= esc($t) ?>" <?= $t === $tAtual ? 'selected' : '' ?>><?= esc(DASH_TAMANHOS[$t][0]) ?></option>
+                  <?php endforeach; ?>
+                </select>
+              </label>
+              <?php endif; ?>
             </div>
             <?php if ($bloq): ?>
             <span style="font-size:10px;color:var(--text-muted);white-space:nowrap;flex-shrink:0;">Bloqueado</span>
             <?php else: ?>
             <label class="widget-toggle" onclick="event.stopPropagation()">
-              <input type="checkbox"
-                     name="widget[<?= esc($w['key']) ?>]"
-                     value="1"
-                     <?= $on ? 'checked' : '' ?>
-                     onchange="syncCard(this)">
+              <input type="checkbox" name="widget[<?= esc($k) ?>]" value="1" <?= $on ? 'checked' : '' ?> onchange="syncCard(this)">
               <span class="toggle-track"><span class="toggle-thumb"></span></span>
             </label>
             <?php endif; ?>
           </div>
           <?php endforeach; ?>
         </div>
+        <?php endforeach; ?>
       </form>
 
     </div>
@@ -287,52 +271,13 @@ function syncCard(chk) {
   card.classList.toggle('inactive', !chk.checked);
 }
 function toggleTodos(on) {
-  document.querySelectorAll('#widgetsGrid .widget-card').forEach(card => {
+  document.querySelectorAll('#formWidgets .widgets-grid .widget-card').forEach(card => {
     const chk = card.querySelector('input[type=checkbox]');
     if (!chk) return;
     chk.checked = on;
     syncCard(chk);
   });
 }
-
-// ── Drag-and-drop para reordenar ──────────────────
-(function() {
-  const grid = document.getElementById('widgetsGrid');
-  let dragged = null;
-
-  grid.addEventListener('dragstart', e => {
-    dragged = e.target.closest('.widget-card');
-    if (!dragged) return;
-    dragged.classList.add('dragging');
-    e.dataTransfer.effectAllowed = 'move';
-  });
-  grid.addEventListener('dragend', e => {
-    const card = e.target.closest('.widget-card');
-    if (card) card.classList.remove('dragging');
-    grid.querySelectorAll('.drag-over').forEach(c => c.classList.remove('drag-over'));
-    updateOrder();
-  });
-  grid.addEventListener('dragover', e => {
-    e.preventDefault();
-    const target = e.target.closest('.widget-card');
-    if (!target || target === dragged) return;
-    grid.querySelectorAll('.drag-over').forEach(c => c.classList.remove('drag-over'));
-    target.classList.add('drag-over');
-    const box = target.getBoundingClientRect();
-    const after = e.clientY > box.top + box.height / 2;
-    grid.insertBefore(dragged, after ? target.nextSibling : target);
-  });
-  grid.addEventListener('dragleave', e => {
-    const target = e.target.closest('.widget-card');
-    if (target) target.classList.remove('drag-over');
-  });
-  grid.addEventListener('drop', e => { e.preventDefault(); });
-
-  function updateOrder() {
-    const keys = [...grid.querySelectorAll('.widget-card')].map(c => c.dataset.key);
-    document.getElementById('orderInput').value = JSON.stringify(keys);
-  }
-})();
 
 const alertEl = document.getElementById('alertMsg');
 if (alertEl) setTimeout(() => {

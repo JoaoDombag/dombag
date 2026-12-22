@@ -16,6 +16,24 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-22.4' => [
+        'titulo' => 'BI da Produção refeito',
+        'itens'  => [
+            ['novo', 'O BI da Produção foi refeito. No topo: bags hoje x meta do dia, ritmo da última hora, bags no mês com a projeção de fechamento, sacarias, quem está produzindo agora e defeitos de hoje. No meio: bags analisados hora a hora (comparados com o último dia com produção) e o que cada etapa fez hoje, com as paradas. Embaixo: OPs em produção, produção por pessoa e bags por dia. O visual é o mesmo do Dashboard e segue o modo claro ou escuro.', '/pcp/bi'],
+            ['novo', 'Cartão Meta do mês no BI da Produção: quantos bags por dia útil faltam para bater a meta, quanto falta no total e a média do mês até agora. Clique nele para ver ou mudar as metas.', '/pcp/bi'],
+            ['correcao', 'O BI da Produção passa a contar como bag só o bag analisado. Antes, a sacaria que passa pela Análise entrava junto e inflava os bags do mês. Confira a meta do mês em Metas: ela pode ter sido definida sobre a conta antiga.', '/pcp/bi'],
+            ['novo', 'Tudo no BI é clicável no computador: cada número, linha e barra abre a tela de origem já filtrada. Em Personalizar, escolha os blocos (fica salvo no navegador, então a TV pode mostrar outros). Abra com ?tv=1 para já entrar em tela cheia.', '/pcp/bi'],
+        ],
+    ],
+    '2026-12-22.3' => [
+        'titulo' => 'Dashboard novo: modular e todo clicável',
+        'itens'  => [
+            ['novo', 'O Dashboard foi refeito. Agora reúne o que importa de todo o sistema: produção (bags e sacarias, quem está produzindo, O.Ps em andamento), planejamento (agenda dos próximos 7 dias e entregas previstas ou atrasadas), saída, vendas (vendido no mês, carteira, orçamentos, 12 meses e maiores clientes), compras (materiais em risco) e, para administradores, saldo em banco, fluxo de caixa de 30 dias, extrato sem baixa e WhatsApp sem resposta. Cada pessoa vê só o que o seu acesso permite.', '/dashboard'],
+            ['novo', 'Tudo é clicável: o número do KPI, cada linha das listas, as pílulas de resumo e as barras dos gráficos abrem a tela de origem já filtrada (por exemplo, clicar numa barra do gráfico Produção x Saída abre aquele dia). Ao passar o mouse, uma etiqueta mostra para onde o clique leva, como "Ir para Relatório de Produção".', '/dashboard'],
+            ['novo', 'Monte o seu painel: em Editar painel, arraste os blocos (ou use ◀ ▶), escolha o tamanho de cada um e remova o que não usa; depois clique em Salvar painel. Em + Adicionar widgets (ou Parâmetros → Widgets do Dashboard) ligue os widgets novos, separados por área.', '/dashboard'],
+            ['melhoria', 'O painel abre na hora e cada bloco aparece quando fica pronto; os números se atualizam sozinhos de tempos em tempos e cada bloco tem o botão de atualizar (passe o mouse no canto).', '/dashboard'],
+        ],
+    ],
     '2026-12-22.2' => [
         'titulo' => 'Rastreabilidade: busca por fornecedor e peso dos lotes',
         'itens'  => [
