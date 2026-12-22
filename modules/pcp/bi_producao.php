@@ -75,7 +75,7 @@ $bipConfig = [
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BI da Produção | DOMBAG</title>
 <link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
-<link rel="stylesheet" href="/public/css/dashboard.css?v=20261222b">
+<link rel="stylesheet" href="/public/css/dashboard.css?v=20261222c">
 <link rel="stylesheet" href="/public/css/bi_producao.css?v=20261222d">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>

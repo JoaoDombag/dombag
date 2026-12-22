@@ -62,23 +62,27 @@
 
   function secoes() { return Array.from(document.querySelectorAll('.dw[data-w]')); }
 
-  // ── Linhas cheias: o último bloco de cada linha estica até a borda ─────
-  //  Sem isso, um KPI seguido de um gráfico grande deixa um buraco à direita.
+  // ── Linhas do grid: cada widget ocupa só o tamanho escolhido (sobra fica vazia) ─
   function preencherLinhas() {
     if (!grid) return;
     const vis = secoes().filter(s => !s.hidden);
     vis.forEach(s => { s.style.gridColumn = ''; });
-    let usado = 0, ultimo = null;
+    const linhas = [[]];
+    let usado = 0;
     vis.forEach(s => {
       const span = Math.min(12, parseInt((getComputedStyle(s).gridColumnStart.match(/\d+/) || ['12'])[0], 10));
-      if (usado + span > 12 && ultimo) { ultimo.style.gridColumn = 'span ' + (12 - usado + ultimoSpan); usado = 0; }
       if (usado + span > 12) usado = 0;
-      usado += span; ultimo = s; ultimoSpan = span;
-      if (usado === 12) { usado = 0; ultimo = null; }
+      if (usado === 0 && linhas[linhas.length - 1].length) linhas.push([]);
+      linhas[linhas.length - 1].push(s);
+      usado += span;
+      if (usado === 12) usado = 0;
     });
-    if (ultimo && usado < 12) ultimo.style.gridColumn = 'span ' + (12 - usado + ultimoSpan);
+    // KPI na mesma linha de um painel maior não estica até a altura dele
+    linhas.forEach(l => {
+      const misturada = l.some(s => s.dataset.t !== 'kpi');
+      l.forEach(s => s.classList.toggle('dw-kpi-solto', misturada && s.dataset.t === 'kpi'));
+    });
   }
-  let ultimoSpan = 0;
   let tPreencher = null;
   window.addEventListener('resize', () => { clearTimeout(tPreencher); tPreencher = setTimeout(preencherLinhas, 150); });
 
@@ -255,6 +259,8 @@
       sec.dataset.t = sel.value;
       sec.classList.add('dw-t-' + sel.value);
       preencherLinhas();
+      // O gráfico acompanha a nova largura na hora
+      sec.querySelectorAll('canvas').forEach(c => { const ch = Chart.getChart(c); if (ch) { ch.stop(); ch.resize(); } });
     });
     grid.addEventListener('click', ev => {
       const rem = ev.target.closest('.dw-remover');

@@ -16,6 +16,12 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-22.5' => [
+        'titulo' => 'Tamanho dos blocos do Dashboard',
+        'itens'  => [
+            ['correcao', 'Em Editar painel, trocar o tamanho de um bloco agora muda a largura na hora, em qualquer posição da linha, e o gráfico acompanha. Cada bloco ocupa só o tamanho escolhido; o espaço que sobrar no fim da linha fica vazio.', '/dashboard'],
+        ],
+    ],
     '2026-12-22.4' => [
         'titulo' => 'BI da Produção refeito',
         'itens'  => [
