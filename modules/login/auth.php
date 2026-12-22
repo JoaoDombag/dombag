@@ -39,6 +39,13 @@ if (!empty($_SESSION['usu_codigo'])) {
     }
     $_SESSION['last_activity'] = time();
 } else {
+    // Guarda a tela pedida para o login voltar a ela (ex.: link da mensagem de
+    // aprovação de compra). Só GET de tela; chamadas AJAX (?acao=) ficam de fora.
+    $__volta = (string) ($_SERVER['REQUEST_URI'] ?? '');
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !isset($_GET['acao'])
+        && preg_match('#^/(?![/\\\\])[^\s]*$#', $__volta) && !preg_match('#^/(login|logout)\b#', $__volta)) {
+        $_SESSION['login_volta'] = mb_substr($__volta, 0, 500);
+    }
     header('Location: ' . $_login_url);
     exit;
 }

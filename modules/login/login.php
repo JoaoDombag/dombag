@@ -78,7 +78,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $_SESSION['usu_login'] = $login;
                         $_SESSION['login_tent'] = 0;
                         unset($_SESSION['csrf_token']);
-                        header('Location: /dashboard');
+                        // Volta para a tela que a pessoa tentou abrir antes do login (só endereço deste site)
+                        $volta = (string) ($_SESSION['login_volta'] ?? '');
+                        unset($_SESSION['login_volta']);
+                        header('Location: ' . (preg_match('#^/(?![/\\\\])[^\s]*$#', $volta) ? $volta : '/dashboard'));
                         exit;
                     } else {
                         $erro = 'Usuário ou senha incorretos.';
