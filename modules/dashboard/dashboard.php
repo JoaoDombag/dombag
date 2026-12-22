@@ -29,7 +29,7 @@ function dashE($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'U
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard | DOMBAG</title>
   <link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
-  <link rel="stylesheet" href="/public/css/dashboard.css?v=20261222b">
+  <link rel="stylesheet" href="/public/css/dashboard.css?v=20261222c">
   <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
@@ -110,6 +110,6 @@ function dashE($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'U
 
 <script>window.DW_TELAS = <?= json_encode(dashNomesTelas(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
 <script src="/public/js/ir_para.js?v=20261222"></script>
-<script src="/public/js/dashboard.js?v=20261222c"></script>
+<script src="/public/js/dashboard.js?v=20261222f"></script>
 </body>
 </html>
