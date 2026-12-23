@@ -15,7 +15,7 @@ require_once __DIR__ . '/../../config/novidades.php';
 const DOC_AREAS = [
     'inicio'    => ['Início', 'O painel de abertura e o Assistente IA.'],
     'vendas'    => ['Pedido', 'Onde o pedido entra e como ele chega do ERP.'],
-    'planejar'  => ['Reunião e agendamento', 'O que será produzido e em que dia.'],
+    'planejar'  => ['Planejamento de OPs e agendamento', 'O que será produzido e em que dia.'],
     'produzir'  => ['Produção', 'O que está acontecendo na fábrica agora.'],
     'conferir'  => ['Conferência', 'Defeitos, rastreio e fechamento da produção.'],
     'saida'     => ['Saída e estoque', 'O que saiu da fábrica e o que há em estoque.'],
@@ -28,7 +28,7 @@ const DOC_AREAS = [
 // Etapas reais do pedido na fábrica, na ordem em que acontecem.
 const DOC_CAMINHO = [
     ['Pedido', 'Entra pelo ERP', 'vendas'],
-    ['Reunião', 'Vai para a programação', 'planejar'],
+    ['Planejamento de OPs', 'Vai para a programação', 'planejar'],
     ['Agendamento', 'Ganha dia na agenda', 'planejar'],
     ['Produção', 'Cada etapa é apontada', 'produzir'],
     ['Conferência', 'Defeitos e rastreio', 'conferir'],
@@ -54,10 +54,10 @@ const DOC_TELAS = [
 
     '/pcp/reuniao'       => ['planejar', 'Programação dos pedidos, na ordem da entrega esperada: quem entrega antes fica em cima, e pedido sem data vai para o fim. A faixa à esquerda de cada linha mostra o tipo: verde é Big Bag e roxo é Sacaria (meio a meio quando a OP tem os dois). Os botões Big Bag e Sacaria mostram ou escondem cada tipo. Os filtros acima da lista separam por mês da entrega esperada, etapa, situação (entrega atrasada, entrega nos próximos 7 dias, falta agendar, sem início da produção, produção concluída) e busca por OP, cliente ou pedido. As escolhas ficam salvas no seu navegador, e o contador mostra quantos pedidos estão na tela. Na linha de cada pedido você altera entrega esperada, início da produção e etapa, e vê o andamento com o link para o calendário. A linha inteira fica com o fundo na cor da etapa, e o seletor da etapa tem uma faixa na mesma cor. "Remover do planejamento" tira da lista um pedido adicionado por engano. A coluna Entrega, aqui e em "Adicionar Pedido à Programação", é a saída do pedido no Yzidro: a data real, se o pedido já foi faturado, ou a previsão de saída gravada no pedido (no modal, passe o mouse na data para ver qual é).'],
     '/pcp/agendamento'   => ['planejar', 'Calendário do mês com os pedidos planejados. Arraste de "A agendar" para definir o dia, divida a quantidade em vários dias e marque o realizado. Pedido sem dia na agenda fica só em "A agendar". Big Bag aparece em verde e Sacaria em roxo.'],
-    '/pcp/tv'            => ['planejar', 'O calendário do Agendamento para a TV da fábrica, somente leitura. Fica no menu Planejamento e vale a permissão do Agendamento. Os pedidos do dia de hoje ficam num painel ao lado do calendário, com o que está produzindo agora primeiro, inclusive o que está em produção sem agendamento. Nos que estão produzindo agora e nos sem agendamento, o card mostra o produzido da OP sobre a quantidade a produzir, e a barra acompanha esse andamento; no calendário, o dia de hoje mostra só quantos pedidos estão no painel. Cada card do painel mostra também a etapa: "Agora:" com a etapa apontada neste momento no Yzidro (mais de uma aparecem juntas, na ordem da fábrica) ou, se nada estiver aberto, "Última etapa:" com a do apontamento mais recente. Os pedidos da Reunião que já saíram aparecem como Finalizado, no dia da Saída/Faturamento do Yzidro. Card sem agendamento que só tem o fechamento lançado, sem produção apontada, mostra "Apontamento finalizado".', '/pcp/agendamento'],
+    '/pcp/tv'            => ['planejar', 'O calendário do Agendamento para a TV da fábrica, somente leitura. Fica no menu Planejamento e vale a permissão do Agendamento. Os pedidos do dia de hoje ficam num painel ao lado do calendário, com o que está produzindo agora primeiro, inclusive o que está em produção sem agendamento. Nos que estão produzindo agora e nos sem agendamento, o card mostra o produzido da OP sobre a quantidade a produzir, e a barra acompanha esse andamento; no calendário, o dia de hoje mostra só quantos pedidos estão no painel. Cada card do painel mostra também a etapa: "Agora:" com a etapa apontada neste momento no Yzidro (mais de uma aparecem juntas, na ordem da fábrica) ou, se nada estiver aberto, "Última etapa:" com a do apontamento mais recente. Os pedidos do Planejamento de OPs que já saíram aparecem como Finalizado, no dia da Saída/Faturamento do Yzidro. Card sem agendamento que só tem o fechamento lançado, sem produção apontada, mostra "Apontamento finalizado".', '/pcp/agendamento'],
     '/pcp/kanban'        => ['planejar', 'Quadro com os pedidos por etapa, cada coluna com a cor da etapa. Arraste um card para mudar a etapa. Cada card mostra o andamento e o link para o calendário.'],
     '/pcp/planejamento'  => ['planejar', 'Pedidos em produção, marcados no kanban antes da reunião.'],
-    '/pcp/etapas'        => ['planejar', 'Cadastro das etapas usadas na Reunião de Planejamento, cada uma com a sua cor. A cor aparece na Reunião e no topo da coluna do Kanban.', '/pcp/reuniao'],
+    '/pcp/etapas'        => ['planejar', 'Cadastro das etapas usadas no Planejamento de OPs, cada uma com a sua cor. A cor aparece no Planejamento de OPs e no topo da coluna do Kanban.', '/pcp/reuniao'],
     '/pcp/status-ops'    => ['planejar', 'Situação das OPs programadas, com o andamento e o link para o calendário. Pedido todo produzido não conta como atrasado.'],
 
     '/pcp/tempo-real'    => ['produzir', 'Acompanhe os apontamentos abertos de todas as etapas, de bag e de sacaria, com atualização automática. Com muitas máquinas, cada quadro rola por dentro.'],
@@ -120,13 +120,13 @@ const DOC_GUIAS = [
         'A escolha fica salva neste navegador e vale nas duas telas. Para uma TV fixa, abra o link com ?atividades=7,8 (códigos das atividades).',
     ]],
     ['Programar e agendar um pedido', [
-        'Abra a Reunião de Planejamento e use "Adicionar Pedido à Programação".',
+        'Abra o Planejamento de OPs e use "Adicionar Pedido à Programação".',
         'Busque a OP, informe a entrega esperada e, se já souber, o início da produção. Depois adicione.',
         'No Agendamento de Produção, arraste o pedido de "A agendar" para o dia.',
         'No celular ou pelo teclado, abra o pedido, informe dia e quantidade e clique em Agendar.',
     ]],
     ['Tirar do planejamento um pedido adicionado por engano', [
-        'Na Reunião de Planejamento, clique em "Remover do planejamento" na linha do pedido e confirme.',
+        'No Planejamento de OPs, clique em "Remover do planejamento" na linha do pedido e confirme.',
         'O pedido sai da programação e os dias dele no Agendamento de Produção são apagados. Nada muda no ERP.',
         'Ele volta para a lista de "Adicionar Pedido à Programação" e pode ser adicionado de novo.',
         'Pedido que terminou de produzir não se remove: use "Marcar como Finalizado".',
@@ -149,7 +149,7 @@ const DOC_GUIAS = [
         'Se o saldo que faltou já foi agendado por "A agendar", não arraste o card antigo: a previsão passaria do total do pedido.',
     ]],
     ['Marcar início da produção e entrega esperada', [
-        'Na Reunião de Planejamento, altere as datas na linha do pedido. Cada data salva ao ser alterada.',
+        'No Planejamento de OPs, altere as datas na linha do pedido. Cada data salva ao ser alterada.',
         'No Agendamento, clique no pedido, altere as datas e clique em Salvar datas.',
         'As duas datas aparecem no calendário. O início aparece também na TV, com a cor da legenda.',
         'O marcador de início mostra Big Bag ou Sacaria e se a produção daquele tipo já foi iniciada. Pedido com os dois tipos tem um marcador para cada.',
@@ -233,17 +233,17 @@ const DOC_NUMEROS = [
     ['Por que o Relatório de Produção é diferente do BI?',
      'O Relatório de Produção soma bag e sacaria por máquina. O BI conta só bags analisados.'],
     ['Por que um pedido não aparece no calendário?',
-     'O calendário mostra só pedidos com pelo menos um dia na agenda. Pedido da Reunião sem dia marcado fica em "A agendar". Na tela cheia aparecem apenas os cards dos dias agendados.'],
+     'O calendário mostra só pedidos com pelo menos um dia na agenda. Pedido do Planejamento de OPs sem dia marcado fica em "A agendar". Na tela cheia aparecem apenas os cards dos dias agendados.'],
     ['Por que o "Produzido no mês" do Agendamento é menor que o de outros relatórios?',
      'Ele soma só os pedidos planejados na agenda, com a produção do ERP. Os relatórios de produção somam tudo o que foi produzido. O realizado marcado à mão não entra nesse total.'],
     ['Por que uma OP agendada aparece sem produção?',
      'Em entrega parcial, a OP é encerrada e o restante vira uma nova OP. As leituras de bag costumam continuar na OP original, então a OP nova pode ficar sem produção no ERP. Nesse caso, marque o realizado no dia.'],
-    ['Qual é a diferença entre Entrega e Entrega Esperada na Reunião?',
-     'Entrega vem da OP no ERP e não pode ser alterada aqui. Entrega Esperada é definida na Reunião e é a data usada no calendário.'],
+    ['Qual é a diferença entre Entrega e Entrega Esperada no Planejamento de OPs?',
+     'Entrega vem da OP no ERP e não pode ser alterada aqui. Entrega Esperada é definida no Planejamento de OPs e é a data usada no calendário.'],
     ['O que é a Saída/Faturamento dos pedidos?',
      'É a data informada na venda atacado do ERP. Ela pode estar no futuro enquanto o pedido aguarda produção, então não significa que o pedido já saiu.'],
     ['O que muda no ERP quando uso o sistema?',
-     'Nada. As consultas ao ERP Yzidro são somente leitura. Reunião, agenda, etapas e datas ficam no sistema DOMBAG.'],
+     'Nada. As consultas ao ERP Yzidro são somente leitura. Planejamento de OPs, agenda, etapas e datas ficam no sistema DOMBAG.'],
     ['Onde estão as telas que eram do menu Yzidro, Relatórios, Trello e Máquinas?',
      'O menu foi organizado pelo caminho do pedido: Planejamento, Produção, Conferência, Vendas, Saída e Estoque e Cadastros. Pedidos do ERP e Trello ficam em Vendas, Painel de OPs em Produção, Rastreabilidade e relatórios de produção e defeitos em Conferência, estoque e histórico de pedidos em Saída e Estoque, e Produtos, Máquinas e WhatsApp em Cadastros. As permissões não mudaram.'],
     ['O que o Assistente IA responde?',
@@ -277,7 +277,7 @@ const DOC_TERMOS = [
     ['Andamento', 'Quanto do pedido já foi produzido e quanto falta agendar, por exemplo "550 de 1.000 bags, 350 a agendar".'],
     ['Saída/Faturamento', 'Data da venda atacado no ERP, mostrada nos Pedidos de Venda.'],
     ['Em aberto no ERP', 'Quantidade de sacaria ainda esperada na OP, que não conta como produzida.'],
-    ['Etapa', 'Fase do pedido na Reunião de Planejamento, como no Kanban.'],
+    ['Etapa', 'Fase do pedido no Planejamento de OPs, como no Kanban.'],
 ];
 
 function docMenusDesativados(PDO $pdo): array

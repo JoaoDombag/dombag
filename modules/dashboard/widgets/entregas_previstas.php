@@ -50,6 +50,6 @@ return [
                 ['para hoje', (string) $hj, null, $hj ? 'amber' : 'mudo'],
                 ['próximos 7 dias', (string) $prox, null, ''],
             ]) . ($linhas ?: dwVazio('Nenhuma entrega prevista para os próximos 7 dias.')),
-            dwLink($c, '/pcp/reuniao', '/pcp/agendamento'), 'Reunião de Planejamento');
+            dwLink($c, '/pcp/reuniao', '/pcp/agendamento'), 'Planejamento de OPs');
     },
 ];

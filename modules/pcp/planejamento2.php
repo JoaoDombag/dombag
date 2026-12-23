@@ -6,7 +6,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/pcp/agendamento_dados.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/pcp/etapa_cores.php';
 
 // ══════════════════════════════════════════════════════════════
-//  DOMBAG — Reunião de Planejamento (Programação de Pedidos)
+//  DOMBAG — Planejamento de OPs (Programação de Pedidos)
 //  Grid local (MySQL) de pedidos/OPs adicionados à programação.
 //  Candidatos importados do ERP PostgreSQL (tabela PRODUCAO), somente leitura.
 //  "Marcar como finalizado" é um controle local — não altera o ERP.
@@ -494,7 +494,7 @@ if (!$pg && $error === '') {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Reunião de Planejamento | DOMBAG</title>
+<title>Planejamento de OPs | DOMBAG</title>
 <link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
@@ -583,7 +583,7 @@ if (!$pg && $error === '') {
     <header class="topbar">
       <div class="topbar-left">
         <div class="page-title">
-          <h1>Reunião de Planejamento</h1>
+          <h1>Planejamento de OPs</h1>
           <p>Programação de pedidos — controle local</p>
         </div>
       </div>

@@ -520,7 +520,7 @@ function agMarcarDatas(PDO $db, int $prg, string $inicio, ?string $entrega = nul
     $stmt = $db->prepare('SELECT COUNT(*) FROM PCP_PROGRAMACAO WHERE PRG_CODIGO = ?');
     $stmt->execute([$prg]);
     if (!(int) $stmt->fetchColumn()) {
-        throw new RuntimeException('Pedido não encontrado na Reunião de Planejamento.');
+        throw new RuntimeException('Pedido não encontrado no Planejamento de OPs.');
     }
 
     $db->prepare('UPDATE PCP_PROGRAMACAO SET DATA_INICIO_PRODUCAO = ? WHERE PRG_CODIGO = ?')

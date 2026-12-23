@@ -42,7 +42,7 @@ confere('administração fica oculta', isset($comum['admin']), false);
 confere('sem permissão aparece sem link', $comum['planejar']['telas'][0]['acesso'], false);
 confere('tela pública sempre tem link', $comum['conta']['telas'][0]['acesso'], true);
 confere('área sem tela fica de fora', isset($comum['vendas']), false);
-confere('rótulo da área preservado', $comum['planejar']['nome'], 'Reunião e agendamento');
+confere('rótulo da área preservado', $comum['planejar']['nome'], 'Planejamento de OPs e agendamento');
 
 $soAgenda = docTelasPorArea($paginas, static fn ($h) => $h === '/pcp/agendamento', false);
 confere('TV herda o acesso do Agendamento', array_column($soAgenda['planejar']['telas'], 'acesso'), [true, true]);
@@ -51,7 +51,7 @@ confere('administrador vê a administração', isset(docTelasPorArea($paginas, $
 
 $paraIa = docTextoParaIa($paginas);
 confere('texto da IA traz a tela', str_contains($paraIa, '- Agendamento: ' . DOC_TELAS['/pcp/agendamento'][1]), true);
-confere('texto da IA traz o passo a passo', str_contains($paraIa, '1. Abra a Reunião de Planejamento'), true);
+confere('texto da IA traz o passo a passo', str_contains($paraIa, '1. Abra o Planejamento de OPs'), true);
 confere('texto da IA traz os termos', str_contains($paraIa, '- OP: '), true);
 confere('texto da IA não traz administração', str_contains($paraIa, 'Console'), false);
 confere('texto da IA respeita menu desativado', str_contains(docTextoParaIa($paginas, ['/pcp/agendamento']), '- Agendamento: '), false);

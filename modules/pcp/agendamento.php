@@ -6,7 +6,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/pcp/agendamento_dados.php';
 
 // ══════════════════════════════════════════════════════════════
 //  DOMBAG — Agendamento de Produção
-//  Calendário do mês com os pedidos da Reunião de Planejamento.
+//  Calendário do mês com os pedidos do Planejamento de OPs.
 //  Relatório: produzido por dia, vindo do ERP. Operacional: arrastar
 //  um pedido para um dia grava o previsto em PCP_AGENDA, e o card
 //  recebe o realizado do dia. Regras e
@@ -316,7 +316,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
       </div>
       <div class="topbar-actions">
         <button type="button" class="btn-secondary" onclick="window.print()">Imprimir</button>
-        <a href="/pcp/reuniao" class="btn-refresh">Reunião de Planejamento</a>
+        <a href="/pcp/reuniao" class="btn-refresh">Planejamento de OPs</a>
       </div>
     </header>
 
@@ -535,7 +535,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
         <span class="ag-sub">Entrega ${dataBr(p.entrega)}</span>
         ${alerta ? `<span class="ag-alerta">${alerta}</span>` : ''}
       </div>`;
-    }).join('') || `<p class="ag-fila-vazia">Nenhum pedido aguardando dia.<br>Adicione pedidos na <a href="/pcp/reuniao">Reunião de Planejamento</a>.</p>`;
+    }).join('') || `<p class="ag-fila-vazia">Nenhum pedido aguardando dia.<br>Adicione pedidos no <a href="/pcp/reuniao">Planejamento de OPs</a>.</p>`;
   }
 
   function htmlCard(c, i) {
@@ -618,7 +618,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
     $('agResumo').innerHTML = linhas.map(r => `<tr class="tipo-${r.tipo}">
       <td>${esc(r.pedido || '—')}</td>
       <td class="td-muted">${r.op}</td>
-      <td>${esc(r.cliente)}${r.programado ? '' : '<small>Fora da Reunião de Planejamento</small>'}</td>
+      <td>${esc(r.cliente)}${r.programado ? '' : '<small>Fora do Planejamento de OPs</small>'}</td>
       <td><span class="tipo-txt">${tipoNome[r.tipo]}</span></td>
       <td class="td-nowrap">${dataBr(r.entrega)}</td>
       <td class="num">${r.agendado > 0 ? nf.format(r.agendado) : '—'}</td>
@@ -723,7 +723,7 @@ $mesInicial = agMes((string) ($_GET['mes'] ?? ''));
     $('agModalDet').innerHTML = linhas.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
 
     let nota = '';
-    if (!novo && !item.programado) nota = 'Este pedido não está na Reunião de Planejamento. Para agendá-lo, adicione-o lá primeiro.';
+    if (!novo && !item.programado) nota = 'Este pedido não está no Planejamento de OPs. Para agendá-lo, adicione-o lá primeiro.';
     else if (!novo && item.movel && !item.editavel) nota = 'O pedido não iniciou neste dia. Arraste o card para hoje ou um dia à frente.';
     else if (!novo && item.status === 'abaixo') nota = 'Dia encerrado. O que faltou voltou para A agendar.';
     else if (!novo && !editavel && item.plan > 0) nota = 'Dia encerrado: dia e previsto não mudam mais.';

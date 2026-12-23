@@ -129,7 +129,7 @@ $DOMBAG_PAGINAS = [
         'icon'    => '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
     ],
     // ── Planejamento ────────────────────────────────────────────────────────────
-    ['href' => '/pcp/reuniao', 'label' => 'Reunião de Planejamento', 'grupo' => 'planejamento', 'menu' => true, 'publico' => false],
+    ['href' => '/pcp/reuniao', 'label' => 'Planejamento de OPs', 'grupo' => 'planejamento', 'menu' => true, 'publico' => false],
     ['href' => '/pcp/agendamento', 'label' => 'Agendamento de Produção', 'grupo' => 'planejamento', 'menu' => true, 'publico' => false],
     ['href' => '/pcp/tv', 'label' => 'Agendamento na TV', 'grupo' => 'planejamento', 'menu' => true, 'publico' => false],
     ['href' => '/pcp/planejamento', 'label' => 'Planejamento', 'grupo' => 'planejamento', 'menu' => true, 'publico' => false],

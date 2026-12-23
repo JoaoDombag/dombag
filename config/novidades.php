@@ -16,6 +16,12 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-23.2' => [
+        'titulo' => 'Reunião de Planejamento agora se chama Planejamento de OPs',
+        'itens'  => [
+            ['melhoria', 'A tela Reunião de Planejamento mudou de nome para Planejamento de OPs, no menu Planejamento e nos links das outras telas. O endereço e o funcionamento continuam os mesmos.', '/pcp/reuniao'],
+        ],
+    ],
     '2026-12-23' => [
         'titulo' => 'Entrega do pedido na Reunião de Planejamento',
         'itens'  => [

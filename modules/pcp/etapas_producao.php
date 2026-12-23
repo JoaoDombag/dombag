@@ -168,7 +168,7 @@ $total = count($etapas);
       <div class="topbar-left">
         <div class="page-title">
           <h1>Etapas de Produção</h1>
-          <p>Cadastro das etapas exibidas na Reunião de Planejamento</p>
+          <p>Cadastro das etapas exibidas no Planejamento de OPs</p>
         </div>
       </div>
       <div class="topbar-actions">
@@ -258,7 +258,7 @@ $total = count($etapas);
 <div class="modal-overlay" id="modalForm">
   <div class="modal-box">
     <h3 id="modalFormTitulo">Nova Etapa</h3>
-    <p>Descreva a etapa e escolha a cor dela na Reunião de Planejamento e no Kanban.</p>
+    <p>Descreva a etapa e escolha a cor dela no Planejamento de OPs e no Kanban.</p>
     <form method="POST" id="frmForm" onsubmit="return validarForm()">
       <input type="hidden" name="acao" id="frmAcao" value="criar">
       <input type="hidden" name="cod" id="frmCod" value="">
