@@ -148,6 +148,7 @@ RewriteRule ^crm/conversas$            modules/crm/conversas.php               [
 RewriteRule ^crm/sem-contato$          modules/crm/sem_contato.php             [L,QSA]
 RewriteRule ^crm/funil$                modules/crm/funil.php                   [L,QSA]
 RewriteRule ^crm/conectar$             modules/crm/conectar.php                [L,QSA]
+RewriteRule ^crm/importar$             modules/crm/importar.php                [L,QSA]
 RewriteRule ^webhooks/whatsapp$        modules/crm/webhook.php                 [L,QSA]
 RewriteRule ^rede/access-points$       modules/rede/access_points.php          [L,QSA]
 

@@ -16,6 +16,37 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-23.3' => [
+        'titulo' => 'Painel de OPs acompanha o Planejamento de OPs',
+        'itens'  => [
+            ['melhoria', 'O Painel de OPs agora mostra, ao lado de cada OP do Yzidro, a etapa, a Entrega Esperada, o início e os dias agendados do Planejamento de OPs. As OPs do plano aparecem mesmo emitidas fora do período, e Atrasada passa a usar a Entrega Esperada.', '/pcp/painel-ops'],
+            ['melhoria', 'No Painel de OPs, a coluna Entrega agora é a saída do pedido no Yzidro, como no Planejamento de OPs: a data real, se o pedido já foi faturado, ou a previsão de saída. Pedido faturado conta como Finalizada. As colunas Máquinas Ativas e Operadores Ativos saíram; quem está apontando continua no detalhe da OP.', '/pcp/painel-ops'],
+            ['novo', 'Novo cartão Plano x Yzidro com as divergências: passou da Entrega Esperada, plano sem produção, finalizada no Yzidro mas aberta no plano e produzindo fora do plano. Clique em uma para ver só essas OPs, ou use o novo filtro Planejamento.', '/pcp/painel-ops'],
+            ['melhoria', 'Os cartões do topo do Painel de OPs agora são clicáveis: Pendentes, Em Produção e Atrasadas filtram a lista por esse status, e clicar de novo tira o filtro. Total no período volta a mostrar todas.', '/pcp/painel-ops'],
+            ['novo', 'OP produzindo fora do plano agora tem o botão + Planejar no Painel de OPs: ele adiciona a OP ao Planejamento de OPs com a entrega esperada e o início já preenchidos pelo Yzidro (saída do pedido e primeiro apontamento), e você pode ajustar antes de confirmar.', '/pcp/painel-ops'],
+        ],
+    ],
+    '2026-12-23.2' => [
+        'titulo' => 'Reunião de Planejamento agora se chama Planejamento de OPs',
+        'itens'  => [
+            ['melhoria', 'A tela Reunião de Planejamento mudou de nome para Planejamento de OPs, no menu Planejamento e nos links das outras telas. O endereço e o funcionamento continuam os mesmos.', '/pcp/reuniao'],
+        ],
+    ],
+    '2026-12-23' => [
+        'titulo' => 'Indicadores do CRM no Dashboard de Vendas',
+        'itens'  => [
+            ['novo', 'Nova seção Indicadores do CRM no Dashboard de Vendas: novos negócios, abertos, taxa de ganho, ciclo de venda (média e mediana) e negócios parados há 7, 15, 30 ou 60 dias; funil por etapa, novos por mês, orçado x faturado por vendedor e o ranking de vendedores. Clique em qualquer número para ver os negócios ou pedidos que o formam e exportar em CSV. O vendedor vê só os próprios dados.', '/dashboard-vendas'],
+            ['novo', 'Pendências do CRM no mesmo lugar: negócios parados, sem cliente vinculado, na etapa "Negócio ganho" ou "Negócio perdido" ainda abertos, e encerrados sem resultado. O sistema não corrige nada sozinho: a correção é feita no Yzidro.', '/dashboard-vendas'],
+            ['novo', 'CRM → Importação (administrador): atualiza os dados do Yzidro na hora ou importa um CSV, com escolha das colunas, prévia e conferência de todas as linhas antes de gravar. Mostra o histórico das cargas e as mudanças de etapa detectadas.', '/crm/importar'],
+        ],
+    ],
+    '2026-12-22.7' => [
+        'titulo' => 'Entrega do pedido na Reunião de Planejamento',
+        'itens'  => [
+            ['melhoria', 'Na Reunião de Planejamento e em "Adicionar Pedido à Programação", a coluna Entrega agora mostra a saída do pedido no Yzidro: a data real, se o pedido já foi faturado, ou a previsão de saída. Antes ela ficava vazia. Passe o mouse no título da coluna para ver a regra.', '/pcp/reuniao'],
+            ['correcao', 'Agendar um pedido no Agendamento de Produção não dá mais o erro "Unknown column \'DATA_PREVIA_PRODUCAO\'".', '/pcp/agendamento'],
+        ],
+    ],
     '2026-12-22.6' => [
         'titulo' => 'Tamanho dos blocos do Dashboard',
         'itens'  => [

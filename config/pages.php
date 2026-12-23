@@ -141,7 +141,7 @@ $DOMBAG_PAGINAS = [
     ],
 
     // ── Planejamento ────────────────────────────────────────────────────────────
-    ['href' => '/pcp/reuniao', 'label' => 'Reunião de Planejamento', 'grupo' => 'planejamento', 'menu' => true, 'publico' => false],
+    ['href' => '/pcp/reuniao', 'label' => 'Planejamento de OPs', 'grupo' => 'planejamento', 'menu' => true, 'publico' => false],
     ['href' => '/pcp/agendamento', 'label' => 'Agendamento de Produção', 'grupo' => 'planejamento', 'menu' => true, 'publico' => false],
     ['href' => '/pcp/tv', 'label' => 'Agendamento na TV', 'grupo' => 'planejamento', 'menu' => true, 'publico' => false],
     ['href' => '/pcp/kanban', 'label' => 'Kanban de Produção', 'grupo' => 'planejamento', 'menu' => true, 'publico' => false],
@@ -172,6 +172,8 @@ $DOMBAG_PAGINAS = [
     ['href' => '/crm/conversas', 'label' => 'CRM · Conversas', 'grupo' => 'comercial', 'menu' => false, 'publico' => false, 'admin_only' => true],
     ['href' => '/crm/sem-contato', 'label' => 'CRM · Clientes sem contato', 'grupo' => 'comercial', 'menu' => false, 'publico' => false, 'admin_only' => true],
     ['href' => '/crm/funil', 'label' => 'CRM · Funil de oportunidades', 'grupo' => 'comercial', 'menu' => true, 'publico' => false, 'admin_only' => true],
+    // Importação dos Indicadores Comerciais (Yzidro e CSV); os indicadores ficam no Dashboard de Vendas (#indicadores)
+    ['href' => '/crm/importar', 'label' => 'CRM · Importação de dados', 'grupo' => 'comercial', 'menu' => false, 'publico' => false, 'admin_only' => true],
     ['href' => '/yzidro/pedidos', 'label' => 'Importar Pedidos do ERP', 'grupo' => 'comercial', 'menu' => false, 'publico' => false],
     ['href' => '/yzidro/consulta', 'label' => 'Pedidos em Aberto no ERP', 'grupo' => 'comercial', 'menu' => false, 'publico' => false],
 
