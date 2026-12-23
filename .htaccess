@@ -86,6 +86,7 @@ RewriteRule ^pcp/pdf$                  modules/pcp/gerar_pdf.php               [
 RewriteRule ^pcp/tempo-real$           modules/pcp/tempo_real.php               [L,QSA]
 RewriteRule ^pcp/status-ops$           modules/pcp/status_ops.php                [L,QSA]
 RewriteRule ^pcp/painel-ops$           modules/pcp/painel_ops.php                [L,QSA]
+RewriteRule ^pcp/painel-ops/imprimir$  modules/pcp/op_impressao.php              [L,QSA]
 RewriteRule ^pcp/painel-funcionarios$  modules/pcp/painel_funcionarios.php       [L,QSA]
 RewriteRule ^pcp/painel-funcionarios-pdf$ modules/pcp/painel_funcionarios_pdf.php [L,QSA]
 RewriteRule ^pcp/bi$                   modules/pcp/bi_producao.php              [L,QSA]

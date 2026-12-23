@@ -152,6 +152,7 @@ $DOMBAG_PAGINAS = [
     // ── Produção ────────────────────────────────────────────────────────────────
     ['href' => '/pcp/tempo-real', 'label' => 'Produção em Tempo Real', 'grupo' => 'producao', 'menu' => true, 'publico' => false],
     ['href' => '/pcp/painel-ops', 'label' => 'Painel de OPs', 'grupo' => 'producao', 'menu' => true, 'publico' => false],
+    ['href' => '/pcp/painel-ops/imprimir', 'label' => 'Impressão da OP', 'grupo' => 'producao', 'menu' => false, 'publico' => false],
     ['href' => '/pcp/painel-funcionarios', 'label' => 'Produção por Funcionário', 'grupo' => 'producao', 'menu' => true, 'publico' => false],
     ['href' => '/pcp/painel-funcionarios-pdf', 'label' => 'Relatório de Funcionários (PDF)', 'grupo' => 'producao', 'menu' => false, 'publico' => false],
     ['href' => '/pcp/bi', 'label' => 'BI da Produção', 'grupo' => 'producao', 'menu' => true, 'publico' => false],

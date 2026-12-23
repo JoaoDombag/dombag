@@ -16,6 +16,14 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-23.4' => [
+        'titulo' => 'Impressão da OP com corte, impressão e arte do Trello',
+        'itens'  => [
+            ['novo', 'No Painel de OPs, o ícone de impressora ao lado do número da OP (ou o botão Imprimir OP no detalhe) abre as folhas A4 da OP: pedido e materiais para separar, ficha de corte com desenho e medidas, plano de corte e costura do big bag, qualidade e fechamento. Tudo vem da composição e das etapas da OP no Yzidro, sem preço nem custo.', '/pcp/painel-ops'],
+            ['novo', 'Produto com impressão traz a arte aprovada do cartão do pedido no Trello (o número do pedido no título do cartão), com as cores, Pantones, áreas e margens lidas da prova e a conferência com o tamanho do produto.', '/pcp/painel-ops'],
+            ['novo', 'A impressão da OP avisa o que precisa de atenção antes de produzir: consumo de tecido acima da ficha nas OPs anteriores, material sem baixa, gramatura do nome diferente da composição e composição sem tinta.', '/pcp/painel-ops'],
+        ],
+    ],
     '2026-12-23.3' => [
         'titulo' => 'Painel de OPs acompanha o Planejamento de OPs',
         'itens'  => [
