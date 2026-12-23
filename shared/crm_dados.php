@@ -468,6 +468,7 @@ function crmAbas(string $atual, array $alvo): string
              '/crm/funil' => 'Funil'];
     if ($alvo['admin']) {
         $abas['/crm/conectar'] = 'Números (admin)';   // o vendedor conecta o próprio número em /crm
+        $abas['/crm/importar'] = 'Importação';        // dados dos Indicadores Comerciais
     }
     $h = '<nav class="crm-abas">';
     foreach ($abas as $href => $rot) {

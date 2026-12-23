@@ -1,0 +1,178 @@
+<?php
+// ── 2026-12-23 · Indicadores Comerciais (menu Vendas) ────────────────────────
+// Cópia local, só leitura, dos negócios do CRM, clientes, pedidos e vendedores
+// do Yzidro (ou de um CSV), mais o histórico de etapas e as metas.
+// Quem grava aqui é shared/ind_gravacao.php; o Yzidro nunca é alterado.
+//
+// Chaves únicas:
+//   CRM_NEGOCIOS      PPC_CODIGO            (código do negócio no Yzidro; as três
+//                                            empresas usam o mesmo banco e a mesma
+//                                            sequência, e a empresa do negócio é a
+//                                            do funcionário responsável, que pode mudar)
+//   COM_PEDIDOS       EMP_CODIGO+PED_NUMERO (o mesmo número pode existir em duas empresas)
+//   COM_PEDIDO_ITENS  EMP_CODIGO+PED_NUMERO+ITE_SEQ
+//   COM_CLIENTES      CLI_CODIGO            (cadastro único para as três empresas)
+//   COM_VENDEDORES    RE_CODIGO             (representante do Yzidro)
+//   COM_EMPRESAS      EMP_CODIGO
+//   COM_METAS         RE_CODIGO+MET_MES
+
+adicionartabela('CRM_NEGOCIOS', "
+    NEG_ID            INT NOT NULL AUTO_INCREMENT,
+    PPC_CODIGO        INT NOT NULL,
+    EMP_CODIGO        INT NULL,
+    CLI_CODIGO        INT NULL,
+    CLI_NOME          VARCHAR(200) NOT NULL DEFAULT '',
+    CONTATO_ID        INT NULL,
+    CONTATO           VARCHAR(150) NOT NULL DEFAULT '',
+    FUNIL_ID          INT NULL,
+    FUNIL             VARCHAR(100) NOT NULL DEFAULT '',
+    EPP_CODIGO        INT NULL,
+    ETAPA             VARCHAR(120) NOT NULL DEFAULT '',
+    ETAPA_TIPO        CHAR(1) NOT NULL DEFAULT '',
+    SITUACAO          VARCHAR(30) NOT NULL DEFAULT 'aberto',
+    DATA_INICIO       DATE NULL,
+    DATA_FIM          DATE NULL,
+    RETORNO           DATE NULL,
+    ULTIMA_INTERACAO  DATE NULL,
+    USU_CODIGO        INT NULL,
+    USUARIO           VARCHAR(150) NOT NULL DEFAULT '',
+    RE_CODIGO         INT NULL,
+    VALOR             DECIMAL(15,2) NULL,
+    MOTIVO_PERDA      VARCHAR(150) NOT NULL DEFAULT '',
+    VEN_COD_PEDIDO    INT NULL,
+    IMP_ID            INT NOT NULL DEFAULT 0,
+    ATUALIZADO_EM     DATETIME NULL,
+    PRIMARY KEY (NEG_ID),
+    UNIQUE KEY UQ_NEG_PPC (PPC_CODIGO),
+    KEY IX_NEG_INICIO (DATA_INICIO),
+    KEY IX_NEG_FIM (DATA_FIM),
+    KEY IX_NEG_INTERACAO (ULTIMA_INTERACAO),
+    KEY IX_NEG_RE (RE_CODIGO),
+    KEY IX_NEG_USU (USU_CODIGO),
+    KEY IX_NEG_CLI (CLI_CODIGO),
+    KEY IX_NEG_SITUACAO (SITUACAO),
+    KEY IX_NEG_ETAPA (EPP_CODIGO),
+    KEY IX_NEG_EMP (EMP_CODIGO)
+");
+
+adicionartabela('CRM_ETAPAS_HISTORICO', "
+    HIS_ID          INT NOT NULL AUTO_INCREMENT,
+    PPC_CODIGO      INT NOT NULL,
+    EPP_ANTERIOR    INT NULL,
+    ETAPA_ANTERIOR  VARCHAR(120) NOT NULL DEFAULT '',
+    EPP_NOVA        INT NULL,
+    ETAPA_NOVA      VARCHAR(120) NOT NULL DEFAULT '',
+    DETECTADO_EM    DATETIME NOT NULL,
+    IMP_ID          INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (HIS_ID),
+    KEY IX_HIS_PPC (PPC_CODIGO),
+    KEY IX_HIS_DATA (DETECTADO_EM)
+");
+
+adicionartabela('COM_CLIENTES', "
+    CLI_CODIGO     INT NOT NULL,
+    NOME           VARCHAR(200) NOT NULL DEFAULT '',
+    FANTASIA       VARCHAR(200) NOT NULL DEFAULT '',
+    STATUS         VARCHAR(20) NOT NULL DEFAULT '',
+    UF             CHAR(2) NOT NULL DEFAULT '',
+    CIDADE         VARCHAR(120) NOT NULL DEFAULT '',
+    REGIAO         VARCHAR(120) NOT NULL DEFAULT '',
+    SEGMENTO       VARCHAR(120) NOT NULL DEFAULT '',
+    RE_CODIGO      INT NULL,
+    REPRESENTANTE  VARCHAR(150) NOT NULL DEFAULT '',
+    DATA_CADASTRO  DATE NULL,
+    IMP_ID         INT NOT NULL DEFAULT 0,
+    ATUALIZADO_EM  DATETIME NULL,
+    PRIMARY KEY (CLI_CODIGO),
+    KEY IX_CLI_RE (RE_CODIGO),
+    KEY IX_CLI_STATUS (STATUS),
+    KEY IX_CLI_UF (UF)
+");
+
+adicionartabela('COM_PEDIDOS', "
+    PED_ID          INT NOT NULL AUTO_INCREMENT,
+    EMP_CODIGO      INT NOT NULL,
+    PED_NUMERO      INT NOT NULL,
+    CLI_CODIGO      INT NULL,
+    RE_CODIGO       INT NULL,
+    REPRESENTANTE   VARCHAR(150) NOT NULL DEFAULT '',
+    EMISSAO         DATE NULL,
+    FATURAMENTO     DATE NULL,
+    STATUS          INT NOT NULL DEFAULT 0,
+    OPERACAO        VARCHAR(2) NOT NULL DEFAULT '',
+    VALOR           DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+    DESCONTO        DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+    CUSTO           DECIMAL(15,2) NULL,
+    MOTIVO_RECUSA   VARCHAR(300) NOT NULL DEFAULT '',
+    IMP_ID          INT NOT NULL DEFAULT 0,
+    ATUALIZADO_EM   DATETIME NULL,
+    PRIMARY KEY (PED_ID),
+    UNIQUE KEY UQ_PED (EMP_CODIGO, PED_NUMERO),
+    KEY IX_PED_EMISSAO (EMISSAO),
+    KEY IX_PED_RE (RE_CODIGO),
+    KEY IX_PED_CLI (CLI_CODIGO),
+    KEY IX_PED_STATUS (STATUS, EMISSAO)
+");
+
+adicionartabela('COM_PEDIDO_ITENS', "
+    ITE_ID       INT NOT NULL AUTO_INCREMENT,
+    EMP_CODIGO   INT NOT NULL,
+    PED_NUMERO   INT NOT NULL,
+    ITE_SEQ      INT NOT NULL,
+    PRO_CODIGO   INT NULL,
+    PRODUTO      VARCHAR(200) NOT NULL DEFAULT '',
+    QUANTIDADE   DECIMAL(15,3) NOT NULL DEFAULT 0.000,
+    VALOR        DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+    DESCONTO     DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+    CUSTO        DECIMAL(15,2) NULL,
+    IMP_ID       INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (ITE_ID),
+    UNIQUE KEY UQ_ITE (EMP_CODIGO, PED_NUMERO, ITE_SEQ),
+    KEY IX_ITE_PRO (PRO_CODIGO)
+");
+
+adicionartabela('COM_VENDEDORES', "
+    RE_CODIGO       INT NOT NULL,
+    NOME            VARCHAR(150) NOT NULL DEFAULT '',
+    USU_CODIGO_ERP  INT NULL,
+    BLOQUEADO       TINYINT(1) NOT NULL DEFAULT 0,
+    IMP_ID          INT NOT NULL DEFAULT 0,
+    ATUALIZADO_EM   DATETIME NULL,
+    PRIMARY KEY (RE_CODIGO),
+    KEY IX_VEN_USU (USU_CODIGO_ERP)
+");
+
+adicionartabela('COM_EMPRESAS', "
+    EMP_CODIGO  INT NOT NULL,
+    NOME        VARCHAR(150) NOT NULL DEFAULT '',
+    PRIMARY KEY (EMP_CODIGO)
+");
+
+adicionartabela('COM_METAS', "
+    MET_ID         INT NOT NULL AUTO_INCREMENT,
+    RE_CODIGO      INT NOT NULL,
+    MET_MES        DATE NOT NULL,
+    VALOR          DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+    USU_CODIGO     INT NOT NULL DEFAULT 0,
+    ATUALIZADO_EM  DATETIME NULL,
+    PRIMARY KEY (MET_ID),
+    UNIQUE KEY UQ_MET (RE_CODIGO, MET_MES)
+");
+
+adicionartabela('COM_IMPORTACOES', "
+    IMP_ID       INT NOT NULL AUTO_INCREMENT,
+    FONTE        VARCHAR(20) NOT NULL DEFAULT '',
+    ENTIDADES    VARCHAR(100) NOT NULL DEFAULT '',
+    ARQUIVO      VARCHAR(200) NOT NULL DEFAULT '',
+    INICIO       DATETIME NULL,
+    FIM          DATETIME NULL,
+    LIDOS        INT NOT NULL DEFAULT 0,
+    GRAVADOS     INT NOT NULL DEFAULT 0,
+    ERROS        INT NOT NULL DEFAULT 0,
+    STATUS       VARCHAR(20) NOT NULL DEFAULT 'rodando',
+    MENSAGEM     VARCHAR(500) NOT NULL DEFAULT '',
+    DETALHE      MEDIUMTEXT NULL,
+    USU_CODIGO   INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (IMP_ID),
+    KEY IX_IMP_STATUS (STATUS, FIM)
+");

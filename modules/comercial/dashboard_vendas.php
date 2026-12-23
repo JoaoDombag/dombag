@@ -4,6 +4,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/pcp/pcp_engine.php';
 require_once __DIR__ . '/dashboard_vendas_dados.php';
+require_once __DIR__ . '/dashboard_vendas_indicadores.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/crm_dados.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/crm_conectar_ui.php';
 
@@ -13,6 +14,8 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/crm_conectar_ui.php';
 //  Critérios de cada número em dashboard_vendas_dados.php.
 //  Usuário não administrador ligado a representante (Cadastro de Usuários,
 //  grupo Representante; ver shared/representante.php) vê só os próprios pedidos.
+//  Seção Indicadores do CRM (#indicadores): dashboard_vendas_indicadores.php,
+//  com os dados importados do Yzidro (tabelas locais, ver /crm/importar).
 //  Seção WhatsApp (#whatsapp): o vendedor conecta o próprio WhatsApp Business e vê
 //  os últimos contatos, a busca do último contato e as conversas por dia, sem o
 //  texto das mensagens. As conversas completas ficam no CRM, só do administrador.
@@ -117,9 +120,12 @@ $dados = null;
 $reSel = (int) ($_GET['re'] ?? 0);
 $opcoesRe = [];
 $soProprios = false;
+$indF = null;   // filtro dos Indicadores do CRM (escopo igual ao do resto da página)
 
 if (!$pg) {
     $error = 'Não foi possível conectar ao ERP. Tente de novo em instantes.';
+    $indF = indDvFiltro($ini, $fim, $admin ? ((int) ($_GET['re'] ?? 0) > 0 ? [(int) $_GET['re']] : null) : []);
+    indDvEndpoints($indF);   // sem o ERP não há como saber o representante: o vendedor não vê nada
 } else {
     try {
         $meus = $admin ? [] : dvRepresentantesDoUsuario($pg, usuCodigo());
@@ -134,6 +140,8 @@ if (!$pg) {
             $opcoesRe = dvRepresentantesAtivos($pg);
             $re = $reSel > 0 ? [$reSel] : null;
         }
+        $indF = indDvFiltro($ini, $fim, $re);
+        indDvEndpoints($indF);   // ?ind_det= / ?ind_csv=: responde e encerra
 
         [$iniAnt, $fimAnt] = dvPeriodoAnterior($ini, $fim);
         $dados = [
@@ -151,6 +159,10 @@ if (!$pg) {
     } catch (Throwable $e) {
         error_log('[DASH VENDAS] ' . $e->getMessage());
         $error = 'Não foi possível consultar as vendas no ERP. Tente de novo em instantes.';
+        if ($indF === null) {
+            $indF = indDvFiltro($ini, $fim, $admin ? null : []);
+            indDvEndpoints($indF);
+        }
     }
     if ($waWcx) {
         try {
@@ -178,7 +190,13 @@ $waOutro = $waAlvo['uid'] !== usuCodigo();
 $v = $dados['vendido'] ?? ['pedidos' => 0, 'valor' => 0.0, 'clientes' => 0];
 $ticket = $v['pedidos'] > 0 ? $v['valor'] / $v['pedidos'] : 0.0;
 $totalReps = array_sum(array_map(fn($r) => (float) $r['valor'], $dados['reps'] ?? []));
-$qsBase = fn(array $extra) => '/dashboard-vendas?' . http_build_query(array_filter(array_merge(['re' => $reSel ?: null, 'usu' => $waOutro ? $waAlvo['uid'] : null], $extra)));
+$qsBase = fn(array $extra) => '/dashboard-vendas?' . http_build_query(array_filter(array_merge(['re' => $reSel ?: null, 'emp' => $indF['emp'] ?? null, 'funil' => $indF['funil'] ?? null, 'usu' => $waOutro ? $waAlvo['uid'] : null], $extra)));
+$indOpcoes = ['empresas' => [], 'funis' => []];
+try {
+    $indOpcoes = indOpcoesFiltro(dbPDO());
+} catch (Throwable) {
+    // tabelas ainda não criadas: os filtros ficam de fora
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-br" data-theme="<?= dvE(dombagTema()) ?>">
@@ -190,6 +208,7 @@ $qsBase = fn(array $extra) => '/dashboard-vendas?' . http_build_query(array_filt
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <?= crmConectarCss() ?>
+<?= indDvCss() ?>
 <style>
   /* Página rola inteira (o .content padrão é overflow:hidden) */
   .content { overflow-y: auto; overflow-x: hidden; }
@@ -216,6 +235,10 @@ $qsBase = fn(array $extra) => '/dashboard-vendas?' . http_build_query(array_filt
   .dv-atalho.ativo { color: var(--blue-light); border-color: var(--blue-light); }
 
   .dv-aviso { font-size: 12px; color: var(--text-muted); margin: -6px 0 16px; }
+  .dv-ancoras { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12.5px; }
+  .dv-ancoras a { color: var(--blue-light); font-weight: 600; text-decoration: none; }
+  .dv-ancoras a:hover { text-decoration: underline; }
+  .dv-campo select.dv-sel-curto { min-width: 180px; }
   .kpi-value.dv-moeda { font-size: 26px; }
 
   .dv-grade { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
@@ -284,6 +307,7 @@ $qsBase = fn(array $extra) => '/dashboard-vendas?' . http_build_query(array_filt
         <div class="page-title">
           <h1>Dashboard de Vendas</h1>
           <p>Pedidos de venda do ERP no período, pela data de emissão. Valores de pedido, não de NF-e.<?= $soProprios ? ' Mostrando só os seus pedidos.' : '' ?></p>
+          <nav class="dv-ancoras" aria-label="Seções"><a href="#vendas">Vendas</a><a href="#indicadores">Indicadores do CRM</a><a href="#whatsapp">WhatsApp</a></nav>
         </div>
       </div>
     </header>
@@ -310,6 +334,28 @@ $qsBase = fn(array $extra) => '/dashboard-vendas?' . http_build_query(array_filt
           </select>
         </div>
         <?php endif; ?>
+        <?php if (count($indOpcoes['empresas']) > 1): ?>
+        <div class="dv-campo">
+          <label for="emp">Empresa <span class="dv-sub">(indicadores do CRM)</span></label>
+          <select id="emp" name="emp" class="dv-sel-curto">
+            <option value="">Todas</option>
+            <?php foreach ($indOpcoes['empresas'] as $o): ?>
+              <option value="<?= (int) $o['id'] ?>" <?= (int) $o['id'] === ($indF['emp'] ?? 0) ? 'selected' : '' ?>><?= dvE($o['nome']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <?php endif; ?>
+        <?php if ($indOpcoes['funis']): ?>
+        <div class="dv-campo">
+          <label for="funil">Funil <span class="dv-sub">(indicadores do CRM)</span></label>
+          <select id="funil" name="funil" class="dv-sel-curto">
+            <option value="">Todos</option>
+            <?php foreach ($indOpcoes['funis'] as $o): ?>
+              <option value="<?= (int) $o['id'] ?>" <?= (int) $o['id'] === ($indF['funil'] ?? 0) ? 'selected' : '' ?>><?= dvE(mb_convert_case(mb_strtolower((string) $o['nome']), MB_CASE_TITLE) ?: 'Funil ' . $o['id']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <?php endif; ?>
         <?php if ($waOutro): ?><input type="hidden" name="usu" value="<?= (int) $waAlvo['uid'] ?>"><?php endif; ?>
         <button type="submit" class="btn-refresh">Filtrar</button>
         <div class="dv-atalhos">
@@ -325,7 +371,7 @@ $qsBase = fn(array $extra) => '/dashboard-vendas?' . http_build_query(array_filt
         <div class="alert-error"><?= dvE($error) ?></div>
       <?php else: ?>
 
-      <div class="kpi-grid">
+      <div class="kpi-grid" id="vendas">
         <div class="kpi-card blue">
           <div class="kpi-header">
             <span class="kpi-label">Vendido no período</span>
@@ -488,6 +534,8 @@ $qsBase = fn(array $extra) => '/dashboard-vendas?' . http_build_query(array_filt
       </div>
 
       <?php endif; ?>
+
+      <?php if ($indF !== null): ?><?= indDvSecao($indF, $admin) ?><?php endif; ?>
 
       <section class="dv-wa" id="whatsapp">
         <div class="dv-wa-topo">
@@ -677,5 +725,6 @@ $qsBase = fn(array $extra) => '/dashboard-vendas?' . http_build_query(array_filt
 </script>
 <?php endif; ?>
 <?= crmConectarJs() ?>
+<?= indDvJs() ?>
 </body>
 </html>
