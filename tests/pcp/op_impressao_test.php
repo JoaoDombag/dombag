@@ -5,6 +5,7 @@ declare(strict_types=1);
 // Rodar com: php tests/pcp/op_impressao_test.php  (não acessa banco)
 
 require_once __DIR__ . '/../../shared/op_impressao.php';
+require_once __DIR__ . '/../../shared/op_trello.php';
 
 $falhas = 0;
 function confere(string $nome, $obtido, $esperado): void
@@ -72,6 +73,27 @@ confere('aprovação vazia vira aviso', $por['Aprovado por'] ?? null, false);
 $prova['tamanho'] = '50 x 80';
 $por = array_column(opiConferirProva($prova, $it), 3, 0);
 confere('tamanho diferente vira aviso', $por['Tamanho'] ?? null, false);
+
+echo "Um produto por impressão\n";
+$itemSac = static fn (int $n, bool $imp) => ['n' => $n, 'tipo' => 'sacaria', 'tem_impressao' => $imp];
+$op = ['itens' => [$itemSac(1, false), $itemSac(2, true)], 'tem_impressao' => true, 'tem_bag' => false];
+$so = opiSoItem($op, 2);
+confere('só o item escolhido', array_column($so['itens'], 'n'), [2]);
+confere('total de itens da OP guardado', $so['total_itens'], 2);
+confere('folhas do item com impressão', array_column($so['folhas'], 0), ['op', 'impressao', 'corte', 'qualidade']);
+$so = opiSoItem($op, 1);
+confere('item sem impressão não tem folha de impressão', array_column($so['folhas'], 0), ['op', 'corte', 'qualidade']);
+confere('item inexistente', opiSoItem($op, 9), null);
+
+echo "Anexos do Trello\n";
+$c = optCandidatos([
+    ['id' => 'a', 'name' => 'image.png', 'date' => '2026-12-20'],
+    ['id' => 'b', 'name' => 'PROVA-CONTRATUAL-RP-S60X85-02.png', 'date' => '2026-12-16'],
+    ['id' => 'c', 'name' => 'image.png', 'date' => '2026-12-17'],
+    ['id' => 'd', 'name' => 'pedido.pdf', 'mimeType' => 'application/pdf', 'date' => '2026-12-21'],
+]);
+confere('prova pelo nome vem primeiro, depois as mais recentes; pdf fora', array_column($c, 'id'), ['b', 'a', 'c']);
+confere('sem arte guardada não é válida', optArteValida(null), false);
 
 echo $falhas ? "\n{$falhas} falha(s)\n" : "\nTodos os testes passaram.\n";
 exit($falhas ? 1 : 0);

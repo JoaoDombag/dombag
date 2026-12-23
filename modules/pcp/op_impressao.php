@@ -10,6 +10,8 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/op_trello.php';
 //  Aberta pelo Painel de OPs; a permissão do Painel cobre esta página.
 //  Folhas A4: OP e materiais, ficha de corte (sacaria) ou ficha técnica, plano de
 //  corte e costura (big bag), impressão com a arte do Trello, qualidade/análise.
+//  OP com mais de um produto: cada produto é impresso separado. Sem &item=N a
+//  tela mostra os produtos para escolher; com ele, só as folhas daquele produto.
 //  Ações: ?arte=1 (imagem da prova), ?recarregar=1 (busca o Trello de novo),
 //  POST acao=ler_prova (IA lê os dados da prova).
 // ══════════════════════════════════════════════════════════════════════════════
@@ -23,8 +25,8 @@ function opH($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF
 if (isset($_GET['arte'])) {
     $ped = (int) ($_GET['pedido'] ?? 0);
     $cache = $ped ? optCache($pdo, $ped) : null;
+    if (!optArteValida($cache)) { http_response_code(404); exit; }
     $arq = optArquivo($cache);
-    if (!$cache || !is_file($arq)) { http_response_code(404); exit; }
     header('Content-Type: ' . ($cache['OPA_MIME'] ?: 'image/jpeg'));
     header('Cache-Control: private, max-age=3600');
     readfile($arq);
@@ -67,13 +69,29 @@ if ($opNum <= 0) {
     }
 }
 
+// Um produto por impressão: com mais de um item na OP, escolher qual
+$itemSel = (int) ($_GET['item'] ?? 0);
+$escolher = null;      // itens para a tela de escolha
+if ($op && count($op['itens']) > 1) {
+    $so = $itemSel ? opiSoItem($op, $itemSel) : null;
+    if ($so) {
+        $op = $so;
+    } else {
+        $escolher = $op;
+        $op = null;
+    }
+} elseif ($op && $op['itens']) {
+    $itemSel = $op['itens'][0]['n'];
+}
+$urlOp = $op ? '/pcp/painel-ops/imprimir?op=' . $op['op'] . (!empty($op['total_itens']) ? '&item=' . $itemSel : '') : '';
+
 $arte = ['ok' => false, 'cache' => null, 'aviso' => ''];
 $prova = null;
 $iaOk = false;
 if ($op && $op['tem_impressao']) {
     if (isset($_GET['recarregar'])) {
         optArte($pdo, $op['pedido'], true);
-        header('Location: /pcp/painel-ops/imprimir?op=' . $op['op']);
+        header('Location: ' . $urlOp);
         exit;
     }
     try {
@@ -84,7 +102,7 @@ if ($op && $op['tem_impressao']) {
             ? 'A tabela da arte ainda não existe: rode a migration 2026_12_23_02_op_arte em Admin → Migrations.'
             : 'Não foi possível buscar a arte no Trello agora.';
     }
-    $prova = optDados($arte['cache']);
+    $prova = $arte['ok'] ? optDados($arte['cache']) : null;
     require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/precificacao.php';
     $iaOk = pzIaProvedor() !== '';
 }
@@ -269,7 +287,7 @@ function opFolhaOp(array $op, int $f, int $tot, ?array $prova): string
         . ($op['obs'] ? "<div style='grid-column:1/-1'><span>Observação do pedido</span><b>" . opH(implode(' · ', $op['obs'])) . '</b></div>' : '')
         . '</div>';
 
-    $h .= "<h2>Itens a produzir</h2><div class='scroll'><table class='stack'><thead><tr><th>Item</th><th>Código</th><th>Produto</th><th class='n'>Quantidade</th><th class='n'>Fardos</th></tr></thead><tbody>";
+    $h .= "<h2>" . (!empty($op['total_itens']) ? "Produto desta impressão <span class='r'>item {$op['itens'][0]['n']} de {$op['total_itens']} da OP</span>" : 'Itens a produzir') . "</h2><div class='scroll'><table class='stack'><thead><tr><th>Item</th><th>Código</th><th>Produto</th><th class='n'>Quantidade</th><th class='n'>Fardos</th></tr></thead><tbody>";
     foreach ($op['itens'] as $it) {
         $h .= "<tr><td>{$it['n']}</td><td>{$it['cod']}</td><td>" . opH($it['nome']) . "</td><td class='n'>" . opiNum($it['qtd']) . " un</td><td class='n'>" . (isset($it['fardos']) ? $it['fardos'] . ' de ' . $it['sac']['fardo'] : '—') . '</td></tr>';
     }
@@ -389,7 +407,7 @@ function opFolhaImpressao(array $op, array $it, int $f, int $tot, array $arte, f
 function opFolhaCorte(array $op, array $it, int $f, int $tot, ?array $prova): string
 {
     $s = $it['sac'] ?? null;
-    $nItens = count($op['itens']);
+    $nItens = $op['total_itens'] ?? count($op['itens']);
     $h = "<article class='folha'>" . opCab($op, 'Ficha de corte' . ($nItens > 1 ? " · item {$it['n']} de $nItens" : ''), $it['nome'], $f, $tot);
     $tec = $s['tecido_mat'] ?? null;
     $h .= "<div class='campos'><div class='big'><span>Produto</span><b>{$it['cod']}" . ($s ? ' · ' . opH($it['curto']) : '') . '</b></div>'
@@ -587,7 +605,7 @@ $lerProva = $op && $arte['ok'] && $prova === null && $iaOk;
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $op ? 'OP ' . $op['op'] . ' · impressão' : 'Impressão da OP' ?></title>
+<title><?= $op ? 'OP ' . $op['op'] . (!empty($op['total_itens']) ? ' · item ' . $itemSel : '') . ' · impressão' : ($escolher ? 'OP ' . $escolher['op'] . ' · escolha o produto' : 'Impressão da OP') ?></title>
 <link rel="icon" href="/favicon.ico">
 <style>
 @font-face { font-family:'Encode Sans'; src:url('/public/fonts/EncodeSans-Regular.ttf') format('truetype'); font-weight:400; }
@@ -605,6 +623,19 @@ body{background:#324A78;color:var(--ink);font:15px/1.45 'Encode Sans',Arial,sans
 .barra-acoes .aviso{font-size:13px;color:#ffd9a8}
 .wrap{max-width:860px;margin:0 auto;padding:24px max(12px,3vw) 60px}
 .erro{background:#fff;padding:28px;border-radius:4px;font-size:16px}
+.escolha{background:#fff;border-radius:4px;padding:clamp(18px,4vw,32px);max-width:720px;margin:0 auto}
+.escolha h1{margin:0 0 6px;color:var(--navy);font-size:clamp(20px,3vw,26px)}
+.escolha p{margin:0 0 14px;color:var(--mute)}
+.escolha .aviso-esc{color:var(--warn)}
+.escolha ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.escolha li a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 16px;border:1.5px solid var(--line);border-radius:6px;color:var(--ink);text-decoration:none;min-height:44px}
+.escolha li a:hover,.escolha li a:focus-visible{border-color:var(--teal);background:#f3f9fc}
+.escolha .n{grid-row:span 2;font-weight:800;color:var(--navy);font-size:15px;white-space:nowrap}
+.escolha .nome{font-size:15px}
+.escolha .tags{grid-column:2;font-size:13px;color:var(--mute)}
+.escolha .ir{grid-row:1 / span 2;grid-column:3;font-weight:700;color:var(--teal);white-space:nowrap}
+.escolha .cli{margin:14px 0 0;font-size:13px}
+@media(max-width:560px){.escolha li a{grid-template-columns:minmax(0,1fr)}.escolha .n,.escolha .ir,.escolha .tags{grid-row:auto;grid-column:auto}}
 .folha{background:#fff;width:100%;max-width:210mm;margin:0 auto 26px;padding:clamp(14px,3.2vw,12mm) clamp(14px,3.2vw,11mm);box-shadow:0 10px 30px rgba(0,0,0,.28);border-radius:2px}
 .cab{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;border-bottom:3px solid var(--navy);padding-bottom:10px;margin-bottom:12px}
 .cab img{height:34px;width:auto;display:block}
@@ -736,10 +767,13 @@ tfoot td{background:var(--soft);font-weight:700}
 <body>
 <div class="barra-acoes">
   <a href="/pcp/painel-ops">← Painel de OPs</a>
+  <?php if ($op && !empty($op['total_itens'])): ?>
+    <a href="/pcp/painel-ops/imprimir?op=<?= $op['op'] ?>">Outro produto da OP</a>
+  <?php endif; ?>
   <?php if ($op): ?>
     <button type="button" class="pri" onclick="window.print()">Imprimir</button>
     <?php if ($op['tem_impressao']): ?>
-      <a href="/pcp/painel-ops/imprimir?op=<?= $op['op'] ?>&recarregar=1" title="Busca o cartão do pedido no Trello de novo">Buscar a arte de novo</a>
+      <a href="<?= opH($urlOp) ?>&recarregar=1" title="Busca o cartão do pedido no Trello de novo">Buscar a arte de novo</a>
       <?php if (!empty($arte['cache']['OPA_CARD_URL'])): ?><a href="<?= opH($arte['cache']['OPA_CARD_URL']) ?>" target="_blank" rel="noopener">Abrir o cartão no Trello</a><?php endif; ?>
       <?php if ($arte['ok'] && $iaOk && $prova !== null): ?><button type="button" id="btnLerProva">Ler a prova de novo</button><?php endif; ?>
       <?php if ($arte['ok'] && $arte['aviso']): ?><span class="aviso"><?= opH($arte['aviso']) ?></span><?php endif; ?>
@@ -749,6 +783,23 @@ tfoot td{background:var(--soft);font-weight:700}
 <div class="wrap">
 <?php if ($erro): ?>
   <div class="erro"><?= opH($erro) ?></div>
+<?php elseif ($escolher): ?>
+  <section class="escolha">
+    <h1>OP <?= $escolher['op'] ?> · escolha o produto</h1>
+    <p>Esta OP tem <?= count($escolher['itens']) ?> produtos. Cada produto é impresso separado, com os próprios materiais, corte, impressão e fechamento.</p>
+    <?php if ($itemSel): ?><p class="aviso-esc">O item <?= $itemSel ?> não existe nesta OP. Escolha um dos produtos abaixo.</p><?php endif; ?>
+    <ul>
+      <?php foreach ($escolher['itens'] as $it): ?>
+        <li><a href="/pcp/painel-ops/imprimir?op=<?= $escolher['op'] ?>&item=<?= $it['n'] ?>">
+          <span class="n">Item <?= $it['n'] ?></span>
+          <span class="nome"><b><?= $it['cod'] ?></b> · <?= opH($it['nome']) ?></span>
+          <span class="tags"><?= opiNum($it['qtd']) ?> un · <?= $it['tipo'] === 'bag' ? 'Big bag' : 'Sacaria' ?> · <?= $it['tem_impressao'] ? 'com impressão' : 'sem impressão' ?></span>
+          <span class="ir">Imprimir este produto →</span>
+        </a></li>
+      <?php endforeach; ?>
+    </ul>
+    <p class="cli"><?= opH($escolher['cliente']) ?><?= $escolher['pedido'] ? ' · pedido ' . $escolher['pedido'] : '' ?><?= $escolher['saida'] ? ' · saída ' . opH($escolher['saida']) : '' ?></p>
+  </section>
 <?php else: ?>
   <?= $folhasHtml ?>
 <?php endif; ?>

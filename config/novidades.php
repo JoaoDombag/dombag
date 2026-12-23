@@ -16,6 +16,13 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-23.5' => [
+        'titulo' => 'Impressão da OP por produto e só com a prova do Trello',
+        'itens'  => [
+            ['melhoria', 'OP com mais de um produto agora é impressa um produto por vez: ao abrir a impressão, escolha o produto, e as folhas de materiais, corte, impressão e fechamento saem só dele.', '/pcp/painel-ops'],
+            ['correcao', 'A folha de impressão da OP mostra só a prova contratual do cartão do Trello. A impressão do pedido de venda e outras imagens do cartão não aparecem mais; sem prova, a folha avisa que ela falta.', '/pcp/painel-ops'],
+        ],
+    ],
     '2026-12-23.4' => [
         'titulo' => 'Impressão da OP com corte, impressão e arte do Trello',
         'itens'  => [
