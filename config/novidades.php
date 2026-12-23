@@ -16,6 +16,13 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-23' => [
+        'titulo' => 'Entrega do pedido na Reunião de Planejamento',
+        'itens'  => [
+            ['melhoria', 'Na Reunião de Planejamento e em "Adicionar Pedido à Programação", a coluna Entrega agora mostra a saída do pedido no Yzidro: a data real, se o pedido já foi faturado, ou a previsão de saída. Antes ela ficava vazia. Passe o mouse no título da coluna para ver a regra.', '/pcp/reuniao'],
+            ['correcao', 'Agendar um pedido no Agendamento de Produção não dá mais o erro "Unknown column \'DATA_PREVIA_PRODUCAO\'".', '/pcp/agendamento'],
+        ],
+    ],
     '2026-12-22.5' => [
         'titulo' => 'Tamanho dos blocos do Dashboard',
         'itens'  => [

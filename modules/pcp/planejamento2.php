@@ -132,6 +132,14 @@ function p2EtapaPadraoCodigo(PDO $db): ?int
     }
 }
 
+// ── ERP: Entrega = saída do pedido no Yzidro (VENDAS.DATA_FINALIZA). É a data real
+//    com FATURADO = 'Y' e a previsão de saída antes disso. O pedido vem de VENDA_REF
+//    (VEN_COD_PEDIDO da OP vem vazio). Sem pedido, vale a entrega gravada na OP.
+//    Vai com hora para o JS não ler a data em UTC e mostrar o dia anterior.
+const P2_JOIN_VENDA = "LEFT JOIN VENDAS VE ON VE.EMP_CODIGO = V.EMP_CODIGO
+                                     AND VE.VEN_COD_PEDIDO = CASE WHEN TRIM(V.VENDA_REF) ~ '^[0-9]+$' THEN TRIM(V.VENDA_REF)::int END";
+const P2_ENTREGA = "TO_CHAR(COALESCE(VE.DATA_FINALIZA, V.DATA_ENTREGA), 'YYYY-MM-DD') || ' 00:00:00'";
+
 // ── ERP: OPs candidatas para importar/programar (FINALIZADO = 'N') ───────────
 function p2FetchOPsDisponiveis($pg, array $filtros, array $excluirCodigos): array
 {
@@ -162,10 +170,12 @@ function p2FetchOPsDisponiveis($pg, array $filtros, array $excluirCodigos): arra
 
     $sql = "
         SELECT V.PROD_CODIGO, V.PROD_DATA, V.PROD_TOTAL, V.PROD_OBS, V.PROD_TIPO, V.FINALIZADO
-              ,V.DATA_ENTREGA, V.VEN_COD_PEDIDO, C.CLI_CODIGO, C.CLI_NOME, V.LOTE_CLIENTE
+              ," . P2_ENTREGA . " AS DATA_ENTREGA, V.VEN_COD_PEDIDO, C.CLI_CODIGO, C.CLI_NOME, V.LOTE_CLIENTE
               ,V.VENDA_REF, V.TIPO_PRODUCAO
+              ,TRIM(VE.FATURADO) AS FATURADO
           FROM      PRODUCAO       V
           LEFT JOIN CLIENTES       C  ON C.CLI_CODIGO   = V.CLI_CODIGO
+          " . P2_JOIN_VENDA . "
          WHERE {$where}
          ORDER BY V.PROD_CODIGO DESC
          LIMIT 200
@@ -184,10 +194,11 @@ function p2FetchOPUnica($pg, int $prodCodigo): ?array
 {
     $sql = "
         SELECT V.PROD_CODIGO, V.PROD_DATA, V.PROD_TOTAL, V.PROD_TIPO, V.FINALIZADO
-              ,V.DATA_ENTREGA, V.VEN_COD_PEDIDO, C.CLI_CODIGO, C.CLI_NOME
+              ," . P2_ENTREGA . " AS DATA_ENTREGA, V.VEN_COD_PEDIDO, C.CLI_CODIGO, C.CLI_NOME
               ,V.VENDA_REF, V.TIPO_PRODUCAO
           FROM      PRODUCAO       V
           LEFT JOIN CLIENTES       C  ON C.CLI_CODIGO   = V.CLI_CODIGO
+          " . P2_JOIN_VENDA . "
          WHERE V.EMP_CODIGO = 1 AND V.PROD_CODIGO = $1
     ";
     $res = @pg_query_params($pg, $sql, [$prodCodigo]);
@@ -227,9 +238,10 @@ function p2FetchProgramacao(PDO $db, $pg): array
 
     $sql = "
         SELECT V.PROD_CODIGO, V.PROD_DATA, V.PROD_TOTAL, V.PROD_TIPO, V.FINALIZADO
-              ,V.DATA_ENTREGA, V.VEN_COD_PEDIDO, C.CLI_CODIGO, C.CLI_NOME, V.VENDA_REF, V.TIPO_PRODUCAO
+              ," . P2_ENTREGA . " AS DATA_ENTREGA, V.VEN_COD_PEDIDO, C.CLI_CODIGO, C.CLI_NOME, V.VENDA_REF, V.TIPO_PRODUCAO
           FROM      PRODUCAO       V
           LEFT JOIN CLIENTES       C  ON C.CLI_CODIGO   = V.CLI_CODIGO
+          " . P2_JOIN_VENDA . "
          WHERE V.PROD_CODIGO IN ({$codigosSql})
     ";
     $res = @pg_query($pg, $sql);
@@ -770,7 +782,7 @@ if (!$pg && $error === '') {
               <th data-destaque>Cliente</th>
               <th data-destaque>Pedido / Venda Ref.</th>
               <th>Emissão</th>
-              <th>Entrega</th>
+              <th title="Saída do pedido no Yzidro: a real, se o pedido já foi faturado; senão, a previsão de saída">Entrega</th>
               <th data-destaque>Entrega Esperada</th>
               <th>Início da Produção</th>
               <th></th>
@@ -840,7 +852,7 @@ function p2Buscar() {
           <td title="${p2Esc(op.cli_nome || '—')}">${p2Esc(op.cli_nome || '—')}</td>
           <td>${p2Esc(op.venda_ref || op.ven_cod_pedido || '—')}</td>
           <td>${p2FmtDate(op.prod_data)}</td>
-          <td>${p2FmtDate(op.data_entrega)}</td>
+          <td title="${op.data_entrega ? (op.faturado === 'Y' ? 'Saiu (pedido faturado no Yzidro)' : 'Previsão de saída no Yzidro') : ''}">${p2FmtDate(op.data_entrega)}</td>
           <td><input type="date" class="p2-data-esperada"></td>
           <td><input type="date" class="p2-data-inicio" aria-label="Início da produção (opcional)"></td>
           <td class="td-right"><button type="button" class="p2-add-btn" onclick="p2Adicionar(${op.prod_codigo}, this)">Adicionar</button></td>
