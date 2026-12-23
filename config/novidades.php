@@ -16,6 +16,15 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-23.3' => [
+        'titulo' => 'Painel de OPs acompanha o Planejamento de OPs',
+        'itens'  => [
+            ['melhoria', 'O Painel de OPs agora mostra, ao lado de cada OP do Yzidro, a etapa, a Entrega Esperada, o início e os dias agendados do Planejamento de OPs. As OPs do plano aparecem mesmo emitidas fora do período, e Atrasada passa a usar a Entrega Esperada.', '/pcp/painel-ops'],
+            ['melhoria', 'No Painel de OPs, a coluna Entrega agora é a saída do pedido no Yzidro, como no Planejamento de OPs: a data real, se o pedido já foi faturado, ou a previsão de saída. Pedido faturado conta como Finalizada. As colunas Máquinas Ativas e Operadores Ativos saíram; quem está apontando continua no detalhe da OP.', '/pcp/painel-ops'],
+            ['novo', 'Novo cartão Plano x Yzidro com as divergências: passou da Entrega Esperada, plano sem produção, finalizada no Yzidro mas aberta no plano e produzindo fora do plano. Clique em uma para ver só essas OPs, ou use o novo filtro Planejamento.', '/pcp/painel-ops'],
+            ['melhoria', 'Os cartões do topo do Painel de OPs agora são clicáveis: Pendentes, Em Produção e Atrasadas filtram a lista por esse status, e clicar de novo tira o filtro. Total no período volta a mostrar todas.', '/pcp/painel-ops'],
+        ],
+    ],
     '2026-12-23.2' => [
         'titulo' => 'Reunião de Planejamento agora se chama Planejamento de OPs',
         'itens'  => [

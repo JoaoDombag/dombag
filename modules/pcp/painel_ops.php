@@ -3,12 +3,73 @@ declare(strict_types=1);
 require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/pcp/producao_tipo.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/pcp/etapa_cores.php';
 
 // ══════════════════════════════════════════════════════════════
 //  DOMBAG — Painel de OPs (Ordens de Produção)
-//  Fonte: PostgreSQL ERP Yzidro (VW_ORDEM_PRODUCAO + apontamentos)
+//  Fonte: PostgreSQL ERP Yzidro (VW_ORDEM_PRODUCAO + apontamentos), cruzado
+//  com o Planejamento de OPs (MySQL: PCP_PROGRAMACAO + PCP_AGENDA).
 //  Somente leitura.
 // ══════════════════════════════════════════════════════════════
+
+// Divergências entre o plano e o Yzidro: chave => [rótulo curto, explicação]
+const POP_ALERTAS = [
+    'atraso'       => ['Passou da Entrega Esperada', 'A Entrega Esperada do Planejamento de OPs já passou e a OP não terminou no Yzidro.'],
+    'sem_producao' => ['Plano sem produção', 'O início da produção planejado já passou e o Yzidro não tem nenhum apontamento da OP.'],
+    'finalizada'   => ['Finalizada no Yzidro', 'A OP já foi finalizada ou o pedido já foi faturado no Yzidro, mas continua em aberto no Planejamento de OPs (falta Marcar como Finalizado).'],
+    'fora'         => ['Produzindo fora do plano', 'A OP tem apontamento no Yzidro nos últimos 7 dias (ou em andamento agora) e não está no Planejamento de OPs.'],
+];
+const POP_DIAS_FORA_PLANO = 7;
+
+// ── Planejamento de OPs (MySQL): um registro por OP; o aberto vale sobre os finalizados ──
+function popFetchPlano(): array
+{
+    $pdo = dbPDO();
+    $rows = $pdo->query('
+        SELECT p.PRG_CODIGO, p.PROD_CODIGO, p.PRG_FINALIZADO, p.DATA_ENTREGA_ESPERADA, p.DATA_INICIO_PRODUCAO,
+               p.ETP_CODIGO, e.ETP_DESCRICAO,
+               (SELECT COUNT(DISTINCT a.AGD_DATA) FROM PCP_AGENDA a WHERE a.PRG_CODIGO = p.PRG_CODIGO) AS DIAS_AGENDADOS,
+               (SELECT MIN(a.AGD_DATA) FROM PCP_AGENDA a WHERE a.PRG_CODIGO = p.PRG_CODIGO AND a.AGD_DATA >= CURDATE()) AS PROXIMO_DIA
+          FROM PCP_PROGRAMACAO p
+          LEFT JOIN ETAPA_PRODUCAO e ON e.ETP_CODIGO = p.ETP_CODIGO
+         ORDER BY p.PRG_FINALIZADO DESC, p.PRG_CODIGO
+    ')->fetchAll(PDO::FETCH_ASSOC);
+
+    $cores = array_column(etpListar($pdo), 'ETP_COR', 'ETP_CODIGO');
+    $plano = [];
+    foreach ($rows as $r) {
+        $r = array_change_key_case($r, CASE_LOWER);
+        $plano[(int) $r['prod_codigo']] = [
+            'prg_codigo'     => (int) $r['prg_codigo'],
+            'aberto'         => (int) $r['prg_finalizado'] === 0,
+            'entrega_esp'    => $r['data_entrega_esperada'] ?: null,
+            'inicio'         => $r['data_inicio_producao'] ?: null,
+            'etapa'          => $r['etp_descricao'] ?: null,
+            'etapa_cor'      => $cores[(int) $r['etp_codigo']] ?? ETP_COR_PADRAO,
+            'dias_agendados' => (int) $r['dias_agendados'],
+            'proximo_dia'    => $r['proximo_dia'] ?: null,
+        ];
+    }
+    return $plano;
+}
+
+// CTE PLANO com os valores do MySQL, para o Postgres cruzar com as OPs
+function popPlanoCte(array $plano, array &$params): string
+{
+    if (!$plano) {
+        return 'PLANO AS (SELECT NULL::int AS COD, FALSE AS ABERTO, NULL::date AS ENTREGA_ESP, NULL::date AS INICIO WHERE FALSE)';
+    }
+    $valores = [];
+    foreach ($plano as $cod => $p) {
+        $params[] = $cod;
+        $a = count($params);
+        $params[] = $p['aberto'] ? 't' : 'f';
+        $params[] = $p['entrega_esp'];
+        $params[] = $p['inicio'];
+        $valores[] = '($' . $a . '::int, $' . ($a + 1) . '::boolean, $' . ($a + 2) . '::date, $' . ($a + 3) . '::date)';
+    }
+    return 'PLANO (COD, ABERTO, ENTREGA_ESP, INICIO) AS (VALUES ' . implode(', ', $valores) . ')';
+}
 
 function popEscape($value): string
 {
@@ -62,21 +123,44 @@ function popBaseUrl(): string
 }
 
 // ── Consulta principal ──────────────────────────────────────────────────────
-function popFetchOPs($pg, array $filters): array
+// Filtro Planejamento: situação no plano ou uma divergência
+function popWherePlanejamento(string $planejamento): string
 {
-    [$baseSql, $params] = popBuildBaseCte($filters);
+    $alertas = ['atraso' => 'AL_ATRASO', 'sem_producao' => 'AL_SEM_PRODUCAO', 'finalizada' => 'AL_FINALIZADA', 'fora' => 'AL_FORA'];
+    if (isset($alertas[$planejamento])) {
+        return $alertas[$planejamento] . ' = 1';
+    }
+    return match ($planejamento) {
+        'plano'       => 'NO_PLANO = 1',
+        'fora_plano'  => 'NO_PLANO = 0',
+        'divergencia' => '(AL_ATRASO + AL_SEM_PRODUCAO + AL_FINALIZADA + AL_FORA) > 0',
+        default       => '',
+    };
+}
 
-    $whereStatus = '';
+function popFetchOPs($pg, array $filters, array $plano): array
+{
+    [$baseSql, $params] = popBuildBaseCte($filters, $plano);
+
+    $where = [];
     if ($filters['status'] !== '') {
         $params[] = $filters['status'];
-        $whereStatus = 'WHERE STATUS_CALC = $' . count($params);
+        $where[] = 'STATUS_CALC = $' . count($params);
     }
+    if (($w = popWherePlanejamento($filters['planejamento'])) !== '') {
+        $where[] = $w;
+    }
+    $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+    // Olhando o plano, a ordem é a da entrega esperada, como no Planejamento de OPs
+    $ordem = $filters['planejamento'] !== ''
+        ? 'ENTREGA_ESP NULLS LAST, DATA_EMISSAO DESC, COD_PRODUCAO DESC'
+        : 'DATA_EMISSAO DESC, COD_PRODUCAO DESC';
 
     $sql = "
         {$baseSql}
         SELECT * FROM CALC
-        {$whereStatus}
-        ORDER BY DATA_EMISSAO DESC, COD_PRODUCAO DESC
+        {$whereSql}
+        ORDER BY {$ordem}
         LIMIT 1000
     ";
 
@@ -89,40 +173,67 @@ function popFetchOPs($pg, array $filters): array
     return $rows;
 }
 
-function popFetchContagens($pg, array $filters): array
+// Contagem por status (com o filtro Planejamento) e de cada divergência (sem ele)
+function popFetchContagens($pg, array $filters, array $plano): array
 {
-    [$baseSql, $params] = popBuildBaseCte($filters);
+    $out = [
+        'status'  => ['PENDENTE' => 0, 'EM_PRODUCAO' => 0, 'ATRASADA' => 0, 'FINALIZADA' => 0],
+        'alertas' => array_fill_keys(array_keys(POP_ALERTAS), 0),
+        'plano'   => 0,
+    ];
+
+    [$baseSql, $params] = popBuildBaseCte($filters, $plano);
+    $w = popWherePlanejamento($filters['planejamento']);
     $sql = "
         {$baseSql}
-        SELECT STATUS_CALC, COUNT(*) AS QTD FROM CALC GROUP BY STATUS_CALC
+        SELECT STATUS_CALC, COUNT(*) AS QTD FROM CALC " . ($w !== '' ? "WHERE {$w}" : '') . " GROUP BY STATUS_CALC
     ";
     $res = @pg_query_params($pg, $sql, $params);
-    if (!$res) {
-        return [];
+    if ($res) {
+        foreach (pg_fetch_all($res) ?: [] as $r) {
+            $out['status'][$r['status_calc']] = (int) $r['qtd'];
+        }
+        pg_free_result($res);
     }
-    $rows = pg_fetch_all($res) ?: [];
-    pg_free_result($res);
 
-    $out = ['PENDENTE' => 0, 'EM_PRODUCAO' => 0, 'ATRASADA' => 0, 'FINALIZADA' => 0];
-    foreach ($rows as $r) {
-        $out[$r['status_calc']] = (int) $r['qtd'];
+    [$baseSql, $params] = popBuildBaseCte($filters, $plano);
+    $sql = "
+        {$baseSql}
+        SELECT SUM(AL_ATRASO) AS ATRASO, SUM(AL_SEM_PRODUCAO) AS SEM_PRODUCAO,
+               SUM(AL_FINALIZADA) AS FINALIZADA, SUM(AL_FORA) AS FORA, SUM(NO_PLANO) AS PLANO
+          FROM CALC
+    ";
+    $res = @pg_query_params($pg, $sql, $params);
+    if ($res) {
+        $r = pg_fetch_assoc($res) ?: [];
+        foreach (array_keys(POP_ALERTAS) as $k) {
+            $out['alertas'][$k] = (int) ($r[$k] ?? 0);
+        }
+        $out['plano'] = (int) ($r['plano'] ?? 0);
+        pg_free_result($res);
     }
     return $out;
 }
 
 // ── Monta a CTE base (filtros de emissão/cliente/produto/cód. OP) + cálculo de status ──
-function popBuildBaseCte(array $filters): array
+// As OPs em aberto no Planejamento de OPs entram mesmo emitidas fora do período.
+function popBuildBaseCte(array $filters, array $plano): array
 {
     $params = [];
+    $planoCte = popPlanoCte($plano, $params);
     $extras = [];
+    $periodo = [];
 
     if ($filters['emissao_ini'] !== '') {
         $params[] = $filters['emissao_ini'];
-        $extras[] = 'V.DATA_EMISSAO >= $' . count($params);
+        $periodo[] = 'V.DATA_EMISSAO >= $' . count($params);
     }
     if ($filters['emissao_fim'] !== '') {
         $params[] = $filters['emissao_fim'];
-        $extras[] = 'V.DATA_EMISSAO <= $' . count($params) . "::date + interval '1 day'";
+        $periodo[] = 'V.DATA_EMISSAO <= $' . count($params) . "::date + interval '1 day'";
+    }
+    if ($periodo) {
+        $extras[] = '((' . implode(' AND ', $periodo) . ') OR V.COD_PRODUCAO IN (SELECT COD FROM PLANO WHERE ABERTO))';
     }
     if ($filters['cod_op'] !== '') {
         $params[] = (int) $filters['cod_op'];
@@ -140,8 +251,13 @@ function popBuildBaseCte(array $filters): array
     $where = $extras ? ('WHERE ' . implode("\n      AND ", $extras)) : '';
 
     $sql = "
-        WITH BASE AS (
-           SELECT V.COD_PRODUCAO, V.COD_PRODUTO, V.DATA_EMISSAO, V.DATA_ENTREGA, V.DATA_FINALIZA
+        WITH {$planoCte},
+        BASE AS (
+           -- Entrega = saída do pedido no Yzidro (VENDAS.DATA_FINALIZA: real com FATURADO = 'Y',
+           -- previsão antes disso), como no Planejamento de OPs. Sem pedido, a entrega da OP.
+           SELECT V.COD_PRODUCAO, V.COD_PRODUTO, V.DATA_EMISSAO
+                 ,COALESCE(VE.DATA_FINALIZA::date, V.DATA_ENTREGA::date)      AS DATA_ENTREGA
+                 ,V.DATA_FINALIZA
                  ,V.COD_CLIENTE, V.CLIENTE, V.PRODUTO, V.UNIDADE, V.TAMANHO, V.VENDA_REF
                  ,V.QTD_PEDIDO, V.VALOR_UNIT, V.TOTAL_PRODUTOS
                  -- Prontos = etapa final do tipo (producao_tipo.php). Sacaria
@@ -169,26 +285,30 @@ function popBuildBaseCte(array $filters): array
                     WHERE A.PROD_CODIGO = V.COD_PRODUCAO AND A.PRO_CODIGO = V.COD_PRODUTO
                       AND NOT A.OIAP_EXCLUIDO AND TRIM(A.OIAP_STATUS) <> 'C') AS QTD_APONTAMENTOS
                  ,(SELECT P.GRP_CODIGO FROM PRODUTO P WHERE P.PRO_CODIGO = V.COD_PRODUTO) AS GRP_CODIGO
+                 ,(SELECT MAX(A.OIAP_DATA_HORA_INICIO) FROM OP_ITENS_ATIVIDADES_APONTADAS A
+                    WHERE A.PROD_CODIGO = V.COD_PRODUCAO AND A.PRO_CODIGO = V.COD_PRODUTO
+                      AND NOT A.OIAP_EXCLUIDO AND TRIM(A.OIAP_STATUS) <> 'C') AS ULT_APONTAMENTO
+                 -- Pedido de venda da OP (VENDA_REF), como no Planejamento de OPs
+                 ,COALESCE(TRIM(VE.FATURADO) = 'Y', FALSE)                     AS PED_FATURADO
+                 ,VE.DATA_FINALIZA                                             AS PED_SAIDA
              FROM VW_ORDEM_PRODUCAO V
+             LEFT JOIN VENDAS VE ON VE.EMP_CODIGO = V.EMP_CODIGO
+                                AND VE.VEN_COD_PEDIDO = CASE WHEN TRIM(V.VENDA_REF) ~ '^[0-9]+$' THEN TRIM(V.VENDA_REF)::int END
              {$where}
         ),
-        CALC AS (
+        PREV AS (
            SELECT B.*
                  ,AT.QTD_ATIVOS                                                AS AT_QTD_ATIVOS
-                 ,AT.CT_DESCRICAO                                              AS AT_CT_DESCRICAO
-                 ,AT.FU_NOME                                                   AS AT_FU_NOME
-                 ,CASE
-                    WHEN B.DATA_FINALIZA IS NOT NULL THEN 'FINALIZADA'
-                    WHEN COALESCE(AT.QTD_ATIVOS, 0) > 0 THEN 'EM_PRODUCAO'
-                    WHEN B.QTD_PRODUZIDA_REAL > 0 OR B.QTD_APONTAMENTOS > 0 THEN 'EM_PRODUCAO'
-                    WHEN B.DATA_ENTREGA IS NOT NULL AND B.DATA_ENTREGA < CURRENT_DATE THEN 'ATRASADA'
-                    ELSE 'PENDENTE'
-                  END                                                          AS STATUS_CALC
+                 ,CASE WHEN PL.ABERTO THEN 1 ELSE 0 END                        AS NO_PLANO
+                 ,CASE WHEN PL.ABERTO THEN PL.ENTREGA_ESP END                  AS ENTREGA_ESP
+                 ,CASE WHEN PL.ABERTO THEN PL.INICIO END                       AS INICIO_PLANO
+                 ,(B.DATA_FINALIZA IS NOT NULL OR B.PED_FATURADO)              AS TERMINOU
+                 ,COALESCE(AT.QTD_ATIVOS, 0) > 0
+                    OR B.ULT_APONTAMENTO >= CURRENT_DATE - " . POP_DIAS_FORA_PLANO . " AS PRODUZINDO
              FROM BASE B
+             LEFT JOIN PLANO PL ON PL.COD = B.COD_PRODUCAO
              LEFT JOIN LATERAL (
                   SELECT COUNT(*)                                    AS QTD_ATIVOS
-                        ,STRING_AGG(DISTINCT CT.CT_DESCRICAO, ', ')  AS CT_DESCRICAO
-                        ,STRING_AGG(DISTINCT F.FU_NOME, ', ')        AS FU_NOME
                     FROM OP_ITENS_ATIVIDADES_APONTADAS IAA
                    INNER JOIN CENTRO_TRABALHO CT ON CT.CT_CODIGO = IAA.CT_CODIGO
                    INNER JOIN FUNCIONARIO     F  ON F.FU_CODIGO  = IAA.FU_CODIGO
@@ -197,6 +317,27 @@ function popBuildBaseCte(array $filters): array
                      AND NOT IAA.OIAP_EXCLUIDO
                      AND IAA.OIAP_DATA_HORA_FIM IS NULL
              ) AT ON TRUE
+        ),
+        -- Status: a entrega que vale é a Entrega Esperada do plano; sem plano, a saída do pedido.
+        -- Pedido faturado já saiu: conta como finalizado, como na TV do Agendamento.
+        -- AL_*: divergências entre o Planejamento de OPs e o Yzidro (POP_ALERTAS).
+        CALC AS (
+           SELECT R.*
+                 ,CASE
+                    WHEN R.TERMINOU THEN 'FINALIZADA'
+                    WHEN COALESCE(R.AT_QTD_ATIVOS, 0) > 0 THEN 'EM_PRODUCAO'
+                    WHEN R.QTD_PRODUZIDA_REAL > 0 OR R.QTD_APONTAMENTOS > 0 THEN 'EM_PRODUCAO'
+                    WHEN COALESCE(R.ENTREGA_ESP, R.DATA_ENTREGA) < CURRENT_DATE THEN 'ATRASADA'
+                    ELSE 'PENDENTE'
+                  END                                                          AS STATUS_CALC
+                 ,CASE WHEN R.NO_PLANO = 1 AND NOT R.TERMINOU AND R.ENTREGA_ESP < CURRENT_DATE
+                            AND R.QTD_PRODUZIDA_REAL < R.QTD_PEDIDO THEN 1 ELSE 0 END AS AL_ATRASO
+                 ,CASE WHEN R.NO_PLANO = 1 AND NOT R.TERMINOU AND R.INICIO_PLANO < CURRENT_DATE
+                            AND R.QTD_APONTAMENTOS = 0 AND R.QTD_PRODUZIDA_REAL = 0 THEN 1 ELSE 0 END AS AL_SEM_PRODUCAO
+                 ,CASE WHEN R.NO_PLANO = 1 AND R.TERMINOU THEN 1 ELSE 0 END    AS AL_FINALIZADA
+                 ,CASE WHEN R.NO_PLANO = 0 AND R.DATA_FINALIZA IS NULL AND R.PRODUZINDO
+                            AND R.COD_PRODUCAO NOT IN (SELECT COD FROM PLANO) THEN 1 ELSE 0 END AS AL_FORA
+             FROM PREV R
         )
     ";
 
@@ -240,7 +381,11 @@ $filters = [
     'cod_op'      => trim((string) ($_GET['cod_op'] ?? '')),
     'cliente'     => trim((string) ($_GET['cliente'] ?? '')),
     'produto'     => trim((string) ($_GET['produto'] ?? '')),
+    'planejamento' => trim((string) ($_GET['planejamento'] ?? '')),
 ];
+if (!in_array($filters['planejamento'], ['', 'plano', 'fora_plano', 'divergencia', 'atraso', 'sem_producao', 'finalizada', 'fora'], true)) {
+    $filters['planejamento'] = '';
+}
 
 $pg = dbPG();
 
@@ -263,24 +408,70 @@ if (($_GET['action'] ?? '') === 'detalhe_op') {
 }
 
 $error = '';
+$avisoPlano = '';
 $ops = [];
 $contagens = ['PENDENTE' => 0, 'EM_PRODUCAO' => 0, 'ATRASADA' => 0, 'FINALIZADA' => 0];
+$alertasQtd = array_fill_keys(array_keys(POP_ALERTAS), 0);
+$noPlanoQtd = 0;
+
+// Sem o plano a tela continua, só com os dados do Yzidro
+$plano = [];
+try {
+    $plano = popFetchPlano();
+} catch (Throwable $e) {
+    error_log('[PAINEL_OPS] ' . $e->getMessage());
+    $avisoPlano = 'Não foi possível ler o Planejamento de OPs; a tela mostra só os dados do Yzidro.';
+}
 
 if (!$pg) {
     $error = 'Não foi possível conectar ao banco de dados do ERP (PostgreSQL).';
 } else {
     try {
-        $ops = popFetchOPs($pg, $filters);
-        $contagens = popFetchContagens($pg, $filters);
+        $ops = popFetchOPs($pg, $filters, $plano);
+        $c = popFetchContagens($pg, $filters, $plano);
+        $contagens = $c['status'];
+        $alertasQtd = $c['alertas'];
+        $noPlanoQtd = $c['plano'];
     } catch (Throwable $e) {
         $error = $e->getMessage();
     }
 }
 
+// Dados do plano de cada linha, para a tabela e o painel lateral
+foreach ($ops as &$row) {
+    $planoOp = $plano[(int) $row['cod_producao']] ?? null;
+    $row['plano'] = $planoOp;
+    $row['alertas'] = array_values(array_filter(
+        array_keys(POP_ALERTAS),
+        static fn ($k) => (int) ($row['al_' . $k] ?? 0) === 1
+    ));
+    $row['link_calendario'] = $planoOp && $planoOp['aberto']
+        ? '/pcp/agendamento?' . http_build_query(['mes' => substr($planoOp['proximo_dia'] ?? date('Y-m-d'), 0, 7), 'busca' => (int) $row['cod_producao']])
+        : '';
+}
+unset($row);
+
 $activeFiltersCount = count(array_filter([
-    $filters['status'], $filters['cod_op'], $filters['cliente'], $filters['produto'],
+    $filters['status'], $filters['cod_op'], $filters['cliente'], $filters['produto'], $filters['planejamento'],
 ], fn ($v) => $v !== ''));
 $totalOPs = array_sum($contagens);
+$totalAlertas = array_sum($alertasQtd);
+
+// Link da tela trocando filtros e mantendo os outros
+function popLinkFiltro(array $filters, array $troca): string
+{
+    $q = array_filter(array_merge($filters, $troca), static fn ($v) => $v !== '');
+    return popBaseUrl() . ($q ? '?' . http_build_query($q) : '');
+}
+function popLinkPlanejamento(array $filters, string $valor): string
+{
+    return popLinkFiltro($filters, ['planejamento' => $valor]);
+}
+// KPI de status: clicar filtra; clicar de novo no ativo tira o filtro
+function popLinkStatus(array $filters, string $status): string
+{
+    return popLinkFiltro($filters, ['status' => $filters['status'] === $status ? '' : $status]);
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-br" data-theme="<?= htmlspecialchars(dombagTema()) ?>">
@@ -291,8 +482,12 @@ $totalOPs = array_sum($contagens);
 <link rel="stylesheet" href="/public/css/unified_admin.css?v=20261210">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/shared/app_icone.php'; appHeadTags(); ?>
 <style>
-  .kpi-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
-  @media (max-width: 900px) { .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-grid-4 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 20px; }
+  @media (max-width: 1100px) { .kpi-grid-4 { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 700px) { .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); } }
+  a.kpi-card { text-decoration: none; color: inherit; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+  a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  a.kpi-card.ativo { outline: 2px solid var(--blue-light); outline-offset: -2px; }
 
   .filter-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; }
   .filter-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; user-select: none; }
@@ -304,7 +499,7 @@ $totalOPs = array_sum($contagens);
   .filter-card.collapsed .filter-toggle-btn svg { transform: rotate(-90deg); }
   .filter-card-body { overflow: hidden; max-height: 300px; opacity: 1; margin-top: 16px; transition: max-height .25s ease, opacity .2s ease, margin .25s ease; }
   .filter-card.collapsed .filter-card-body { max-height: 0; opacity: 0; margin-top: 0; }
-  .filter-grid { display: grid; grid-template-columns: 150px 150px 150px minmax(200px,1fr) minmax(220px,1fr) minmax(200px,1fr); gap: 16px; align-items: end; }
+  .filter-grid { display: grid; grid-template-columns: 140px 140px 140px 200px 110px minmax(180px,1fr) minmax(160px,1fr); gap: 16px; align-items: end; }
   .filter-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .filter-field label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
   .filter-field input, .filter-field select { height: 36px; padding: 0 10px; font-size: 12.5px; font-family: 'Encode Sans', 'Segoe UI', sans-serif; width: 100%; min-width: 0; }
@@ -314,6 +509,22 @@ $totalOPs = array_sum($contagens);
   @media (max-width: 700px) { .filter-grid { grid-template-columns: 1fr 1fr; } }
 
   .pop-cod { color: var(--text-muted); font-size: 11px; }
+
+  /* Planejamento de OPs x Yzidro */
+  .pop-alertas-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 12px; color: var(--text-muted); }
+  .pop-alerta-link { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 20px; border: 1px solid rgba(245,158,11,.35); background: rgba(245,158,11,.08); color: var(--text-primary); text-decoration: none; font-weight: 600; }
+  .pop-alerta-link b { color: var(--amber, #f59e0b); }
+  .pop-alerta-link.ativo { border-color: var(--amber, #f59e0b); background: rgba(245,158,11,.2); }
+  .pop-alerta-link.zero { opacity: .55; }
+  .pop-alerta { display: inline-block; margin-top: 4px; padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 600; background: rgba(245,158,11,.14); color: var(--amber, #f59e0b); white-space: nowrap; }
+  .pop-plano { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; min-width: 150px; }
+  .pop-etapa { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text-primary); }
+  .pop-etapa i { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .pop-plano small { color: var(--text-muted); font-size: 11px; }
+  .pop-drawer-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .pop-drawer-links a { font-size: 12px; font-weight: 600; color: var(--blue-light); text-decoration: none; }
+  .pop-drawer-alerta { padding: 9px 11px; border-radius: 8px; background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.3); font-size: 12px; margin-bottom: 8px; color: var(--text-primary); }
+  .pop-drawer-alerta b { display: block; color: var(--amber, #f59e0b); margin-bottom: 2px; }
   .pop-row { cursor: pointer; }
   .pop-row:hover { background: var(--card-hover); }
 
@@ -380,38 +591,60 @@ $totalOPs = array_sum($contagens);
 
       <!-- KPIs -->
       <div class="kpi-grid-4">
-        <div class="kpi-card blue">
+        <a class="kpi-card blue<?= $filters['status'] === '' && $filters['planejamento'] === '' ? ' ativo' : '' ?>" href="<?= popEscape(popLinkFiltro($filters, ['status' => '', 'planejamento' => ''])) ?>" title="Mostrar todas as OPs do período (tira os filtros de status e de planejamento)">
           <div class="kpi-header">
             <span class="kpi-label">Total no período</span>
             <div class="kpi-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
           </div>
           <div class="kpi-value"><?= number_format($totalOPs, 0, ',', '.') ?></div>
           <div class="kpi-footer">ordens de produção</div>
-        </div>
-        <div class="kpi-card amber">
+        </a>
+        <a class="kpi-card amber<?= $filters['status'] === 'PENDENTE' ? ' ativo' : '' ?>" href="<?= popEscape(popLinkStatus($filters, 'PENDENTE')) ?>" title="<?= $filters['status'] === 'PENDENTE' ? 'Clique para tirar o filtro' : 'Mostrar só as OPs: Pendentes' ?>">
           <div class="kpi-header">
             <span class="kpi-label">Pendentes</span>
             <div class="kpi-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
           </div>
           <div class="kpi-value"><?= number_format($contagens['PENDENTE'], 0, ',', '.') ?></div>
           <div class="kpi-footer">sem produção iniciada</div>
-        </div>
-        <div class="kpi-card teal">
+        </a>
+        <a class="kpi-card teal<?= $filters['status'] === 'EM_PRODUCAO' ? ' ativo' : '' ?>" href="<?= popEscape(popLinkStatus($filters, 'EM_PRODUCAO')) ?>" title="<?= $filters['status'] === 'EM_PRODUCAO' ? 'Clique para tirar o filtro' : 'Mostrar só as OPs: Em Produção' ?>">
           <div class="kpi-header">
             <span class="kpi-label">Em Produção</span>
             <div class="kpi-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
           </div>
           <div class="kpi-value"><?= number_format($contagens['EM_PRODUCAO'], 0, ',', '.') ?></div>
           <div class="kpi-footer">com apontamento ou produção parcial</div>
-        </div>
-        <div class="kpi-card red">
+        </a>
+        <a class="kpi-card red<?= $filters['status'] === 'ATRASADA' ? ' ativo' : '' ?>" href="<?= popEscape(popLinkStatus($filters, 'ATRASADA')) ?>" title="<?= $filters['status'] === 'ATRASADA' ? 'Clique para tirar o filtro' : 'Mostrar só as OPs: Atrasadas' ?>">
           <div class="kpi-header">
             <span class="kpi-label">Atrasadas</span>
             <div class="kpi-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></div>
           </div>
           <div class="kpi-value"><?= number_format($contagens['ATRASADA'], 0, ',', '.') ?></div>
-          <div class="kpi-footer">prazo de entrega vencido</div>
-        </div>
+          <div class="kpi-footer" title="Pela Entrega Esperada do Planejamento de OPs; sem plano, pela saída do pedido no Yzidro">entrega vencida, sem produção</div>
+        </a>
+        <a class="kpi-card amber<?= $filters['planejamento'] === 'divergencia' ? ' ativo' : '' ?>" href="<?= popEscape(popLinkPlanejamento($filters, $filters['planejamento'] === 'divergencia' ? '' : 'divergencia')) ?>" title="<?= $filters['planejamento'] === 'divergencia' ? 'Clique para tirar o filtro' : 'Mostrar só as OPs com divergência entre o Planejamento de OPs e o Yzidro' ?>">
+          <div class="kpi-header">
+            <span class="kpi-label">Plano x Yzidro</span>
+            <div class="kpi-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></div>
+          </div>
+          <div class="kpi-value"><?= number_format($totalAlertas, 0, ',', '.') ?></div>
+          <div class="kpi-footer">divergências · <?= number_format($noPlanoQtd, 0, ',', '.') ?> no planejamento</div>
+        </a>
+      </div>
+
+      <?php if ($avisoPlano !== ''): ?>
+        <div class="alert-error"><?= popEscape($avisoPlano) ?></div>
+      <?php endif; ?>
+
+      <!-- Divergências entre o Planejamento de OPs e o Yzidro -->
+      <div class="pop-alertas-bar">
+        <span>Plano x Yzidro:</span>
+        <?php foreach (POP_ALERTAS as $alKey => [$alRot, $alExp]): ?>
+          <a class="pop-alerta-link<?= $filters['planejamento'] === $alKey ? ' ativo' : '' ?><?= $alertasQtd[$alKey] === 0 ? ' zero' : '' ?>"
+             href="<?= popEscape(popLinkPlanejamento($filters, $filters['planejamento'] === $alKey ? '' : $alKey)) ?>"
+             title="<?= popEscape($alExp) ?>"><b><?= (int) $alertasQtd[$alKey] ?></b> <?= popEscape($alRot) ?></a>
+        <?php endforeach; ?>
       </div>
 
       <!-- Filtros -->
@@ -449,6 +682,19 @@ $totalOPs = array_sum($contagens);
               </select>
             </div>
             <div class="filter-field">
+              <label for="planejamento">Planejamento</label>
+              <select id="planejamento" name="planejamento">
+                <?php foreach ([
+                    ''             => 'Todas',
+                    'plano'        => 'No Planejamento de OPs',
+                    'fora_plano'   => 'Fora do planejamento',
+                    'divergencia'  => 'Com divergência',
+                ] + array_map(static fn ($a) => '· ' . $a[0], POP_ALERTAS) as $plVal => $plRot): ?>
+                  <option value="<?= popEscape($plVal) ?>" <?= $filters['planejamento'] === $plVal ? 'selected' : '' ?>><?= popEscape($plRot) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <div class="filter-field">
               <label for="cod_op">Cód. OP</label>
               <input type="number" id="cod_op" name="cod_op" value="<?= popEscape($filters['cod_op']) ?>" placeholder="Ex.: 3066">
             </div>
@@ -482,19 +728,18 @@ $totalOPs = array_sum($contagens);
                 <th>Status</th>
                 <th data-destaque>Cód. OP</th>
                 <th>Emissão</th>
-                <th>Entrega</th>
+                <th title="Saída do pedido no Yzidro: a real, se o pedido já foi faturado; senão, a previsão de saída">Entrega</th>
+                <th title="Etapa, Entrega Esperada, início e dias agendados no Planejamento de OPs">Planejamento</th>
                 <th data-destaque>Cliente</th>
                 <th data-destaque>Produto</th>
                 <th class="td-right">Qtd. Pedido</th>
                 <th data-destaque>Progresso</th>
-                <th>Máquinas Ativas</th>
-                <th>Operadores Ativos</th>
               </tr>
             </thead>
             <tbody>
               <?php if (!$ops): ?>
                 <tr>
-                  <td colspan="10">
+                  <td colspan="9">
                     <div class="td-muted" style="padding:24px;text-align:center;">Nenhuma OP encontrada com os filtros informados.</div>
                   </td>
                 </tr>
@@ -508,10 +753,28 @@ $totalOPs = array_sum($contagens);
                     [$stLabel, $stClass] = popStatusLabel((string) ($row['status_calc'] ?? ''));
                 ?>
                   <tr class="pop-row" data-op="<?= popEscape(json_encode($row, JSON_UNESCAPED_UNICODE)) ?>">
-                    <td><span class="status-pill <?= $stClass ?>"><?= popEscape($stLabel) ?></span></td>
+                    <td>
+                      <span class="status-pill <?= $stClass ?>"><?= popEscape($stLabel) ?></span>
+                      <?php foreach ($row['alertas'] as $alKey): ?>
+                        <br><span class="pop-alerta" title="<?= popEscape(POP_ALERTAS[$alKey][1]) ?>"><?= popEscape(POP_ALERTAS[$alKey][0]) ?></span>
+                      <?php endforeach; ?>
+                    </td>
                     <td class="pop-cod"><?= popEscape($row['cod_producao'] ?? '—') ?></td>
                     <td><?= popEscape(popFmtDate($row['data_emissao'] ?? '')) ?></td>
-                    <td><?= popEscape(popFmtDate($row['data_entrega'] ?? '')) ?></td>
+                    <td title="<?= $row['data_entrega'] ? ($row['ped_faturado'] === 't' ? 'Saiu (pedido faturado no Yzidro)' : ($row['ped_saida'] ? 'Previsão de saída no Yzidro' : 'Entrega da OP no Yzidro (OP sem pedido)')) : '' ?>"><?= popEscape(popFmtDate($row['data_entrega'] ?? '')) ?></td>
+                    <td>
+                      <?php $pl = $row['plano']; if ($pl && $pl['aberto']): ?>
+                        <div class="pop-plano">
+                          <span class="pop-etapa"><i style="background:<?= popEscape($pl['etapa_cor']) ?>"></i><?= popEscape($pl['etapa'] ?? 'Sem etapa') ?></span>
+                          <small>Esperada <?= popEscape(popFmtDate($pl['entrega_esp'])) ?> · Início <?= popEscape(popFmtDate($pl['inicio'])) ?></small>
+                          <small><?= $pl['dias_agendados'] ? $pl['dias_agendados'] . ' dia' . ($pl['dias_agendados'] > 1 ? 's' : '') . ' agendado' . ($pl['dias_agendados'] > 1 ? 's' : '') : 'Falta agendar' ?></small>
+                        </div>
+                      <?php elseif ($pl): ?>
+                        <span class="td-muted">Finalizada no plano</span>
+                      <?php else: ?>
+                        <span class="td-muted">Fora do planejamento</span>
+                      <?php endif; ?>
+                    </td>
                     <td><?= popEscape($row['cliente'] ?? '—') ?></td>
                     <td><?= popEscape($row['produto'] ?? '—') ?></td>
                     <td class="td-right"><?= number_format($pedido, 0, ',', '.') ?></td>
@@ -521,13 +784,6 @@ $totalOPs = array_sum($contagens);
                         <span class="pop-bar-pct"><?= $pct ?>%</span>
                       </div>
                     </td>
-                    <td class="td-muted">
-                      <?= popEscape($row['at_ct_descricao'] ?? '—') ?>
-                      <?php if ((int) ($row['at_qtd_ativos'] ?? 0) > 1): ?>
-                        <span class="filter-count-badge"><?= (int) $row['at_qtd_ativos'] ?>x</span>
-                      <?php endif; ?>
-                    </td>
-                    <td class="td-muted"><?= popEscape($row['at_fu_nome'] ?? '—') ?></td>
                   </tr>
                 <?php endforeach; ?>
               <?php endif; ?>
@@ -562,6 +818,7 @@ const STATUS_MAP = {
   ATRASADA:    ['Atrasada', 'danger'],
   FINALIZADA:  ['Finalizada', 'info'],
 };
+const POP_ALERTAS = <?= json_encode(POP_ALERTAS, JSON_UNESCAPED_UNICODE) ?>;
 const AT_STATUS_MAP = {
   A:  ['Em Andamento', 'info'],
   S:  ['Setup', 'warn'],   // preparando a máquina (impressão, corte)
@@ -576,7 +833,8 @@ function popEsc(v) {
 }
 function popFmtDate(v) {
   if (!v) return '—';
-  const d = new Date(v.replace(' ', 'T'));
+  // Data sem hora seria lida em UTC e mostraria o dia anterior
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + 'T00:00:00' : v.replace(' ', 'T'));
   if (isNaN(d.getTime())) return v;
   return d.toLocaleDateString('pt-BR');
 }
@@ -595,6 +853,22 @@ function popAtStatusPill(status) {
   if (!s) return '—';
   const [label, cls] = AT_STATUS_MAP[s] || [s, 'info'];
   return `<span class="status-pill ${cls}">${label}</span>`;
+}
+
+function popPlanoHtml(op) {
+  const pl = op.plano;
+  if (!pl) return '<div class="td-muted">Esta OP não está no Planejamento de OPs.</div>';
+  if (!pl.aberto) return '<div class="td-muted">Já foi marcada como finalizada no Planejamento de OPs.</div>';
+  const dias = Number(pl.dias_agendados || 0);
+  return `
+    <div class="pop-field-row"><span class="pop-field-label">Etapa</span><span class="pop-field-value"><span class="pop-etapa"><i style="background:${popEsc(pl.etapa_cor)}"></i>${popEsc(pl.etapa || 'Sem etapa')}</span></span></div>
+    <div class="pop-field-row"><span class="pop-field-label">Entrega Esperada</span><span class="pop-field-value">${popFmtDate(pl.entrega_esp)}</span></div>
+    <div class="pop-field-row"><span class="pop-field-label">Início da produção</span><span class="pop-field-value">${popFmtDate(pl.inicio)}</span></div>
+    <div class="pop-field-row"><span class="pop-field-label">Agendamento</span><span class="pop-field-value">${dias ? dias + (dias > 1 ? ' dias' : ' dia') + (pl.proximo_dia ? ' · próximo ' + popFmtDate(pl.proximo_dia) : '') : 'Falta agendar'}</span></div>
+    <div class="pop-drawer-links">
+      <a href="/pcp/reuniao">Abrir o Planejamento de OPs</a>
+      ${op.link_calendario ? `<a href="${popEsc(op.link_calendario)}">Ver no calendário</a>` : ''}
+    </div>`;
 }
 
 function abrirDetalheOP(op) {
@@ -618,11 +892,18 @@ function abrirDetalheOP(op) {
       <div class="pop-progress-nums td-muted">${sacaria ? 'Conta o Corte; sem Corte apontado, o fechamento da OP no ERP.' : 'Conta a Análise, última etapa do bag.'}</div>
     </div>
 
+    ${(op.alertas || []).map(k => POP_ALERTAS[k] ? `<div class="pop-drawer-alerta"><b>${popEsc(POP_ALERTAS[k][0])}</b>${popEsc(POP_ALERTAS[k][1])}</div>` : '').join('')}
+
+    <div class="pop-field-group">
+      <div class="pop-field-group-title">Planejamento de OPs</div>
+      ${popPlanoHtml(op)}
+    </div>
+
     <div class="pop-field-group">
       <div class="pop-field-group-title">Status</div>
       <div class="pop-field-row"><span class="pop-field-label">Situação</span><span class="pop-field-value">${popStatusPill(op.status_calc)}</span></div>
       <div class="pop-field-row"><span class="pop-field-label">Emissão</span><span class="pop-field-value">${popFmtDate(op.data_emissao)}</span></div>
-      <div class="pop-field-row"><span class="pop-field-label">Entrega</span><span class="pop-field-value">${popFmtDate(op.data_entrega)}</span></div>
+      <div class="pop-field-row"><span class="pop-field-label">Entrega</span><span class="pop-field-value">${op.data_entrega ? popFmtDate(op.data_entrega) + (op.ped_faturado === 't' ? ' (saiu)' : (op.ped_saida ? ' (previsão de saída)' : ' (entrega da OP)')) : '—'}</span></div>
       <div class="pop-field-row"><span class="pop-field-label">Finalização</span><span class="pop-field-value">${popFmtDateTime(op.data_finaliza)}</span></div>
     </div>
 
