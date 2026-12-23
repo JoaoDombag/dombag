@@ -391,6 +391,22 @@ function opiMontar(array $raw, string $hoje): array
     return $op;
 }
 
+/**
+ * A OP só com um dos produtos (item 'n'): cada produto é impresso separado.
+ * Materiais, roteiro, folhas e fechamento passam a ser só desse produto.
+ */
+function opiSoItem(array $op, int $n): ?array
+{
+    $it = array_values(array_filter($op['itens'], static fn ($i) => $i['n'] === $n));
+    if (!$it) return null;
+    $op['total_itens'] = count($op['itens']);
+    $op['itens'] = $it;
+    $op['tem_impressao'] = $it[0]['tem_impressao'];
+    $op['tem_bag'] = $it[0]['tipo'] === 'bag';
+    $op['folhas'] = opiFolhas($op);
+    return $op;
+}
+
 function opiAchar(array $mats, string $papel, ?int $ep = null): ?array
 {
     foreach ($mats as $m) {
@@ -564,9 +580,11 @@ function opiFolhas(array $op): array
 /** Prompt da leitura da prova contratual do Marketing. */
 function opiPromptProva(): string
 {
-    return 'Esta imagem é uma "prova contratual" de impressão de sacaria ou big bag da Dom Bag. '
-        . 'Leia só o que está escrito e devolva um JSON, sem comentários, neste formato: '
-        . '{"codigo":"","arte":"","data":"","tamanho":"","area_impressa":"","tecido":"","tipo":"","acabamento":"","cores":"",'
+    return 'Veja primeiro se esta imagem é uma "prova contratual" de impressão de sacaria ou big bag da Dom Bag: '
+        . 'uma folha com o título PROVA CONTRATUAL e o desenho da arte com as cotas. Pedido de venda, nota, orçamento, foto, '
+        . 'planilha ou qualquer outra coisa NÃO é prova: nesse caso devolva só {"e_prova":false}. '
+        . 'Se for a prova, leia só o que está escrito e devolva um JSON, sem comentários, neste formato: '
+        . '{"e_prova":true,"codigo":"","arte":"","data":"","tamanho":"","area_impressa":"","tecido":"","tipo":"","acabamento":"","cores":"",'
         . '"faces":[{"nome":"Frente","area":"","margem_lateral_cm":null,"margem_topo_cm":null,"margem_base_cm":null,"pantones":[""]}],'
         . '"aprovado_por":"","rodape_inicio_pct":null}. '
         . 'tecido: a opção marcada (Convencional ou Laminado). tipo: a opção marcada (Branco, Transparente ou Carijó). '
