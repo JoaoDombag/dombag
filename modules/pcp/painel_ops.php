@@ -4,6 +4,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/login/auth.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/pcp/producao_tipo.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/pcp/etapa_cores.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/modules/dashboard/dashboard_widgets.php';
 
 // ══════════════════════════════════════════════════════════════
 //  DOMBAG — Painel de OPs (Ordens de Produção)
@@ -288,6 +289,10 @@ function popBuildBaseCte(array $filters, array $plano): array
                  ,(SELECT MAX(A.OIAP_DATA_HORA_INICIO) FROM OP_ITENS_ATIVIDADES_APONTADAS A
                     WHERE A.PROD_CODIGO = V.COD_PRODUCAO AND A.PRO_CODIGO = V.COD_PRODUTO
                       AND NOT A.OIAP_EXCLUIDO AND TRIM(A.OIAP_STATUS) <> 'C') AS ULT_APONTAMENTO
+                 -- Dia do primeiro apontamento da OP: o início sugerido ao planejar
+                 ,(SELECT MIN(A.OIAP_DATA_HORA_INICIO)::date FROM OP_ITENS_ATIVIDADES_APONTADAS A
+                    WHERE A.PROD_CODIGO = V.COD_PRODUCAO
+                      AND NOT A.OIAP_EXCLUIDO AND TRIM(A.OIAP_STATUS) <> 'C') AS PRIMEIRO_APONTAMENTO
                  -- Pedido de venda da OP (VENDA_REF), como no Planejamento de OPs
                  ,COALESCE(TRIM(VE.FATURADO) = 'Y', FALSE)                     AS PED_FATURADO
                  ,VE.DATA_FINALIZA                                             AS PED_SAIDA
@@ -456,6 +461,8 @@ $activeFiltersCount = count(array_filter([
 ], fn ($v) => $v !== ''));
 $totalOPs = array_sum($contagens);
 $totalAlertas = array_sum($alertasQtd);
+// Planejar daqui grava pelo Planejamento de OPs: só para quem pode abrir aquela tela
+$podePlanejar = dashPaginaPermitida('/pcp/reuniao', null, usuCodigo());
 
 // Link da tela trocando filtros e mantendo os outros
 function popLinkFiltro(array $filters, array $troca): string
@@ -525,6 +532,16 @@ function popLinkStatus(array $filters, string $status): string
   .pop-drawer-links a { font-size: 12px; font-weight: 600; color: var(--blue-light); text-decoration: none; }
   .pop-drawer-alerta { padding: 9px 11px; border-radius: 8px; background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.3); font-size: 12px; margin-bottom: 8px; color: var(--text-primary); }
   .pop-drawer-alerta b { display: block; color: var(--amber, #f59e0b); margin-bottom: 2px; }
+  .pop-planejar-btn { margin-top: 6px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--blue-light); background: rgba(12,183,242,.12); color: var(--blue-light); font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .pop-planejar-btn:hover { background: rgba(12,183,242,.25); }
+  .pop-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 400; padding: 16px; }
+  .pop-modal-overlay.open { display: flex; }
+  .pop-modal { background: var(--modal-bg, #152845); border: 1px solid var(--border); border-radius: var(--radius); width: 420px; max-width: 100%; padding: 20px; box-shadow: 0 16px 48px rgba(0,0,0,.45); }
+  .pop-modal h3 { font-size: 15px; margin-bottom: 4px; color: var(--text-primary); }
+  .pop-modal p { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; }
+  .pop-modal .filter-field { margin-bottom: 12px; }
+  .pop-modal .filter-field small { font-size: 11px; color: var(--text-muted); }
+  .pop-modal-acoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
   .pop-row { cursor: pointer; }
   .pop-row:hover { background: var(--card-hover); }
 
@@ -758,6 +775,9 @@ function popLinkStatus(array $filters, string $status): string
                       <?php foreach ($row['alertas'] as $alKey): ?>
                         <br><span class="pop-alerta" title="<?= popEscape(POP_ALERTAS[$alKey][1]) ?>"><?= popEscape(POP_ALERTAS[$alKey][0]) ?></span>
                       <?php endforeach; ?>
+                      <?php if ($podePlanejar && in_array('fora', $row['alertas'], true)): ?>
+                        <br><button type="button" class="pop-planejar-btn" data-planejar title="Adicionar esta OP ao Planejamento de OPs com as datas do Yzidro">+ Planejar</button>
+                      <?php endif; ?>
                     </td>
                     <td class="pop-cod"><?= popEscape($row['cod_producao'] ?? '—') ?></td>
                     <td><?= popEscape(popFmtDate($row['data_emissao'] ?? '')) ?></td>
@@ -811,6 +831,31 @@ function popLinkStatus(array $filters, string $status): string
   <div class="pop-drawer-body" id="popDrawerBody"></div>
 </div>
 
+<?php if ($podePlanejar): ?>
+<!-- Planejar OP que está produzindo fora do plano -->
+<div class="pop-modal-overlay" id="popPlanejarOverlay">
+  <form class="pop-modal" id="popPlanejarForm">
+    <h3 id="popPlanejarTitulo">Planejar OP</h3>
+    <p id="popPlanejarSub">Adiciona a OP ao Planejamento de OPs. As datas vêm do Yzidro; ajuste se precisar.</p>
+    <input type="hidden" name="prod_codigo" id="popPlanejarOp">
+    <div class="filter-field">
+      <label for="popPlanejarEntrega">Entrega esperada</label>
+      <input type="date" id="popPlanejarEntrega" name="data_entrega_esperada" required>
+      <small id="popPlanejarEntregaOrigem"></small>
+    </div>
+    <div class="filter-field">
+      <label for="popPlanejarInicio">Início da produção</label>
+      <input type="date" id="popPlanejarInicio" name="data_inicio_producao">
+      <small id="popPlanejarInicioOrigem"></small>
+    </div>
+    <div class="pop-modal-acoes">
+      <button type="button" class="icon-btn" id="popPlanejarCancelar" style="width:auto;padding:0 14px;font-size:13px;font-weight:600;">Cancelar</button>
+      <button type="submit" class="btn-refresh" id="popPlanejarSalvar">Adicionar ao planejamento</button>
+    </div>
+  </form>
+</div>
+<?php endif; ?>
+
 <script>
 const STATUS_MAP = {
   PENDENTE:    ['Pendente', 'warn'],
@@ -819,6 +864,7 @@ const STATUS_MAP = {
   FINALIZADA:  ['Finalizada', 'info'],
 };
 const POP_ALERTAS = <?= json_encode(POP_ALERTAS, JSON_UNESCAPED_UNICODE) ?>;
+const POP_PODE_PLANEJAR = <?= $podePlanejar ? 'true' : 'false' ?>;
 const AT_STATUS_MAP = {
   A:  ['Em Andamento', 'info'],
   S:  ['Setup', 'warn'],   // preparando a máquina (impressão, corte)
@@ -857,7 +903,8 @@ function popAtStatusPill(status) {
 
 function popPlanoHtml(op) {
   const pl = op.plano;
-  if (!pl) return '<div class="td-muted">Esta OP não está no Planejamento de OPs.</div>';
+  if (!pl) return '<div class="td-muted">Esta OP não está no Planejamento de OPs.</div>'
+    + (POP_PODE_PLANEJAR && (op.alertas || []).includes('fora') ? '<button type="button" class="pop-planejar-btn" id="popPlanejarDrawer">+ Planejar com as datas do Yzidro</button>' : '');
   if (!pl.aberto) return '<div class="td-muted">Já foi marcada como finalizada no Planejamento de OPs.</div>';
   const dias = Number(pl.dias_agendados || 0);
   return `
@@ -872,6 +919,7 @@ function popPlanoHtml(op) {
 }
 
 function abrirDetalheOP(op) {
+  window.popOpAberta = op;
   document.getElementById('popDrawerTitle').textContent = 'OP ' + op.cod_producao;
   document.getElementById('popDrawerSub').textContent = op.produto || '—';
 
@@ -995,6 +1043,70 @@ function popSetupCollapsible(cardId, headId, toggleId, storageKey) {
   head.addEventListener('click', () => setCollapsed(!card.classList.contains('collapsed')));
 }
 popSetupCollapsible('filterCard', 'filterCardHead', 'filterToggleBtn', 'pop_filtros_colapsados');
+
+// ── Planejar OP produzindo fora do plano: grava pelo Planejamento de OPs ──────
+// Entrega esperada = saída do pedido no Yzidro; início = dia do primeiro apontamento.
+function popAbrirPlanejar(op) {
+  const ov = document.getElementById('popPlanejarOverlay');
+  if (!ov) return;
+  const entrega = String(op.data_entrega || '').slice(0, 10);
+  const inicio = String(op.primeiro_apontamento || '').slice(0, 10);
+  document.getElementById('popPlanejarTitulo').textContent = 'Planejar OP ' + op.cod_producao;
+  document.getElementById('popPlanejarSub').textContent = (op.cliente || '') + (op.venda_ref ? ' · Pedido ' + op.venda_ref : '');
+  document.getElementById('popPlanejarOp').value = op.cod_producao;
+  document.getElementById('popPlanejarEntrega').value = entrega;
+  document.getElementById('popPlanejarInicio').value = inicio;
+  document.getElementById('popPlanejarEntregaOrigem').textContent = entrega
+    ? (op.ped_faturado === 't' ? 'Saída do pedido no Yzidro (já faturado)' : (op.ped_saida ? 'Previsão de saída do pedido no Yzidro' : 'Entrega da OP no Yzidro'))
+    : 'O Yzidro não tem data de saída para este pedido: informe a data.';
+  document.getElementById('popPlanejarInicioOrigem').textContent = inicio ? 'Dia do primeiro apontamento da OP no Yzidro' : '';
+  const btn = document.getElementById('popPlanejarSalvar');
+  btn.disabled = false;
+  btn.textContent = 'Adicionar ao planejamento';
+  ov.classList.add('open');
+}
+function popFecharPlanejar() {
+  const ov = document.getElementById('popPlanejarOverlay');
+  if (ov) ov.classList.remove('open');
+}
+if (document.getElementById('popPlanejarForm')) {
+  document.getElementById('popPlanejarCancelar').addEventListener('click', popFecharPlanejar);
+  document.getElementById('popPlanejarOverlay').addEventListener('click', e => { if (e.target.id === 'popPlanejarOverlay') popFecharPlanejar(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') popFecharPlanejar(); });
+  document.getElementById('popPlanejarForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const btn = document.getElementById('popPlanejarSalvar');
+    const body = new URLSearchParams(new FormData(e.target));
+    body.set('action', 'adicionar');
+    btn.disabled = true;
+    btn.textContent = 'Adicionando...';
+    fetch('/pcp/reuniao?action=adicionar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+      body: body.toString(),
+    })
+      .then(r => r.json())
+      .then(data => {
+        if (data.error) throw new Error(data.error);
+        window.location.reload();
+      })
+      .catch(err => {
+        alert(err && err.message && !/JSON/i.test(err.message) ? err.message : 'Não foi possível adicionar a OP ao Planejamento de OPs.');
+        btn.disabled = false;
+        btn.textContent = 'Adicionar ao planejamento';
+      });
+  });
+  // Botão na linha (não abre o painel lateral) e no painel lateral
+  document.querySelectorAll('[data-planejar]').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation();
+    let op = {};
+    try { op = JSON.parse(b.closest('tr').dataset.op || '{}'); } catch (x) { op = {}; }
+    popAbrirPlanejar(op);
+  }));
+  document.getElementById('popDrawerBody').addEventListener('click', e => {
+    if (e.target.id === 'popPlanejarDrawer' && window.popOpAberta) { fecharDrawer(); popAbrirPlanejar(window.popOpAberta); }
+  });
+}
 </script>
 </body>
 </html>
