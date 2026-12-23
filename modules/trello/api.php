@@ -74,6 +74,47 @@ $in     = json_decode(file_get_contents('php://input'), true) ?? [];
 
 switch ($action) {
 
+    // ── Imagem de anexo (miniatura ou original) ───────
+    // O Trello exige a autorização no cabeçalho para baixar anexos: o navegador
+    // não consegue abrir o endereço direto, então a imagem passa por aqui.
+    // Só aceita endereço de download de anexo do próprio Trello.
+    case 'anexo':
+        $u = (string) ($_GET['u'] ?? '');
+        if (!preg_match('#^https://trello\.com/1/cards/[0-9a-f]{24}/attachments/[0-9a-f]{24}/(previews/[0-9a-f]{24}/)?download/[^\s]+$#i', $u)) {
+            http_response_code(400);
+            echo json_encode(['error' => 'url_invalida']);
+            exit;
+        }
+        $ch = curl_init($u);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS      => 4,
+            CURLOPT_TIMEOUT        => 30,
+            CURLOPT_CONNECTTIMEOUT => 6,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_HTTPHEADER     => [
+                'Accept: */*',
+                'Authorization: OAuth oauth_consumer_key="' . $key . '", oauth_token="' . $token . '"',
+            ],
+        ]);
+        $corpo = curl_exec($ch);
+        $cod   = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $mime  = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+        curl_close($ch);
+        if ($corpo === false || $cod >= 400 || $cod === 0) {
+            http_response_code(502);
+            echo json_encode(['error' => 'trello_error', 'code' => $cod]);
+            exit;
+        }
+        if (!preg_match('#^(image/(jpeg|png|gif|webp|bmp)|application/pdf)#i', $mime)) $mime = 'application/octet-stream';
+        header('Content-Type: ' . $mime);
+        header('Content-Length: ' . strlen($corpo));
+        header('Cache-Control: private, max-age=86400');
+        header('X-Content-Type-Options: nosniff');
+        echo $corpo;
+        exit;
+
     // ── Detalhes completos de um card ─────────────────
     case 'card_detail':
         $id = $in['id'] ?? $_GET['id'] ?? '';

@@ -84,7 +84,7 @@ const DOC_TELAS = [
 
     '/produtos'          => ['cadastros', 'Lista dos produtos cadastrados.'],
     '/maquinas'          => ['cadastros', 'Consulta das máquinas cadastradas no ERP.'],
-    '/trello'            => ['vendas', 'Pedidos no Trello: o quadro de pedidos do Trello dentro do sistema.'],
+    '/trello'            => ['vendas', 'Pedidos no Trello: o quadro de pedidos do Trello dentro do sistema. Clique no cartão para ver etiquetas, descrição, checklists e anexos; clique numa imagem anexada para ampliar (Abrir em nova aba abre o arquivo inteiro). Os anexos passam pelo sistema, que tem a autorização do Trello, então abrem também no celular sem entrar no Trello.'],
     '/modules/crm/whatsapp_sincronizar.php' => ['cadastros', 'Conecta o WhatsApp Web de cada vendedor. Faça isso antes de sincronizar os contatos.'],
     '/modules/crm/whatsapp_contatos.php'    => ['cadastros', 'Agenda dos vendedores em um só lugar, com origem e último contato.'],
 

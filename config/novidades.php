@@ -16,6 +16,12 @@
 // ══════════════════════════════════════════════════════════════
 
 const NOVIDADES = [
+    '2026-12-23.7' => [
+        'titulo' => 'Anexos dos cartões do Trello voltaram a aparecer',
+        'itens'  => [
+            ['correcao', 'Em Pedidos no Trello, as imagens anexadas ao cartão (como a prova) apareciam quebradas, principalmente no celular. Agora a miniatura e a imagem ampliada abrem normalmente, e Abrir em nova aba também funciona.', '/trello'],
+        ],
+    ],
     '2026-12-23.5' => [
         'titulo' => 'Impressão da OP por produto e só com a prova do Trello',
         'itens'  => [
