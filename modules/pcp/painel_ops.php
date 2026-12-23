@@ -515,7 +515,11 @@ function popLinkStatus(array $filters, string $status): string
   @media (max-width: 1300px) { .filter-grid { grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 700px) { .filter-grid { grid-template-columns: 1fr 1fr; } }
 
-  .pop-cod { color: var(--text-muted); font-size: 11px; }
+  .pop-cod { color: var(--text-muted); font-size: 11px; white-space: nowrap; }
+  .pop-imprimir { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-left: 4px; vertical-align: middle; border-radius: 6px; color: var(--blue-light); border: 1px solid transparent; }
+  .pop-imprimir:hover, .pop-imprimir:focus-visible { border-color: var(--blue-light); background: rgba(12,183,242,.12); }
+  .pop-drawer-print { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 7px 12px; border-radius: 8px; background: var(--blue-accent, #007aa0); color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .pop-drawer-print:hover { filter: brightness(1.1); }
 
   /* Planejamento de OPs x Yzidro */
   .pop-alertas-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 12px; color: var(--text-muted); }
@@ -779,7 +783,9 @@ function popLinkStatus(array $filters, string $status): string
                         <br><button type="button" class="pop-planejar-btn" data-planejar title="Adicionar esta OP ao Planejamento de OPs com as datas do Yzidro">+ Planejar</button>
                       <?php endif; ?>
                     </td>
-                    <td class="pop-cod"><?= popEscape($row['cod_producao'] ?? '—') ?></td>
+                    <td class="pop-cod"><?= popEscape($row['cod_producao'] ?? '—') ?><?php if (!empty($row['cod_producao'])): ?>
+                      <a class="pop-imprimir" href="/pcp/painel-ops/imprimir?op=<?= (int) $row['cod_producao'] ?>" target="_blank" rel="noopener" title="Imprimir a OP <?= (int) $row['cod_producao'] ?>" aria-label="Imprimir a OP <?= (int) $row['cod_producao'] ?>"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></a>
+                    <?php endif; ?></td>
                     <td><?= popEscape(popFmtDate($row['data_emissao'] ?? '')) ?></td>
                     <td title="<?= $row['data_entrega'] ? ($row['ped_faturado'] === 't' ? 'Saiu (pedido faturado no Yzidro)' : ($row['ped_saida'] ? 'Previsão de saída no Yzidro' : 'Entrega da OP no Yzidro (OP sem pedido)')) : '' ?>"><?= popEscape(popFmtDate($row['data_entrega'] ?? '')) ?></td>
                     <td>
@@ -824,6 +830,10 @@ function popLinkStatus(array $filters, string $status): string
       <div class="pop-drawer-title" id="popDrawerTitle">—</div>
       <div class="pop-drawer-sub" id="popDrawerSub">—</div>
     </div>
+    <a class="pop-drawer-print" id="popDrawerPrint" href="#" target="_blank" rel="noopener" title="Abre as folhas da OP para imprimir: materiais, corte, impressão com a arte do Trello e qualidade">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Imprimir OP
+    </a>
     <button type="button" class="pop-drawer-close" id="popDrawerClose" title="Fechar">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
     </button>
@@ -922,6 +932,7 @@ function abrirDetalheOP(op) {
   window.popOpAberta = op;
   document.getElementById('popDrawerTitle').textContent = 'OP ' + op.cod_producao;
   document.getElementById('popDrawerSub').textContent = op.produto || '—';
+  document.getElementById('popDrawerPrint').href = '/pcp/painel-ops/imprimir?op=' + encodeURIComponent(op.cod_producao);
 
   const produzida = Number(op.qtd_produzida_real || 0);
   const pedido = Number(op.qtd_pedido || 0);
@@ -1023,7 +1034,8 @@ document.getElementById('popDrawerOverlay').addEventListener('click', fecharDraw
 document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharDrawer(); });
 
 document.querySelectorAll('.pop-row').forEach(row => {
-  row.addEventListener('click', () => {
+  row.addEventListener('click', e => {
+    if (e.target.closest('a')) return;   // link de imprimir abre em outra aba
     let op = {};
     try { op = JSON.parse(row.dataset.op || '{}'); } catch (e) { op = {}; }
     abrirDetalheOP(op);
