@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // ══════════════════════════════════════════════════════════════════════════════
 //  DOMBAG — Cores das Etapas de Produção (ETAPA_PRODUCAO.ETP_COR)
-//  Usado no cadastro de etapas, na Reunião de Planejamento e no Kanban.
+//  Usado no cadastro de etapas, no Planejamento de OPs e no Kanban.
 // ══════════════════════════════════════════════════════════════════════════════
 
 // Cor de quem ainda não escolheu nenhuma (cinza do tema)

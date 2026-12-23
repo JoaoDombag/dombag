@@ -153,7 +153,7 @@ confere('grava o início', $datas(), '2026-11-02');
 agMarcarDatas($db, 1, '');
 confere('campo vazio apaga a data', $datas(), null);
 confere('data inválida', $recusa(1, '2026-13-01'), 'Início da produção: data inválida.');
-confere('pedido inexistente', $recusa(2, ''), 'Pedido não encontrado na Reunião de Planejamento.');
+confere('pedido inexistente', $recusa(2, ''), 'Pedido não encontrado no Planejamento de OPs.');
 
 // agMontar sem ERP: o pedido encerrado some dos dias à frente, mas mantém os passados
 $db->exec("DROP TABLE PCP_PROGRAMACAO");
